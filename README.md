@@ -1,2 +1,32 @@
-# kidsart
+# KidsArt
 
+**A free, open-source, clean-room native macOS tribute to classic 1990s *Kid Pix*, engineered for macOS in 2027.**
+
+> *"The process of drawing should be just as fun as the final picture."* — Inspired by Craig Hickman's original design philosophy.
+
+---
+
+## Vision & Goals
+
+* **100% Free & Open Source:** Built by the community for families, classrooms, and anyone who misses joyful, tactile, creative software—zero subscriptions, zero ads, zero telemetry, zero internet required.
+* **Classic Familiarity, 2027 Native Power:** Preserves the iconic L-shaped single-window workspace (14-tool Left Dock, Color Swatch Grid, Dynamic Bottom Options Tray, and **Undo Guy**), powered natively by **Swift 6.2+**, **SwiftUI + AppKit**, **Metal**, and **AVFoundation** at 120Hz ProMotion.
+* **Clean-Room Original Assets:** All source code, Metal shaders, rubber stamps, coloring pages, hidden pictures, and playful sound effects/voice packs are 100% original community creations—never copied from proprietary *Kid Pix* releases.
+
+---
+
+## Documentation Suite
+
+| Document | Audience | Contents |
+| :--- | :--- | :--- |
+| **[Kid Pix Deep Research](docs/RESEARCH_KID_PIX.md)** | Everyone (Product, Design, Eng) | History & philosophy, 1989–1998 Mac evolution, spatial anatomy, exhaustive catalog of all 14 core tools, 16 Wacky Brushes, 12 Electric Mixer modes, Big Erasers (Firecracker, Black Hole, Hidden Picture), Rubber Stamps & Stamp Editor, Talking Alphabet, Sound Art, Small Kids Mode, and *Studio* modules (*Moopies*, *Stampimator*, *Digital Puppets*, *SlideShow*, *Wacky TV*). |
+| **[Native macOS 2027 Architecture](docs/ARCHITECTURE.md)** | Mac / Swift / Metal Engineers | Swift Package topology, SwiftUI + AppKit `MTKView` hybrid canvas bridge, GPU backing store & 64×64 LZ4 Undo tile diffs, `WackyBrush` protocol, Metal compute kernels, `AVAudioEngine` polyphonic SFX & `AVSpeechSynthesizer`, `.kidart` bundle format, sandboxing, and privacy rules. |
+| **[UI, UX & Sound Specification](docs/UI_UX_SPEC.md)** | UI/UX Designers & Sound Artists | Exact window proportions & minimum dimensions, Left Dock cursor & tooltip table, Bottom Options Tray state machine for every tool, modifier key & on-screen toggle matrix, audio cue triggers, VoiceOver/Reduced Motion accessibility, and Small Kids Mode kiosk lock. |
+| **[Development Roadmap & Contributor Guide](docs/DEVELOPMENT_ROADMAP.md)** | Contributors & Maintainers | Toolchain prerequisites, phased milestones (`v0.1` Alpha → `v1.0` 2027 Studio Release), deterministic GPU snapshot & undo testing strategy, Good First Issues, and clean-room licensing guidelines. |
+
+---
+
+## Quick Start for Contributors
+
+1. **Read the Feature Bible:** Start with [docs/RESEARCH_KID_PIX.md](docs/RESEARCH_KID_PIX.md) to understand *why* every tool behaves (and sounds) the way it does.
+2. **Review the Architecture & UX Spec:** Check [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/UI_UX_SPEC.md](docs/UI_UX_SPEC.md) for module boundaries, Metal/AppKit bridges, and exact tray states.
+3. **Pick a Milestone or Starter Task:** See [docs/DEVELOPMENT_ROADMAP.md](docs/DEVELOPMENT_ROADMAP.md) for Milestone 0 scaffolding tasks and standalone *Good First Issues* (individual Wacky Brushes, Metal Electric Mixer kernels, CC0 Stamps, or CC0 Foley SFX).

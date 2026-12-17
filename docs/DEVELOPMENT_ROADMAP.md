@@ -1,0 +1,94 @@
+# Development Roadmap & Contributor Guide (`KidsArt`)
+
+> **Mission:** Build a free, open-source, clean-room native macOS tribute to classic *Kid Pix* ready for a flagship **v1.0 release in 2027**.
+
+---
+
+## 1. Developer Prerequisites & Environment Setup
+
+### 1.1 Toolchain Requirements
+* **Hardware:** Apple Silicon Mac (M1 or newer) recommended; Universal Binary (`arm64` + `x86_64`) builds supported for Intel Macs still on macOS 15+.
+* **OS:** macOS 15 (Sequoia), macOS 26 (Tahoe), or macOS 27+.
+* **IDE & Compiler:** Xcode 16.3+ / Xcode 26+ with **Swift 6.2+** toolchain.
+* **No External Heavy Dependencies:** Built purely on Apple system frameworks (`SwiftUI`, `AppKit`, `Metal`, `MetalKit`, `CoreImage`, `AVFoundation`, `Accelerate`, `ImageIO`, `UniformTypeIdentifiers`) so `git clone` -> `open KidsArt.xcodeproj` (or `swift test`) works out of the box with zero third-party dependency headaches.
+
+### 1.2 Recommended Project Bootstrap Steps (First Commit Scaffold)
+1. Create the Xcode Workspace / Swift Package topology described in [ARCHITECTURE.md](ARCHITECTURE.md#L27-L49).
+2. Enable **Swift 6 Strict Concurrency Checking** (`SWIFT_STRICT_CONCURRENCY = complete`) across all package targets from day one.
+3. Configure **Metal Shader Validation** in the Debug scheme so compute/fragment shader errors fail loudly during development.
+4. Set up `.github/workflows/ci.yml` on `macos-latest` runners to execute `swift test` across all core packages and `xcodebuild build` on every pull request.
+
+---
+
+## 2. Phased Release Roadmap (2026–2027)
+
+### Milestone 0 — Foundation & Canvas Sandbox (`v0.1.0-alpha`)
+**Goal:** You can launch a native Mac window, draw at 120 fps, hear crisp sound effects, and click Undo Guy.
+* [ ] Local Swift Package skeleton (`KidsArtCore`, `CanvasEngine`, `AudioEngine`, `KidsArtUI`).
+* [ ] `MTKView` + `NSView` pointer coalescing bridge with `NSCursor` switching.
+* [ ] `1600 × 1200` RGBA8 Metal backing store + 64×64 LZ4 tile-diff **Undo Guy** stack.
+* [ ] Core UI shell: 14-slot Left Tool Dock, Color Picker (`C`/`N`/`R` shortcuts + Eyedropper), Bottom Dynamic Options Tray.
+* [ ] Initial 6 classic tools: **Wacky Pencil**, **Line**, **Rectangle**, **Oval**, **Paint Can** (scanline flood fill + 16×16 patterns), and **Standard Eraser**.
+* [ ] `AVAudioEngine` polyphonic SFX pool with starter CC0 foley clips (pencil scratch, bucket splash, stamp thump, 5 Undo Guy voice lines).
+* [ ] Save/Open `.kidart` bundle + Export PNG & Print.
+
+### Milestone 1 — The "Wacky" Magic (`v0.2.0-beta`)
+**Goal:** Deliver the signature Kid Pix chaos that makes kids squeal with delight.
+* [ ] **Wacky Brush Engine** with 16 procedural brushes (Leaky Pen, Pine Tree, Bubbles, Concentric Circles, Northern Lights, Connecting Dots, Echo, Rainbow, Splatter, Footprints, Spray Can, Kaleidoscope, Fuzzy, Mosaic, Stars, Zig-Zag).
+* [ ] **Electric Mixer** Metal compute kernels (Mega-Mixer & Mini-Mixer): Scramble, Melt, Invert, Raindrops, Snowstorm, Kaleidoscope, Swirl, Pixelate, Switcheroo, Hall of Mirrors, TV Static, Ocean Wave.
+* [ ] **Big Screen-Clearing Erasers:** Firecracker/Dynamite, Black Hole, Countdown (`3-2-1`), Giant Broom, Curtain Drop, and **Hidden Picture** brass-rubbing reveal mode + starter mystery art pack.
+* [ ] **Moving Van:** Marquee & Lasso selection, floating drag sprite, `Option`-drag cloning, engine vroom + brake screech audio.
+* [ ] **Rubber Stamps + Stamp Editor:** 120+ original CC0 vector/pixel stamps across 7 categories, 4-tier modifier sizing (`Option`, `Shift`, `Option+Shift`, plus tray buttons), and built-in 32×32 custom Stamp Editor.
+
+### Milestone 2 — Speech, Preschool Lock & Polish (`v0.3.0-rc`)
+**Goal:** Feature-complete classic *Kid Pix 1.0/2.0* experience, classroom-ready and accessible.
+* [ ] **Talking Alphabet & Typewriter:** Click-to-stamp `A–Z`/`0–9` with `AVSpeechSynthesizer`, floating Typewriter text box with playful fonts + Pattern Text + Speak button.
+* [ ] **Sound Art (Mic Reactive Drawing):** Live `AVAudioEngine` input tap driving stroke radius & color via FFT pitch/amplitude.
+* [ ] **Goodies Menu Extras:** *Idea Machine ("Pick a Draw Me")*, *Pattern Editor* (16×16 tiling painter), *Coloring Book Backgrounds / Stampscapes*, and *Voice Recorder* attachment.
+* [ ] **Small Kids Mode:** Fullscreen kiosk lock with `⌥⌘K` / 2.5s corner hold exit gate and continuous autosave.
+* [ ] **Accessibility & QuickLook:** Full VoiceOver labels, `accessibilityReduceMotion` safe alternatives for explosions/strobes, and macOS QuickLook thumbnail extension for `.kidart` files.
+
+### Milestone 3 — The 2027 Studio Release (`v1.0.0`)
+**Goal:** Full *Kid Pix Studio* multimedia suite + public macOS launch.
+* [ ] **Moopies:** Looping animated canvas with continuously alive animated brushes & looping music tracks.
+* [ ] **Stampimator:** Path-recorded animated stamp actors walking/bouncing along splines.
+* [ ] **Digital Puppets:** Keyboard-performed live articulated puppet theater with audio/action recording.
+* [ ] **SlideShow & Wacky TV:** Storyboard sequencer combining drawings, Moopies, Stampimators, and Puppets with classic wipes/transitions, voiceovers, retro Wacky TV playback effects (reverse, flip, upside-down), and **H.264/HEVC `.mp4`/`.mov` + Animated GIF export**.
+* [ ] Universal Binary signing, Apple Notarization, GitHub Releases `.dmg`, and Homebrew Cask submission.
+
+---
+
+## 3. Testing & Quality Strategy
+
+Even though this is a playful kids' app, rendering math and state transitions must be rock solid:
+
+1. **Deterministic Brush & Mixer Snapshot Tests (`CanvasEngineTests` / `ProceduralBrushesTests`):**
+   * Run each `WackyBrush` and Metal `ElectricMixer` shader headlessly on a `256 × 256` `MTLDevice` offscreen texture using fixed PRNG seeds and compare output against golden PNG buffers (tolerance `<= 1/255` channel delta across GPU architectures).
+2. **Undo/Redo Stress Tests:**
+   * Execute 100 mixed operations (strokes, flood fills, mixer passes, Firecracker clear) and verify pixel-exact round-trip equality back to step 0 and forward to step 100.
+3. **Flood Fill Edge-Case Tests:**
+   * Verify single-pixel enclosed regions, self-intersecting polygons, canvas boundary clamping, and zero stack overflows (iterative scanline queue, never recursion).
+4. **Audio Trigger Debounce Tests:**
+   * Mock `AudioCuePlayer` to assert rapid pointer drags respect throttle intervals and release cleanly on `mouseUp` (no stuck looping vroom/pencil sounds!).
+5. **UI & Accessibility Tests (`XCUITest`):**
+   * Automated smoke test verifying all 14 Left Dock tools switch the Bottom Tray, `⌘Z` invokes Undo, and Small Kids Mode enters/exits cleanly.
+
+---
+
+## 4. "Good First Issues" for Open-Source Contributors
+
+To make it easy for Mac engineers, shader artists, illustrators, and sound designers to contribute independently:
+
+* **Swift / Algorithms:** Implement a single new `WackyBrush` (e.g., *Connecting Dots*, *Pine Tree*, or *Footprints*) conforming to `WackyBrush` protocol + 1 snapshot test.
+* **Metal Shaders:** Write a standalone `.metal` compute kernel for one **Electric Mixer** effect (e.g., *Ocean Wave*, *Swirl*, or *Tile Scramble*).
+* **Illustrations (CC0 / MIT):** Draw crisp 64×64 vector/pixel **Rubber Stamps**, 16×16 **Patterns**, or black-and-white **Coloring Book / Hidden Picture** line art.
+* **Audio / Foley (CC0):** Record or synthesize playful original SFX (`thump`, `splash`, `vroom`, `explosion`) or comedic **Undo Guy** voice packs!
+* **Localization:** Translate tool tooltips, *Idea Machine* prompts, and *Talking Alphabet* phonetics for international classrooms.
+
+---
+
+## 5. Coding & Contribution Standards
+
+* **Clean-Room Rule (Strictly Enforced):** Contributors must never copy, decompile, or import copyrighted artwork, audio, fonts, or code from commercial *Kid Pix* releases. Every PR adding assets must confirm original creation or compatible CC0/MIT licensing.
+* **Code License:** Recommend **MIT** or **Apache-2.0** for source code and **CC0 1.0** for bundled stamps/audio so schools, indie forks, and educational distributions can freely bundle and remix the app.
+* **No External Network Calls:** PRs introducing analytics SDKs, telemetry, update pings that leak user info, or online dependencies will be rejected to preserve child privacy.
