@@ -199,6 +199,8 @@ public final class CanvasMTKHostView: MTKView, MTKViewDelegate {
                 cursor = .crosshair
             case .movingVan:
                 cursor = session.floatingSelection != nil ? .openHand : .crosshair
+            case .talkingText:
+                cursor = session.textToolMode == .typewriter ? .iBeam : .crosshair
             default:
                 cursor = .arrow
             }

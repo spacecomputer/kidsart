@@ -70,12 +70,12 @@ Milestone 2 completes the full classic *Kid Pix 1.0 / 2.0* experience and unlock
 
 ---
 
-## 3. Milestone 2 Acceptance Checklist
+## 3. Milestone 2 Acceptance Checklist — *Completed*
 
-- [ ] All 14 left-dock tools have `isImplemented == true` (zero `"SOON"` badges remaining!).
-- [ ] Talking Alphabet stamps & speaks `A–Z`/`0–9` with 4 voice presets; Typewriter commits solid & pattern-filled text boxes cleanly.
-- [ ] All Coloring Book pages flood-fill cleanly without leaking through line outlines.
-- [ ] Sound Art `SignalAnalyzer` passes deterministic unit tests for silent, loud, low-pitch, and high-pitch sine inputs, and gracefully degrades if microphone permission is denied.
-- [ ] 16×16 Pattern Editor creates live tiling patterns usable in Paint Can & Shapes.
-- [ ] Small Kids Mode enters/exits cleanly via `⌥⌘K` and 2.5s corner hold without leaving presentation options stuck on window close.
-- [ ] Full `swift test` and `swift build --product KidsArtApp` pass with zero warnings.
+- [x] All 14 left-dock tools have `isImplemented == true` (zero `"SOON"` badges remaining!).
+- [x] Talking Alphabet stamps & speaks `A–Z`/`0–9` with 4 voice presets; Typewriter commits solid & pattern-filled text boxes cleanly.
+- [x] All Coloring Book pages flood-fill cleanly without leaking through line outlines.
+- [x] Sound Art `SignalAnalyzer` passes deterministic unit tests for silent, loud, low-pitch, and high-pitch sine inputs, and gracefully degrades if microphone permission is denied.
+- [x] 16×16 Pattern Editor creates live tiling patterns usable in Paint Can & Shapes.
+- [x] Small Kids Mode enters/exits cleanly via `⌥⌘K` and 2.5s corner hold without leaving presentation options stuck on window close.
+- [x] Full `swift test` (31/31 tests) and `swift build --product KidsArtApp` pass with zero warnings.

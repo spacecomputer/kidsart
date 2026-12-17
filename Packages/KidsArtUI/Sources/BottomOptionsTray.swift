@@ -6,13 +6,19 @@ import SwiftUI
 public struct BottomOptionsTray: View {
     public let session: CanvasSession
     public let onOpenStampEditor: (StampItem?) -> Void
+    public let onOpenPatternEditor: (Pattern16x16?) -> Void
+    public let onSpeakText: (String, VoicePreset) -> Void
 
     public init(
         session: CanvasSession,
-        onOpenStampEditor: @escaping (StampItem?) -> Void = { _ in }
+        onOpenStampEditor: @escaping (StampItem?) -> Void = { _ in },
+        onOpenPatternEditor: @escaping (Pattern16x16?) -> Void = { _ in },
+        onSpeakText: @escaping (String, VoicePreset) -> Void = { _, _ in }
     ) {
         self.session = session
         self.onOpenStampEditor = onOpenStampEditor
+        self.onOpenPatternEditor = onOpenPatternEditor
+        self.onSpeakText = onSpeakText
     }
 
     public var body: some View {
@@ -89,6 +95,12 @@ public struct BottomOptionsTray: View {
 
         case .rubberStamp:
             rubberStampStrip
+
+        case .talkingText:
+            talkingTextStrip
+
+        case .backgrounds:
+            backgroundsStrip
 
         case .ideaMachine:
             Button {
@@ -371,6 +383,155 @@ public struct BottomOptionsTray: View {
         .tint(session.activeStampCategory == category ? .accentColor : .secondary)
     }
 
+    // MARK: - Milestone 2 Trays (Talking ABC, Typewriter, Backgrounds)
+
+    private var talkingTextStrip: some View {
+        HStack(spacing: 8) {
+            // Mode & Voice controls
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 4) {
+                    ForEach(TextToolMode.allCases) { mode in
+                        Button(mode.displayName) {
+                            session.textToolMode = mode
+                            if mode == .typewriter {
+                                session.isTypewriterBoxVisible = true
+                            } else {
+                                session.isTypewriterBoxVisible = false
+                            }
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.mini)
+                        .tint(session.textToolMode == mode ? .accentColor : .secondary)
+                    }
+                }
+                HStack(spacing: 3) {
+                    ForEach(VoicePreset.allCases) { voice in
+                        Button(voice.displayName) {
+                            session.activeVoicePreset = voice
+                            onSpeakText(voice.displayName, voice)
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.mini)
+                        .tint(session.activeVoicePreset == voice ? .purple : .secondary)
+                    }
+                }
+            }
+
+            trayDivider
+
+            // Font & Pattern Text controls
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 3) {
+                    ForEach(TextFontPreset.allCases) { font in
+                        Button(font.displayName) {
+                            session.activeTextFont = font
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.mini)
+                        .tint(session.activeTextFont == font ? .accentColor : .secondary)
+                    }
+                }
+                HStack(spacing: 4) {
+                    Toggle("Pattern Fill", isOn: Binding(
+                        get: { session.textUsePatternFill },
+                        set: { session.textUsePatternFill = $0 }
+                    ))
+                    .toggleStyle(.button)
+                    .controlSize(.mini)
+
+                    if session.textToolMode == .talkingAlphabet {
+                        ForEach(StampSizeTier.allCases) { tier in
+                            Button(tier.label) {
+                                session.activeStampSize = tier
+                            }
+                            .buttonStyle(.bordered)
+                            .controlSize(.mini)
+                            .tint(session.activeStampSize == tier ? .accentColor : .secondary)
+                        }
+                    } else {
+                        Button("Type Box") {
+                            session.isTypewriterBoxVisible = true
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.mini)
+                    }
+                }
+            }
+
+            trayDivider
+
+            if session.textToolMode == .talkingAlphabet {
+                HStack(spacing: 4) {
+                    ForEach(AlphabetGlyphCatalog.all, id: \.self) { glyph in
+                        Button {
+                            session.activeAlphabetGlyph = glyph
+                            onSpeakText(glyph, session.activeVoicePreset)
+                        } label: {
+                            Text(glyph)
+                                .font(.system(size: 20, weight: .black, design: .rounded))
+                                .frame(width: 34, height: 52)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 8)
+                                        .fill(session.activeAlphabetGlyph == glyph ? Color.accentColor.opacity(0.2) : Color(nsColor: .controlBackgroundColor))
+                                )
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 8)
+                                        .strokeBorder(session.activeAlphabetGlyph == glyph ? Color.accentColor : Color.primary.opacity(0.18), lineWidth: session.activeAlphabetGlyph == glyph ? 2 : 1)
+                                )
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Letter \(glyph)")
+                    }
+                }
+            } else {
+                HStack(spacing: 8) {
+                    Text("Size \(Int(session.typewriterFontSize))pt")
+                        .font(.caption.bold())
+                    Slider(
+                        value: Binding(
+                            get: { session.typewriterFontSize },
+                            set: { session.typewriterFontSize = $0 }
+                        ),
+                        in: 28...160
+                    )
+                    .frame(width: 110)
+
+                    infoBadge(icon: "cursorarrow.click", text: "Click canvas to place text box!")
+                }
+            }
+        }
+    }
+
+    private var backgroundsStrip: some View {
+        HStack(spacing: 8) {
+            VStack(spacing: 4) {
+                ForEach(BackgroundCategory.allCases) { cat in
+                    Button(cat.displayName) {
+                        session.activeBackgroundCategory = cat
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .tint(session.activeBackgroundCategory == cat ? .accentColor : .secondary)
+                }
+            }
+
+            trayDivider
+
+            ForEach(BackgroundSceneID.scenes(in: session.activeBackgroundCategory)) { scene in
+                TrayTileButton(
+                    title: scene.displayName,
+                    isSelected: false
+                ) {
+                    Image(systemName: scene.systemSymbolName)
+                        .font(.system(size: 20, weight: .semibold))
+                        .foregroundStyle(scene.category == .coloringPages ? Color.primary : Color.teal)
+                } action: {
+                    session.applyBackground(scene)
+                }
+            }
+        }
+    }
+
     // MARK: - Milestone 0 Trays
 
     private var strokeWidthStrip: some View {
@@ -430,6 +591,20 @@ public struct BottomOptionsTray: View {
                                 )
                             )
                             .frame(width: 36, height: 8)
+                    case .soundArt:
+                        VStack(spacing: 2) {
+                            Image(systemName: "mic.fill")
+                                .font(.system(size: 16, weight: .bold))
+                                .foregroundStyle(.pink)
+                            Capsule()
+                                .fill(Color.pink.opacity(0.3))
+                                .frame(width: 30, height: 5)
+                                .overlay(alignment: .leading) {
+                                    Capsule()
+                                        .fill(Color.pink)
+                                        .frame(width: max(4, 30 * session.soundArtLevel), height: 5)
+                                }
+                        }
                     }
                 } action: {
                     session.pencilStyle = style
@@ -497,7 +672,7 @@ public struct BottomOptionsTray: View {
 
     private var patternStrip: some View {
         HStack(spacing: 6) {
-            ForEach(Pattern16x16.builtInPatterns) { pattern in
+            ForEach(session.patternLibrary.patterns) { pattern in
                 TrayTileButton(
                     title: pattern.name,
                     isSelected: session.activePattern == pattern
@@ -513,6 +688,20 @@ public struct BottomOptionsTray: View {
                     session.activePattern = pattern
                 }
             }
+
+            Button {
+                onOpenPatternEditor(session.activePattern)
+            } label: {
+                VStack(spacing: 3) {
+                    Image(systemName: "plus.square.dashed")
+                        .font(.title3)
+                    Text("Edit 16×16")
+                        .font(.system(size: 9, weight: .bold))
+                }
+                .padding(.horizontal, 8)
+                .frame(height: 62)
+            }
+            .buttonStyle(.bordered)
         }
     }
 

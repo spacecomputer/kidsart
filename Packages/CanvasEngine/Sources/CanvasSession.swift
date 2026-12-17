@@ -15,6 +15,7 @@ public final class CanvasSession {
     public internal(set) var manifest: KidsArtManifest
     public let undoStack: TileDeltaUndoStack
     public let stampLibrary: StampLibrary
+    public let patternLibrary: PatternLibrary
 
     /// Incremented whenever GPU textures need re-upload.
     public internal(set) var canvasRevision: UInt64 = 0
@@ -56,6 +57,24 @@ public final class CanvasSession {
     public var activeStampID: String = "cat"
     public var activeStampSize: StampSizeTier = .normal
 
+    // Milestone 2 Options (Talking ABC, Typewriter, Sound Art, Backgrounds)
+    public var textToolMode: TextToolMode = .talkingAlphabet
+    public var activeAlphabetGlyph: String = "A"
+    public var activeVoicePreset: VoicePreset = .classic
+    public var activeTextFont: TextFontPreset = .rounded
+    public var textUsePatternFill: Bool = false
+    public var typewriterDraftText: String = ""
+    public var typewriterFontSize: Double = 72
+    public var typewriterAnchorX: Double = Double(CanvasConstants.defaultWidth) * 0.5
+    public var typewriterAnchorY: Double = Double(CanvasConstants.defaultHeight) * 0.5
+    public var isTypewriterBoxVisible: Bool = false
+
+    public var activeBackgroundCategory: BackgroundCategory = .coloringPages
+
+    /// Live Sound Art microphone telemetry fed from MicrophoneLevelMonitor.
+    public var soundArtLevel: Double = 0
+    public var soundArtPitch: Double = 0.5
+
     // Interactive feedback state
     public var currentIdeaPrompt: String?
     public var lastStatusBanner: String?
@@ -64,6 +83,8 @@ public final class CanvasSession {
 
     /// Hook called by CanvasSession whenever a tool emits a sound cue.
     public var onAudioCue: ((AudioCueID, Double) -> Void)?
+    /// Hook called when Talking Alphabet or Typewriter requests spoken speech.
+    public var onSpeakText: ((String, VoicePreset) -> Void)?
 
     // Transient stroke tracking (shared with internal extensions)
     var snapshotBeforeStroke: PixelBuffer?
@@ -89,13 +110,17 @@ public final class CanvasSession {
     public init(
         width: Int = CanvasConstants.defaultWidth,
         height: Int = CanvasConstants.defaultHeight,
-        stampLibrary: StampLibrary = StampLibrary()
+        stampLibrary: StampLibrary = StampLibrary(),
+        patternLibrary: PatternLibrary = PatternLibrary()
     ) {
         self.committedBuffer = PixelBuffer(width: width, height: height, fillColor: .white)
         self.previewBuffer = PixelBuffer(width: width, height: height, fillColor: .clear)
         self.manifest = KidsArtManifest(width: width, height: height)
         self.undoStack = TileDeltaUndoStack()
         self.stampLibrary = stampLibrary
+        self.patternLibrary = patternLibrary
+        self.typewriterAnchorX = Double(width) * 0.5
+        self.typewriterAnchorY = Double(height) * 0.5
         if let firstStamp = stampLibrary.stamps(in: .animals).first {
             self.activeStampID = firstStamp.id
         }
@@ -237,11 +262,18 @@ public final class CanvasSession {
 
         switch activeTool {
         case .wackyPencil:
-            let color = pencilStyle == .rainbow ? RGBAColor.fromHue(0) : activeColor
+            let effectiveWidth = pencilStyle == .soundArt
+                ? max(4, Int((6.0 + soundArtLevel * 44.0).rounded()))
+                : strokeWidth.pixelWidth
+            let color: RGBAColor = switch pencilStyle {
+            case .rainbow: RGBAColor.fromHue(0)
+            case .soundArt: RGBAColor.fromHue(soundArtPitch)
+            default: activeColor
+            }
             let dirty = committedBuffer.drawDisc(
                 cx: px,
                 cy: py,
-                radius: strokeWidth.pixelWidth / 2,
+                radius: effectiveWidth / 2,
                 color: color
             )
             activeStrokeDirtyRect.formUnion(dirty)
@@ -298,6 +330,9 @@ public final class CanvasSession {
 
         case .rubberStamp:
             stampActiveSticker(at: sample)
+
+        case .talkingText:
+            handleTalkingTextPointerDown(at: sample)
 
         case .eraser:
             if hiddenPictureModeActive {
@@ -370,11 +405,17 @@ public final class CanvasSession {
         switch activeTool {
         case .wackyPencil:
             let targetPoint = shiftAxisConstrained(start: start, sample: sample)
+            let effectiveWidth = pencilStyle == .soundArt
+                ? max(4, Int((6.0 + soundArtLevel * 44.0).rounded()))
+                : strokeWidth.pixelWidth
+            let effectiveColor = pencilStyle == .soundArt
+                ? RGBAColor.fromHue(soundArtPitch)
+                : activeColor
             let dirty = committedBuffer.drawStrokeSegment(
                 from: prev,
                 to: targetPoint,
-                strokeWidth: strokeWidth.pixelWidth,
-                color: activeColor,
+                strokeWidth: effectiveWidth,
+                color: effectiveColor,
                 style: pencilStyle,
                 isSquare: false,
                 arcDistance: &strokeArcDistance

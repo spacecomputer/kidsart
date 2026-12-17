@@ -50,8 +50,8 @@ public enum ToolID: String, CaseIterable, Identifiable, Sendable, Codable {
         case .eraser: "Eraser. Scrub out mistakes, blow up the page with dynamite, or uncover a hidden picture!"
         case .movingVan: "Moving Van. Draw a box or lasso around part of your picture and drive it somewhere new!"
         case .rubberStamp: "Rubber Stamp. Click or drag to stamp stickers. Hold Option or Shift for giant stamps!"
-        case .talkingText: "Talking A B C. Coming soon in Milestone 2."
-        case .backgrounds: "Backgrounds. Coming soon in Milestone 2."
+        case .talkingText: "Talking A B C. Stamp talking letters or type full sentences and hear them read aloud!"
+        case .backgrounds: "Backgrounds. Pick coloring book pages to flood-fill or colorful Stampscapes!"
         case .ideaMachine: "Idea Machine. Click to hear a silly drawing idea!"
         case .help: "Help Mode. Click any tool to hear what it does."
         }
@@ -76,22 +76,16 @@ public enum ToolID: String, CaseIterable, Identifiable, Sendable, Codable {
         }
     }
 
-    /// True for tools currently implemented and interactive in this build.
+    /// True for tools currently implemented and interactive in this build (all 14 classic tools!).
     public var isImplemented: Bool {
-        switch self {
-        case .wackyPencil, .line, .rectangle, .oval, .wackyBrush, .electricMixer,
-             .paintCan, .eraser, .movingVan, .rubberStamp, .ideaMachine, .help:
-            true
-        case .talkingText, .backgrounds:
-            false
-        }
+        true
     }
 
     /// True if clicking the tool activates an interactive canvas drawing mode.
     public var isCanvasDrawingTool: Bool {
         switch self {
         case .wackyPencil, .line, .rectangle, .oval, .wackyBrush, .electricMixer,
-             .paintCan, .eraser, .movingVan, .rubberStamp:
+             .paintCan, .eraser, .movingVan, .rubberStamp, .talkingText:
             true
         default:
             false
@@ -104,6 +98,7 @@ public enum PencilStyle: String, CaseIterable, Identifiable, Sendable, Codable {
     case dashed
     case dotted
     case rainbow
+    case soundArt
 
     public var id: String { rawValue }
 
@@ -113,6 +108,7 @@ public enum PencilStyle: String, CaseIterable, Identifiable, Sendable, Codable {
         case .dashed: "Dashed"
         case .dotted: "Dotted"
         case .rainbow: "Rainbow"
+        case .soundArt: "Sound Art"
         }
     }
 }

@@ -12,15 +12,21 @@ public extension Notification.Name {
     static let kidsArtExportPNG = Notification.Name("org.kidsart.exportPNG")
     static let kidsArtPrintCanvas = Notification.Name("org.kidsart.printCanvas")
     static let kidsArtOpenStampEditor = Notification.Name("org.kidsart.openStampEditor")
+    static let kidsArtOpenPatternEditor = Notification.Name("org.kidsart.openPatternEditor")
+    static let kidsArtToggleSmallKidsMode = Notification.Name("org.kidsart.toggleSmallKidsMode")
 }
 
 public struct KidsArtWorkspaceView: View {
     public let session: CanvasSession
     public let audioEngine: KidsArtAudioEngine
+    @State private var micMonitor = MicrophoneLevelMonitor()
+    @State private var smallKidsMode = SmallKidsModeController()
     @State private var showClearConfirm = false
     @State private var currentFileURL: URL?
     @State private var showStampEditor = false
     @State private var stampBeingEdited: StampItem?
+    @State private var showPatternEditor = false
+    @State private var patternBeingEdited: Pattern16x16?
 
     public init(session: CanvasSession, audioEngine: KidsArtAudioEngine) {
         self.session = session
@@ -37,18 +43,63 @@ public struct KidsArtWorkspaceView: View {
                 canvasStage
             }
             Divider()
-            BottomOptionsTray(session: session) { stampToEdit in
-                stampBeingEdited = stampToEdit
-                showStampEditor = true
-            }
+            BottomOptionsTray(
+                session: session,
+                onOpenStampEditor: { stampToEdit in
+                    stampBeingEdited = stampToEdit
+                    showStampEditor = true
+                },
+                onOpenPatternEditor: { patternToEdit in
+                    patternBeingEdited = patternToEdit
+                    showPatternEditor = true
+                },
+                onSpeakText: { text, voice in
+                    audioEngine.speak(text, voice: voice)
+                }
+            )
         }
         .frame(minWidth: 960, minHeight: 680)
         .sheet(isPresented: $showStampEditor) {
             StampEditorSheet(session: session, initialStamp: stampBeingEdited)
         }
+        .sheet(isPresented: $showPatternEditor) {
+            PatternEditorSheet(session: session, initialPattern: patternBeingEdited)
+        }
         .onReceive(NotificationCenter.default.publisher(for: .kidsArtOpenStampEditor)) { _ in
             stampBeingEdited = session.activeStamp
             showStampEditor = true
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .kidsArtOpenPatternEditor)) { _ in
+            patternBeingEdited = session.activePattern
+            showPatternEditor = true
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .kidsArtToggleSmallKidsMode)) { _ in
+            toggleSmallKidsMode()
+        }
+        .onChange(of: isSoundArtActive) { _, active in
+            if active {
+                micMonitor.startMonitoring()
+            } else {
+                micMonitor.stopMonitoring()
+            }
+        }
+        .onChange(of: micMonitor.latestReading) { _, reading in
+            session.soundArtLevel = reading.rmsLevel
+            session.soundArtPitch = reading.normalizedPitch
+        }
+        .onChange(of: micMonitor.permissionState) { _, state in
+            if state == .denied {
+                session.lastStatusBanner = "Microphone access denied — Sound Art needs mic permission in System Settings."
+            }
+        }
+        .onChange(of: session.canvasRevision) { _, _ in
+            if smallKidsMode.isActive {
+                smallKidsMode.performAutosave(session: session)
+            }
+        }
+        .onDisappear {
+            micMonitor.stopMonitoring()
+            smallKidsMode.exit(window: NSApplication.shared.keyWindow)
         }
         .onKeyPress(characters: CharacterSet(charactersIn: "cnrCNR")) { press in
             switch press.characters.lowercased() {
@@ -132,48 +183,63 @@ public struct KidsArtWorkspaceView: View {
             .controlSize(.small)
             .help(audioEngine.isMuted ? "Unmute sound effects" : "Mute sound effects")
 
-            Divider().frame(height: 18)
+            if smallKidsMode.isActive {
+                SmallKidsExitGatePill {
+                    toggleSmallKidsMode()
+                }
+            } else {
+                Button {
+                    toggleSmallKidsMode()
+                } label: {
+                    Image(systemName: "lock.open.fill")
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .help("Enter Small Kids Mode (⌥⌘K)")
 
-            Button {
-                openBundle()
-            } label: {
-                Label("Open", systemImage: "folder")
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
+                Divider().frame(height: 18)
 
-            Button {
-                saveBundle()
-            } label: {
-                Label("Save", systemImage: "square.and.arrow.down")
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
+                Button {
+                    openBundle()
+                } label: {
+                    Label("Open", systemImage: "folder")
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
 
-            Button {
-                exportPNG()
-            } label: {
-                Label("PNG", systemImage: "photo")
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
+                Button {
+                    saveBundle()
+                } label: {
+                    Label("Save", systemImage: "square.and.arrow.down")
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
 
-            Button {
-                printCanvas()
-            } label: {
-                Image(systemName: "printer")
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-            .help("Print drawing")
+                Button {
+                    exportPNG()
+                } label: {
+                    Label("PNG", systemImage: "photo")
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
 
-            Button(role: .destructive) {
-                showClearConfirm = true
-            } label: {
-                Label("Clear", systemImage: "trash")
+                Button {
+                    printCanvas()
+                } label: {
+                    Image(systemName: "printer")
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .help("Print drawing")
+
+                Button(role: .destructive) {
+                    showClearConfirm = true
+                } label: {
+                    Label("Clear", systemImage: "trash")
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
             }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
@@ -205,6 +271,10 @@ public struct KidsArtWorkspaceView: View {
                         BigEraserOverlayView(type: bigEraser) {
                             session.finishBigEraser()
                         }
+                    }
+
+                    if session.isTypewriterBoxVisible {
+                        typewriterFloatingOverlay(canvasFitWidth: fitW, canvasFitHeight: fitH)
                     }
                 }
                 .frame(width: fitW, height: fitH)
@@ -240,6 +310,78 @@ public struct KidsArtWorkspaceView: View {
                 .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
+    }
+
+    // MARK: - Milestone 2 Helpers (Sound Art, Small Kids Mode, Floating Typewriter)
+
+    private var isSoundArtActive: Bool {
+        session.activeTool == .wackyPencil && session.pencilStyle == .soundArt
+    }
+
+    private func toggleSmallKidsMode() {
+        let window = NSApplication.shared.keyWindow ?? NSApplication.shared.windows.first
+        smallKidsMode.toggle(window: window)
+        audioEngine.playCue(.kioskLock)
+        if smallKidsMode.isActive {
+            session.lastStatusBanner = "Small Kids Mode ON — Hold lock button 2.5s or press ⌥⌘K to exit."
+            smallKidsMode.performAutosave(session: session)
+        } else {
+            session.lastStatusBanner = nil
+        }
+    }
+
+    private func typewriterFloatingOverlay(canvasFitWidth: CGFloat, canvasFitHeight: CGFloat) -> some View {
+        let normX = session.typewriterAnchorX / Double(max(1, session.committedBuffer.width))
+        let normY = session.typewriterAnchorY / Double(max(1, session.committedBuffer.height))
+        let posX = min(max(130, CGFloat(normX) * canvasFitWidth), max(130, canvasFitWidth - 130))
+        let posY = min(max(55, CGFloat(normY) * canvasFitHeight), max(55, canvasFitHeight - 55))
+
+        return VStack(spacing: 8) {
+            TextField(
+                "Type words here…",
+                text: Binding(
+                    get: { session.typewriterDraftText },
+                    set: { session.typewriterDraftText = $0 }
+                )
+            )
+            .textFieldStyle(.roundedBorder)
+            .font(.system(size: 18, weight: .bold, design: .rounded))
+            .frame(width: 240)
+            .onSubmit {
+                session.commitTypewriterText()
+            }
+
+            HStack(spacing: 8) {
+                Button {
+                    audioEngine.speak(session.typewriterDraftText, voice: session.activeVoicePreset)
+                } label: {
+                    Label("Speak!", systemImage: "speaker.wave.2.fill")
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .disabled(session.typewriterDraftText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+
+                Button("Stamp Text") {
+                    session.commitTypewriterText()
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
+
+                Button("Cancel") {
+                    session.isTypewriterBoxVisible = false
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+            }
+        }
+        .padding(12)
+        .background(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: 12))
+        .overlay(
+            RoundedRectangle(cornerRadius: 12)
+                .strokeBorder(session.activeColor.swiftUIColor, lineWidth: 2)
+        )
+        .shadow(radius: 8)
+        .position(x: posX, y: posY)
     }
 
     // MARK: - File & Print Operations

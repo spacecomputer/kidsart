@@ -1,4 +1,5 @@
 @testable import AudioEngine
+import Foundation
 import KidsArtCore
 import Testing
 
@@ -39,5 +40,29 @@ struct AudioEngineTests {
         debouncer.reset()
         let t5 = debouncer.shouldTrigger(.pencilScratch, at: 1.09)
         #expect(t5)
+    }
+
+    @Test("Sound Art DSP analyzer distinguishes silence, low pitch, and high pitch sine waves")
+    func soundArtSignalAnalyzer() {
+        let sampleRate = 44_100.0
+        let count = 2048
+
+        let silence = [Float](repeating: 0, count: count)
+        let silentReading = AudioSignalAnalyzer.analyze(samples: silence, sampleRate: sampleRate)
+        #expect(silentReading.rmsLevel == 0)
+
+        let lowSine: [Float] = (0..<count).map { i in
+            Float(sin(2.0 * Double.pi * 220.0 * Double(i) / sampleRate)) * 0.4
+        }
+        let highSine: [Float] = (0..<count).map { i in
+            Float(sin(2.0 * Double.pi * 880.0 * Double(i) / sampleRate)) * 0.4
+        }
+
+        let lowReading = AudioSignalAnalyzer.analyze(samples: lowSine, sampleRate: sampleRate)
+        let highReading = AudioSignalAnalyzer.analyze(samples: highSine, sampleRate: sampleRate)
+
+        #expect(lowReading.rmsLevel > 0.5)
+        #expect(highReading.rmsLevel > 0.5)
+        #expect(highReading.normalizedPitch > lowReading.normalizedPitch + 0.35)
     }
 }

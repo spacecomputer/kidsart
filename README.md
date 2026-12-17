@@ -28,7 +28,7 @@
 
 ## Quick Start for Contributors
 
-1. **Run Current Build (`v0.2.0-beta` — Milestone 0 + Milestone 1) Right Now:**
+1. **Run Current Build (`v0.3.0-rc` — All 14 Classic Tools Complete!) Right Now:**
    ```bash
    swift test              # Runs Core, ProceduralBrushes, StampKit, CanvasEngine (incl. Metal), and AudioEngine tests
    swift run KidsArtApp    # Launches the native macOS drawing app

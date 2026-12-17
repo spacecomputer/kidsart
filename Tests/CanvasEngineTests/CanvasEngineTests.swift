@@ -361,4 +361,75 @@ struct CanvasEngineTests {
         #expect(session.committedBuffer.pixel(x: 50, y: 50) == RGBAColor(hex: 0x0066FF))
         #expect(session.committedBuffer.pixel(x: 120, y: 50) == .white)
     }
+
+    @Test("Milestone 2: TextRasterizer renders upright text and pattern-filled text cleanly")
+    func textRasterizerOrientationAndPattern() {
+        let buf = PixelBuffer(width: 240, height: 240, fillColor: .white)
+        let dirty = TextRasterizer.render(
+            text: "T",
+            fontPreset: .boldPoster,
+            fontSize: 120,
+            color: RGBAColor(hex: 0x0066FF),
+            pattern: nil,
+            centeredAt: 120,
+            cy: 120,
+            into: buf
+        )
+        #expect(!dirty.isEmpty)
+
+        // Count painted pixels in top half vs bottom half of dirty rect:
+        // An upright capital "T" has its wide crossbar in the TOP half!
+        let midY = (dirty.minY + dirty.maxY) / 2
+        var topInk = 0
+        var bottomInk = 0
+        for y in dirty.minY..<dirty.maxY {
+            for x in dirty.minX..<dirty.maxX where buf.pixel(x: x, y: y) != .white {
+                if y < midY { topInk += 1 } else { bottomInk += 1 }
+            }
+        }
+        #expect(topInk > bottomInk, "Capital T should have more ink in top half (upright, not flipped)")
+    }
+
+    @MainActor
+    @Test("Milestone 2: Talking Alphabet, Typewriter, Sound Art, and Backgrounds integrate with Undo Guy")
+    func milestone2SessionIntegration() {
+        let session = CanvasSession(width: 300, height: 220)
+        var spoken: [(String, VoicePreset)] = []
+        session.onSpeakText = { text, voice in spoken.append((text, voice)) }
+
+        // 1. Talking Alphabet stamp + spoken letter
+        session.selectTool(.talkingText)
+        session.textToolMode = .talkingAlphabet
+        session.activeAlphabetGlyph = "K"
+        session.activeVoicePreset = .robot
+        session.beginPointer(PointerSample(x: 150, y: 110))
+        session.endPointer(PointerSample(x: 150, y: 110))
+        #expect(spoken.last?.0 == "K")
+        #expect(spoken.last?.1 == .robot)
+        #expect(session.canUndo)
+
+        // 2. Typewriter commit + Undo
+        session.textToolMode = .typewriter
+        session.typewriterDraftText = "HI!"
+        session.commitTypewriterText()
+        #expect(spoken.last?.0 == "HI!")
+        #expect(!session.isTypewriterBoxVisible)
+
+        // 3. Sound Art voice-reactive pencil stroke
+        session.selectTool(.wackyPencil)
+        session.pencilStyle = .soundArt
+        session.soundArtLevel = 0.8
+        session.soundArtPitch = 0.33
+        session.beginPointer(PointerSample(x: 40, y: 40))
+        session.movePointer(PointerSample(x: 100, y: 40))
+        session.endPointer(PointerSample(x: 100, y: 40))
+        #expect(session.committedBuffer.pixel(x: 70, y: 40) != .white)
+
+        // 4. Background apply + Undo restore
+        let beforeBg = session.committedBuffer.bytes
+        session.applyBackground(.starryNight)
+        #expect(session.committedBuffer.bytes != beforeBg)
+        session.undo()
+        #expect(session.committedBuffer.bytes == beforeBg)
+    }
 }

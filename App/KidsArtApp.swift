@@ -29,6 +29,9 @@ struct KidsArtApp: App {
                     session.onAudioCue = { cue, intensity in
                         audioEngine.playCue(cue, intensity: intensity)
                     }
+                    session.onSpeakText = { text, voice in
+                        audioEngine.speak(text, voice: voice)
+                    }
                 }
         }
         .defaultSize(width: 1240, height: 840)
@@ -90,6 +93,15 @@ struct KidsArtApp: App {
                 Button("32×32 Stamp Editor…") {
                     NotificationCenter.default.post(name: .kidsArtOpenStampEditor, object: nil)
                 }
+
+                Button("16×16 Pattern Editor…") {
+                    NotificationCenter.default.post(name: .kidsArtOpenPatternEditor, object: nil)
+                }
+
+                Button("Small Kids Mode") {
+                    NotificationCenter.default.post(name: .kidsArtToggleSmallKidsMode, object: nil)
+                }
+                .keyboardShortcut("k", modifiers: [.option, .command])
 
                 Divider()
 

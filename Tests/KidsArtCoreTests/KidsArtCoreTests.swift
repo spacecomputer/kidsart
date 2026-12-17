@@ -4,17 +4,27 @@ import Testing
 
 @Suite("KidsArtCore Tests")
 struct KidsArtCoreTests {
-    @Test("All 14 classic left-dock tools exist")
+    @Test("All 14 classic left-dock tools exist and are implemented in Milestone 2")
     func classicToolCount() {
         #expect(ToolID.allCases.count == 14)
-        #expect(ToolID.wackyPencil.isImplemented)
-        #expect(ToolID.wackyBrush.isImplemented)
-        #expect(ToolID.electricMixer.isImplemented)
-        #expect(ToolID.movingVan.isImplemented)
-        #expect(ToolID.rubberStamp.isImplemented)
-        #expect(ToolID.paintCan.isImplemented)
-        #expect(ToolID.eraser.isImplemented)
-        #expect(!ToolID.talkingText.isImplemented)
+        for tool in ToolID.allCases {
+            #expect(tool.isImplemented, "Tool \(tool) should be implemented in Milestone 2")
+        }
+    }
+
+    @MainActor
+    @Test("PatternLibrary saves custom 16x16 patterns alongside built-ins")
+    func patternLibrarySaveCustom() {
+        let lib = PatternLibrary()
+        let initialCount = lib.patterns.count
+        let custom = Pattern16x16(
+            id: "test-custom-pat",
+            name: "Diagonal Dots",
+            rows: (0..<16).map { UInt16(1 << (15 - $0)) }
+        )
+        lib.saveCustomPattern(custom)
+        #expect(lib.patterns.count == initialCount + 1)
+        #expect(lib.patterns.last == custom)
     }
 
     @Test("Palettes contain 16 colors each")

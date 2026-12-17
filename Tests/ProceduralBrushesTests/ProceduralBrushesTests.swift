@@ -83,4 +83,23 @@ struct ProceduralBrushesTests {
         }
         #expect(seen.count >= 3)
     }
+
+    @Test("Coloring Book pages and Stampscapes generate cleanly and Coloring Pages hold Paint Can fills")
+    func backgroundsAndColoringPageFloodFill() {
+        #expect(BackgroundSceneID.scenes(in: .coloringPages).count == 5)
+        #expect(BackgroundSceneID.scenes(in: .stampscapes).count == 4)
+
+        for scene in BackgroundSceneID.allCases {
+            let bg = BackgroundGenerator.generate(scene, width: 400, height: 300)
+            let blank = PixelBuffer(width: 400, height: 300, fillColor: .white)
+            #expect(bg.bytes != blank.bytes, "Background \(scene) should draw scene artwork")
+        }
+
+        // Verify Castle coloring page gate door holds Paint Can fill without leaking to sky!
+        let castle = BackgroundGenerator.generate(.castle, width: 400, height: 300)
+        let doorRed = RGBAColor(hex: 0xE52521)
+        _ = castle.floodFill(startX: 200, startY: 200, fillColor: doorRed)
+        #expect(castle.pixel(x: 200, y: 200) == doorRed)
+        #expect(castle.pixel(x: 5, y: 5) == .white)
+    }
 }

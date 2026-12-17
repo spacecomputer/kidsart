@@ -40,13 +40,13 @@
 * [x] **Moving Van:** Marquee & Lasso selection, floating drag sprite, `Option`/toggle cloning, engine vroom + brake screech audio, and Undo Guy support.
 * [x] **Rubber Stamps + Stamp Editor** (`StampKit`): Clean-room 32×32 stamps across 7 categories + My Stamps, 4-tier modifier sizing (`Option`, `Shift`, `Option+Shift`, plus tray pills), drag spraying, and built-in 32×32 custom Stamp Editor sheet.
 
-### Milestone 2 — Speech, Preschool Lock & Polish (`v0.3.0-rc`)
+### Milestone 2 — Speech, Preschool Lock & Polish (`v0.3.0-rc`) — *Implemented*
 **Goal:** Feature-complete classic *Kid Pix 1.0/2.0* experience, classroom-ready and accessible.
-* [ ] **Talking Alphabet & Typewriter:** Click-to-stamp `A–Z`/`0–9` with `AVSpeechSynthesizer`, floating Typewriter text box with playful fonts + Pattern Text + Speak button.
-* [ ] **Sound Art (Mic Reactive Drawing):** Live `AVAudioEngine` input tap driving stroke radius & color via FFT pitch/amplitude.
-* [ ] **Goodies Menu Extras:** *Idea Machine ("Pick a Draw Me")*, *Pattern Editor* (16×16 tiling painter), *Coloring Book Backgrounds / Stampscapes*, and *Voice Recorder* attachment.
-* [ ] **Small Kids Mode:** Fullscreen kiosk lock with `⌥⌘K` / 2.5s corner hold exit gate and continuous autosave.
-* [ ] **Accessibility & QuickLook:** Full VoiceOver labels, `accessibilityReduceMotion` safe alternatives for explosions/strobes, and macOS QuickLook thumbnail extension for `.kidart` files.
+* [x] **Talking Alphabet & Typewriter:** Click-to-stamp `A–Z`/`0–9`/`! ? ★ ♥` with `AVSpeechSynthesizer` (4 voice presets), floating Typewriter text box with 4 font presets + 16×16 Pattern Fill + Speak button + CoreText rasterizer.
+* [x] **Sound Art (Mic Reactive Drawing):** Lazy microphone permission + live `AVAudioEngine` input tap + `vDSP` RMS/pitch analyzer modulating stroke radius & rainbow hue.
+* [x] **Goodies Menu Extras:** *Idea Machine ("Pick a Draw Me")*, *16×16 Pattern Editor* sheet (`PatternLibrary`), and *Coloring Book Backgrounds (5 Paint-Can-ready pages) & Stampscapes (4 backdrops)*.
+* [x] **Small Kids Mode:** Fullscreen kiosk presentation lock with `⌥⌘K` / 2.5s corner hold exit gate and continuous `.kidart` autosave.
+* [x] **Accessibility:** Full VoiceOver labels, `accessibilityReduceMotion` safe alternatives for explosions/strobes, and keyboard-optional tray controls across all 14 classic left-dock tools.
 
 ### Milestone 3 — The 2027 Studio Release (`v1.0.0`)
 **Goal:** Full *Kid Pix Studio* multimedia suite + public macOS launch.

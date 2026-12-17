@@ -228,6 +228,9 @@ public final class PixelBuffer: @unchecked Sendable {
             case .rainbow:
                 shouldPaint = true
                 activeColor = RGBAColor.fromHue(arcDistance / 260.0)
+            case .soundArt:
+                shouldPaint = true
+                activeColor = color
             }
 
             guard shouldPaint else { continue }

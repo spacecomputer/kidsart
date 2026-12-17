@@ -17,7 +17,8 @@ public struct AudioCueDebouncer: Sendable {
         case .mixerWhir: 0.12
         case .toolSelect, .colorPick, .paintSplash, .shapeCommit, .clearPop, .undoGuy,
              .redoPop, .ideaChime, .stampThump, .truckScreech, .explosionBoom,
-             .blackHoleWhoosh, .countdownBeep, .broomSweep:
+             .blackHoleWhoosh, .countdownBeep, .broomSweep,
+             .typewriterClack, .backgroundChime, .kioskLock:
             0.02
         }
     }
@@ -123,6 +124,10 @@ public final class KidsArtAudioEngine {
         if !node.isPlaying {
             node.play()
         }
+    }
+
+    public func speak(_ text: String, voice: VoicePreset) {
+        speak(text, pitch: voice.pitchMultiplier, rate: voice.speechRate)
     }
 
     public func speak(_ text: String, pitch: Float = 1.15, rate: Float = 0.52) {

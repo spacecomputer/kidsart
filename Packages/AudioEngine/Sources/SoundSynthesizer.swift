@@ -34,6 +34,9 @@ public enum SoundSynthesizer {
         case .blackHoleWhoosh: duration = 0.72
         case .countdownBeep: duration = 0.16
         case .broomSweep: duration = 0.45
+        case .typewriterClack: duration = 0.04
+        case .backgroundChime: duration = 0.42
+        case .kioskLock: duration = 0.22
         }
 
         let frameCount = AVAudioFrameCount(duration * sampleRate)
@@ -163,6 +166,22 @@ public enum SoundSynthesizer {
                 let swish = nextNoise() * env * 0.28
                 let tone = Float(sin(2.0 * Double.pi * (280.0 + u * 180.0) * t)) * env * 0.10
                 sample = swish + tone
+
+            case .typewriterClack:
+                // Crisp mechanical typewriter key strike
+                let click = nextNoise() * Float(exp(-u * 22.0)) * 0.42
+                let ping = Float(sin(2.0 * Double.pi * 1650.0 * t)) * Float(exp(-u * 14.0)) * 0.16
+                sample = click + ping
+
+            case .backgroundChime:
+                // Warm 3-note arpeggio chord
+                let freq = u < 0.33 ? 523.25 : (u < 0.66 ? 659.25 : 783.99)
+                sample = Float(sin(2.0 * Double.pi * freq * t)) * Float(exp(-u * 2.8)) * 0.26
+
+            case .kioskLock:
+                // Gentle two-tone lock chime
+                let freq = u < 0.5 ? 440.0 : 587.33
+                sample = Float(sin(2.0 * Double.pi * freq * t)) * decay * 0.24
             }
 
             channel[i] = max(-0.95, min(0.95, sample))
