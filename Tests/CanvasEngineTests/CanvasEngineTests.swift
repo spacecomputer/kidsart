@@ -315,4 +315,50 @@ struct CanvasEngineTests {
         session.endPointer(PointerSample(x: 120, y: 90))
         #expect(session.committedBuffer.pixel(x: 120, y: 90) != .white)
     }
+
+    @MainActor
+    @Test("Audit regression: Moving Van lasso ray-casting works on both clockwise and CCW polygons")
+    func movingVanLassoPointInPolygonAndTransport() {
+        let diamondCW: [(x: Double, y: Double)] = [
+            (50, 10), (90, 50), (50, 90), (10, 50)
+        ]
+        let diamondCCW = Array(diamondCW.reversed())
+
+        #expect(MovingVanFloatingSelection.pointInPolygon(x: 50, y: 50, polygon: diamondCW))
+        #expect(MovingVanFloatingSelection.pointInPolygon(x: 50, y: 50, polygon: diamondCCW))
+        #expect(!MovingVanFloatingSelection.pointInPolygon(x: 12, y: 12, polygon: diamondCW))
+        #expect(!MovingVanFloatingSelection.pointInPolygon(x: 88, y: 88, polygon: diamondCCW))
+
+        // End-to-end lasso lift, move, drop, and undo
+        let session = CanvasSession(width: 200, height: 200)
+        session.selectTool(.oval)
+        session.shapeFillMode = .solidFill
+        session.activeColor = RGBAColor(hex: 0x0066FF)
+        session.beginPointer(PointerSample(x: 30, y: 30))
+        session.endPointer(PointerSample(x: 70, y: 70))
+        #expect(session.committedBuffer.pixel(x: 50, y: 50) == RGBAColor(hex: 0x0066FF))
+
+        session.selectTool(.movingVan)
+        session.movingVanSelectionMode = .lasso
+        session.movingVanCopyMode = false
+        session.beginPointer(PointerSample(x: 50, y: 15))
+        session.movePointer(PointerSample(x: 85, y: 50))
+        session.movePointer(PointerSample(x: 50, y: 85))
+        session.movePointer(PointerSample(x: 15, y: 50))
+        session.endPointer(PointerSample(x: 50, y: 15))
+
+        #expect(session.floatingSelection != nil)
+        #expect(session.committedBuffer.pixel(x: 50, y: 50) == .white)
+
+        // Drive lasso selection right by +70px
+        session.beginPointer(PointerSample(x: 50, y: 50))
+        session.movePointer(PointerSample(x: 120, y: 50))
+        session.endPointer(PointerSample(x: 120, y: 50))
+        session.commitFloatingSelectionIfNeeded()
+
+        #expect(session.committedBuffer.pixel(x: 120, y: 50) == RGBAColor(hex: 0x0066FF))
+        session.undo()
+        #expect(session.committedBuffer.pixel(x: 50, y: 50) == RGBAColor(hex: 0x0066FF))
+        #expect(session.committedBuffer.pixel(x: 120, y: 50) == .white)
+    }
 }

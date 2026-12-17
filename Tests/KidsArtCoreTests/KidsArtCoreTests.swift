@@ -7,14 +7,14 @@ struct KidsArtCoreTests {
     @Test("All 14 classic left-dock tools exist")
     func classicToolCount() {
         #expect(ToolID.allCases.count == 14)
-        #expect(ToolID.wackyPencil.isAvailableInMilestone0)
-        #expect(ToolID.wackyBrush.isAvailableInMilestone0)
-        #expect(ToolID.electricMixer.isAvailableInMilestone0)
-        #expect(ToolID.movingVan.isAvailableInMilestone0)
-        #expect(ToolID.rubberStamp.isAvailableInMilestone0)
-        #expect(ToolID.paintCan.isAvailableInMilestone0)
-        #expect(ToolID.eraser.isAvailableInMilestone0)
-        #expect(!ToolID.talkingText.isAvailableInMilestone0)
+        #expect(ToolID.wackyPencil.isImplemented)
+        #expect(ToolID.wackyBrush.isImplemented)
+        #expect(ToolID.electricMixer.isImplemented)
+        #expect(ToolID.movingVan.isImplemented)
+        #expect(ToolID.rubberStamp.isImplemented)
+        #expect(ToolID.paintCan.isImplemented)
+        #expect(ToolID.eraser.isImplemented)
+        #expect(!ToolID.talkingText.isImplemented)
     }
 
     @Test("Palettes contain 16 colors each")

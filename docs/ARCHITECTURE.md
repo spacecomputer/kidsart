@@ -20,31 +20,28 @@
 ```text
 kidsart/
 ├── README.md
+├── Package.swift                     # Root Swift 6.2+ multi-target package (macOS 15+)
 ├── docs/
 │   ├── RESEARCH_KID_PIX.md
 │   ├── ARCHITECTURE.md
 │   ├── UI_UX_SPEC.md
-│   └── DEVELOPMENT_ROADMAP.md
-├── KidsArt.xcodeproj / Package.swift
-├── App/                              # macOS App Target (SwiftUI App lifecycle, Menus, Windows)
-│   ├── KidsArtApp.swift
-│   ├── Document/                     # NSDocument / FileDocument wrapper for .kidart bundles
-│   ├── SmallKidsMode/                # Fullscreen kiosk lock & NSApplicationPresentationOptions
-│   └── Info.plist & KidsArt.entitlements
+│   ├── DEVELOPMENT_ROADMAP.md
+│   └── AUDIT_AND_MILESTONE2_PLAN.md
+├── App/                              # Native macOS @main executable target & menu bar commands
+│   └── KidsArtApp.swift
 ├── Packages/
-│   ├── KidsArtCore/                  # Shared types, ColorPalette, ToolID, ModifierState, Document models
-│   ├── CanvasEngine/                 # Metal texture backing store, Undo/Redo ring buffer, FloodFill, MovingVan
-│   ├── ProceduralBrushes/            # Wacky Brush generators + Metal Shaders (ElectricMixer, BigErasers)
-│   ├── StampKit/                     # Stamp library loader, 4-tier scaler, 32x32 Stamp Editor, HiddenPictures
-│   ├── AudioEngine/                  # AVAudioEngine SFX mixer, pitch-jitter loops, AVSpeechSynthesizer, Mic Sound Art
-│   ├── StudioTimeline/               # Phase 2: Moopies, Stampimator splines, Digital Puppets, SlideShow, AVAssetWriter
-│   └── KidsArtUI/                    # Reusable SwiftUI LeftToolDock, BottomOptionsTray, UndoGuyView, WackyTV
-└── Resources/
-    ├── Stamps/                       # Original CC0 vector/pixel stamps + JSON manifest
-    ├── Patterns/                     # 16x16 seamless tiling patterns
-    ├── Backgrounds/                  # Coloring-book line art & Stampscapes
-    ├── HiddenPictures/               # Mystery reveal images for the Hidden Picture eraser
-    └── Audio/                        # Original CC0 foley SFX & Undo Guy voice packs (.caf / .m4a)
+│   ├── KidsArtCore/                  # Shared types, ColorPalette, Pattern16x16, PixelBuffer, ToolID, Milestone1Types
+│   ├── ProceduralBrushes/            # 16 Wacky Brushes, 12 Electric Mixers, Hidden Picture generator, DeterministicRNG
+│   ├── StampKit/                     # Clean-room 32x32 StampItem, StampLibrary (7 categories + My Stamps)
+│   ├── CanvasEngine/                 # CanvasSession (+MovingVan, +SpecialTools), 64x64 LZ4 UndoHistory, BundleCodec, Metal shaders
+│   ├── AudioEngine/                  # AVAudioEngine polyphonic SFX mixer, SoundSynthesizer, AVSpeechSynthesizer
+│   └── KidsArtUI/                    # SwiftUI LeftToolDock, BottomOptionsTray, MetalCanvasView, StampEditorSheet, BigEraserOverlayView
+└── Tests/
+    ├── KidsArtCoreTests/
+    ├── ProceduralBrushesTests/
+    ├── StampKitTests/
+    ├── CanvasEngineTests/
+    └── AudioEngineTests/
 ```
 
 ---

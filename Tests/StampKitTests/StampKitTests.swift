@@ -48,4 +48,18 @@ struct StampKitTests {
         #expect(!dirty.isEmpty)
         #expect(canvas.pixel(x: 100, y: 100) == RGBAColor(hex: 0xE52521))
     }
+
+    @MainActor
+    @Test("Audit regression: Crescent Moon stamp has a genuine transparent cutout")
+    func crescentMoonTransparentCutout() {
+        let library = StampLibrary()
+        let moon = library.stamp(withID: "moon")
+        #expect(moon != nil)
+        if let moon {
+            // Left crescent body is opaque yellow
+            #expect(moon.pixel(x: 8, y: 16).a == 255)
+            // Right cutout cavity is genuinely transparent
+            #expect(moon.pixel(x: 21, y: 13).a == 0)
+        }
+    }
 }
