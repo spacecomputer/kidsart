@@ -23,17 +23,18 @@
 | **[UI, UX & Sound Specification](docs/UI_UX_SPEC.md)** | UI/UX Designers & Sound Artists | Exact window proportions & minimum dimensions, Left Dock cursor & tooltip table, Bottom Options Tray state machine for every tool, modifier key & on-screen toggle matrix, audio cue triggers, VoiceOver/Reduced Motion accessibility, and Small Kids Mode kiosk lock. |
 | **[Development Roadmap & Contributor Guide](docs/DEVELOPMENT_ROADMAP.md)** | Contributors & Maintainers | Toolchain prerequisites, phased milestones (`v0.1` Alpha → `v1.0` 2027 Studio Release), deterministic GPU snapshot & undo testing strategy, Good First Issues, and clean-room licensing guidelines. |
 | **[Audit & Milestone 2 Blueprint](docs/AUDIT_AND_MILESTONE2_PLAN.md)** | Engineers & Reviewers | Post-Milestone 1 audit report, bug fixes & refactoring summary, and Milestone 2 (`v0.3.0-rc`) engineering blueprint. |
-| **[Milestone 2 Audit & Fix Plan](docs/MILESTONE2_AUDIT_AND_FIX_PLAN.md)** | Engineers & QA | Deep Milestone 2 audit findings (autosave debounce, TCC mic bundle guard, kiosk fullscreen, Typewriter UX, pattern contrast), brainstormed polish, and prioritized hardening sprint plan. |
+| **[Milestone 2 Audit & Fix Plan](docs/MILESTONE2_AUDIT_AND_FIX_PLAN.md)** | Engineers & QA | Deep Milestone 2 audit findings (autosave debounce, TCC mic bundle guard, kiosk fullscreen, Typewriter UX, pattern contrast) and completed hardening sprint. |
+| **[Milestone 3 Audit & Fix Plan](docs/MILESTONE3_AUDIT_AND_FIX_PLAN.md)** | Engineers & QA | Post-v1.0.0 Studio audit findings (off-main-thread GIF/MP4 export, Puppet backdrop cache & focus, Wacky TV narration guard, SlideShow file import) and v1.0.0 hardening plan. |
 
 ---
 
 ## Quick Start for Contributors
 
-1. **Run Current Build (`v0.3.0-rc` — All 14 Classic Tools Complete!) Right Now:**
+1. **Run KidsArt Studio (`v1.0.0` — Full 5-Module Suite & All 14 Classic Tools!) Right Now:**
    ```bash
-   swift test                     # Runs all 34 tests across Core, ProceduralBrushes, StampKit, CanvasEngine, AudioEngine
+   swift test                     # Runs all 40 tests across Core, ProceduralBrushes, StampKit, CanvasEngine, StudioTimeline, AudioEngine
    ./Scripts/build_app.sh debug   # Builds a native KidsArt.app bundle (with mic Info.plist & .kidart UTType)
-   open build/KidsArt.app         # Launches KidsArt as a native macOS app
+   open build/KidsArt.app         # Launches KidsArt Studio as a native macOS app
    ```
    Or run directly via `swift run KidsArtApp` or open [Package.swift](Package.swift) in Xcode 16.3+ / Xcode 27+.
 2. **Read the Feature Bible:** Start with [docs/RESEARCH_KID_PIX.md](docs/RESEARCH_KID_PIX.md) to understand *why* every tool behaves (and sounds) the way it does.

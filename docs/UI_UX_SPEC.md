@@ -147,3 +147,17 @@ Toggled via **Goodies → Small Kids Mode** (or `⌥⌘K`):
 * Hides `File`, `Save`, `Quit`, and destructive system alerts so random key-mashing never closes the app or spawns confusing Finder sheets.
 * Automatically autosaves the current canvas continuously to the user's `Pictures/KidsArt Autosave/` folder.
 * **Exit Gate:** Requires holding `⌥⌘K` or pressing-and-holding a discreet corner lock button (`🔒`) for **2.5 seconds** (with a circular progress ring) so toddlers cannot exit by accident.
+
+---
+
+## 7. Studio Suite & `Switcheroo` Mode Switcher (`v1.0.0`)
+
+The slim header bar (hidden in Small Kids Mode) and the classic **`Switcheroo`** macOS menu let kids switch seamlessly across all 5 creative workspaces:
+
+| Shortcut | Mode | Purpose & Core Controls |
+| :-: | :--- | :--- |
+| **`⌘1`** | **Paint** | Classic 14-tool drawing canvas, Color Swatch Grid, Dynamic Options Tray, and Undo Guy. |
+| **`⌘2`** | **Moopies** | 8-frame looping canvas with 6 phase-shifted animated brushes, Onion Skin, frame stepper (`1..8`), backdrops, SlideShow send, and GIF/MP4 export. |
+| **`⌘3`** | **Stampimator** | Path-recorded animation stage for up to 6 Rubber Stamp actors (`Loop`, `Bounce`, `Hop & Bounce`) over Stampscapes or the active Paint canvas. |
+| **`⌘4`** | **Puppets** | Live keyboard-performed puppet theater (`A/D/W/S/Space/J/K/L`) with 3 articulated characters (*Robo-Bop*, *Barnaby Monster*, *Pip Astro-Cat*), disco lights, and performance recording. |
+| **`⌘5`** | **SlideShow** | Visual storyboard combining Paint, Moopies, Stampimator, and Puppet clips with 6 transitions (`Cut`, `Dissolve`, `Wipe`, `Iris`, `Checker`, `Curtains`), spoken narration, **Wacky TV 📺** CRT modal (`Normal`, `Reverse`, `Upside Down`, `Mirror`, `Kaleido`, `0.5×/1×/2×`), and Animated GIF / H.264 `.mp4` export. |

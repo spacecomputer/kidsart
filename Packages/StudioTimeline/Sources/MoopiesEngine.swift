@@ -88,7 +88,7 @@ public final class MoopiesSession {
                 _ = frame.drawDisc(cx: cx + ox, cy: cy + oy, radius: glowR, color: col)
 
             case .bouncingStars:
-                let bounceY = Int((abs(sin(phase)) * 28.0).rounded())
+                let bounceY = Int((sin(phase * 0.5) * 32.0).rounded())
                 let r = 11 + (frameIdx % 2) * 3
                 let col = frameIdx % 2 == 0 ? activeColor : RGBAColor(hex: 0xFFD500)
                 _ = frame.drawDisc(cx: cx, cy: cy - bounceY, radius: r / 2, color: col)

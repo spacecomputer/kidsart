@@ -28,20 +28,28 @@ kidsart/
 │   ├── DEVELOPMENT_ROADMAP.md
 │   ├── AUDIT_AND_MILESTONE2_PLAN.md
 │   └── MILESTONE2_AUDIT_AND_FIX_PLAN.md
-├── App/                              # Native macOS @main executable target & menu bar commands
+├── Packaging/
+│   └── Info.plist                    # App bundle metadata, NSMicrophoneUsageDescription, .kidart UTType
+├── Scripts/
+│   └── build_app.sh                  # Packages native macOS build/KidsArt.app bundle
+├── .github/workflows/
+│   └── ci.yml                        # macOS CI running swift test & release app bundle build
+├── App/                              # Native macOS @main executable target & menu bar commands (incl. Switcheroo ⌘1–⌘5)
 │   └── KidsArtApp.swift
 ├── Packages/
-│   ├── KidsArtCore/                  # ToolTypes, ColorPalette, PatternLibrary, PixelBuffer, Milestone1Types, Milestone2Types
+│   ├── KidsArtCore/                  # ToolTypes, ColorPalette, PatternLibrary, PixelBuffer, Milestone1/2/3 Types
 │   ├── ProceduralBrushes/            # 16 Wacky Brushes, 12 Electric Mixers, HiddenPictureGenerator, BackgroundGenerator, DeterministicRNG
-│   ├── StampKit/                     # Clean-room 32x32 StampItem, StampLibrary (7 categories + My Stamps)
+│   ├── StampKit/                     # Clean-room 32x32 StampItem, persistent StampLibrary (7 categories + My Stamps)
 │   ├── CanvasEngine/                 # CanvasSession (+MovingVan, +SpecialTools, +Milestone2), TextRasterizer, 64x64 LZ4 UndoHistory, BundleCodec, Metal shaders
+│   ├── StudioTimeline/               # MoopiesEngine, StampimatorEngine, DigitalPuppetsEngine, SlideShowEngine, WackyTVFilter, StudioMediaExporter (GIF + H.264 MP4)
 │   ├── AudioEngine/                  # AVAudioEngine SFX mixer, SoundSynthesizer, AVSpeechSynthesizer, MicrophoneLevelMonitor (vDSP Sound Art)
-│   └── KidsArtUI/                    # LeftToolDock, BottomOptionsTray, MetalCanvasView, StampEditorSheet, PatternEditorSheet, BigEraserOverlayView, SmallKidsModeController
+│   └── KidsArtUI/                    # LeftToolDock, BottomOptionsTray, MetalCanvasView, Stamp/Pattern Editors, SmallKidsModeController, Studio/* views & WackyTVModalView
 └── Tests/
     ├── KidsArtCoreTests/
     ├── ProceduralBrushesTests/
     ├── StampKitTests/
     ├── CanvasEngineTests/
+    ├── StudioTimelineTests/
     └── AudioEngineTests/
 ```
 

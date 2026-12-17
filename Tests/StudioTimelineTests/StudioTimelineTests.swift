@@ -145,5 +145,82 @@ struct StudioTimelineTests {
         let asset = AVURLAsset(url: mp4URL)
         let videoTracks = try await asset.loadTracks(withMediaType: .video)
         #expect(videoTracks.count == 1)
+
+        // 3. Empty frames error handling for both GIF and MP4
+        let emptyURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("KidsArtEmpty-\(UUID().uuidString).gif")
+        #expect(throws: StudioExportError.self) {
+            try StudioMediaExporter.exportAnimatedGIF(frames: [], fps: 10, to: emptyURL)
+        }
+        await #expect(throws: StudioExportError.self) {
+            try await StudioMediaExporter.exportMP4(frames: [], fps: 10, to: emptyURL)
+        }
+
+        // 4. Odd dimensions (161x121) clamp cleanly to even H.264 dimensions (160x120)
+        let oddFrames = [PixelBuffer(width: 161, height: 121, fillColor: RGBAColor(hex: 0x2ECC40))]
+        let oddMP4 = FileManager.default.temporaryDirectory
+            .appendingPathComponent("KidsArtOdd-\(UUID().uuidString).mp4")
+        defer { try? FileManager.default.removeItem(at: oddMP4) }
+        try await StudioMediaExporter.exportMP4(frames: oddFrames, fps: 10, to: oddMP4)
+        let oddAsset = AVURLAsset(url: oddMP4)
+        let oddTracks = try await oddAsset.loadTracks(withMediaType: .video)
+        #expect(oddTracks.count == 1)
+    }
+
+    @MainActor
+    @Test("Audit edge cases: Moopies onion skin, Stampimator 6-actor cap, SlideShow ops, and Wacky TV Kaleidoscope")
+    func studioEdgeCases() {
+        // 1. Moopies Onion Skin blends previous frame into blank white regions of current frame
+        let moopies = MoopiesSession(width: 120, height: 90)
+        _ = moopies.frames[0].drawDisc(cx: 60, cy: 45, radius: 15, color: RGBAColor(hex: 0xE52521))
+        moopies.currentFrameIndex = 1
+        moopies.onionSkinEnabled = false
+        #expect(moopies.currentRenderedBuffer().pixel(x: 60, y: 45) == .white)
+        moopies.onionSkinEnabled = true
+        #expect(moopies.currentRenderedBuffer().pixel(x: 60, y: 45) != .white)
+
+        // 2. Stampimator enforces max 6 actors, supports hopAndBounce, and rescales canvas backdrops
+        let lib = StampLibrary(storageURL: nil)
+        let stampimator = StampimatorSession(width: 200, height: 150)
+        guard let cat = lib.stamp(withID: "cat") else { return }
+        for i in 0..<6 {
+            #expect(stampimator.addActor(stamp: cat, at: PathPoint(x: Double(20 + i * 20), y: 75)) != nil)
+        }
+        #expect(stampimator.addActor(stamp: cat, at: PathPoint(x: 100, y: 75)) == nil)
+
+        let hopActor = StampActor(
+            stampID: "cat", name: "Hopper", loopMode: .hopAndBounce,
+            path: [PathPoint(x: 20, y: 100), PathPoint(x: 180, y: 100)]
+        )
+        let hoppedPos = hopActor.position(atNormalizedTime: 1.0 / 12.0)
+        #expect(hoppedPos.y < 95.0, "hopAndBounce should hop upward above the straight path")
+
+        let bigCanvas = PixelBuffer(width: 400, height: 300, fillColor: RGBAColor(hex: 0xFFD500))
+        stampimator.setBackdrop(fromCanvas: bigCanvas)
+        #expect(stampimator.backdrop.pixel(x: 100, y: 75) == RGBAColor(hex: 0xFFD500))
+
+        // 3. SlideShow reorder, duplicate, delete, and empty timeline
+        let show = SlideShowSession()
+        let emptyTimeline = show.buildFlattenedTimeline(fps: 10)
+        #expect(emptyTimeline.frames.isEmpty)
+
+        show.addPaintingSlide(from: PixelBuffer(width: 100, height: 80, fillColor: .black), title: "First")
+        show.addPaintingSlide(from: PixelBuffer(width: 100, height: 80, fillColor: .white), title: "Second")
+        let firstID = show.slides[0].id
+        show.moveSlide(id: firstID, offset: 1)
+        #expect(show.slides[1].id == firstID)
+        show.duplicateSlide(id: firstID)
+        #expect(show.slides.count == 3)
+        show.deleteSlide(id: firstID)
+        #expect(show.slides.count == 2)
+
+        // 4. Wacky TV Kaleidoscope mirrors top-left pixel symmetrically across all 4 quadrants
+        let asym = PixelBuffer(width: 120, height: 90, fillColor: .white)
+        _ = asym.drawDisc(cx: 20, cy: 18, radius: 6, color: RGBAColor(hex: 0x8A2BE2))
+        let kaleido = WackyTVFilter.apply(.kaleidoscope, to: asym)
+        #expect(kaleido.pixel(x: 20, y: 18) == RGBAColor(hex: 0x8A2BE2))
+        #expect(kaleido.pixel(x: 99, y: 18) == RGBAColor(hex: 0x8A2BE2))
+        #expect(kaleido.pixel(x: 20, y: 71) == RGBAColor(hex: 0x8A2BE2))
+        #expect(kaleido.pixel(x: 99, y: 71) == RGBAColor(hex: 0x8A2BE2))
     }
 }

@@ -48,13 +48,13 @@
 * [x] **Small Kids Mode:** Fullscreen kiosk presentation lock with `⌥⌘K` / 2.5s corner hold exit gate and continuous `.kidart` autosave.
 * [x] **Accessibility:** Full VoiceOver labels, `accessibilityReduceMotion` safe alternatives for explosions/strobes, and keyboard-optional tray controls across all 14 classic left-dock tools.
 
-### Milestone 3 — The 2027 Studio Release (`v1.0.0`)
+### Milestone 3 — The 2027 Studio Release (`v1.0.0`) — *Implemented*
 **Goal:** Full *Kid Pix Studio* multimedia suite + public macOS launch.
-* [ ] **Moopies:** Looping animated canvas with continuously alive animated brushes & looping music tracks.
-* [ ] **Stampimator:** Path-recorded animated stamp actors walking/bouncing along splines.
-* [ ] **Digital Puppets:** Keyboard-performed live articulated puppet theater with audio/action recording.
-* [ ] **SlideShow & Wacky TV:** Storyboard sequencer combining drawings, Moopies, Stampimators, and Puppets with classic wipes/transitions, voiceovers, retro Wacky TV playback effects (reverse, flip, upside-down), and **H.264/HEVC `.mp4`/`.mov` + Animated GIF export**.
-* [ ] Universal Binary signing, Apple Notarization, GitHub Releases `.dmg`, and Homebrew Cask submission.
+* [x] **Moopies (`StudioTimeline`):** 8-frame looping animated canvas with 6 animated brushes (Bubbles, Fireflies, Bouncing Stars, Confetti, Wiggly Worms, Snowfall), Onion Skin, backdrop picker, and SlideShow/GIF/MP4 output.
+* [x] **Stampimator (`StudioTimeline`):** Path-recorded stage for up to 6 Rubber Stamp actors with Loop, Bounce, and Hop & Bounce motion over Stampscapes or the user's current Paint canvas.
+* [x] **Digital Puppets (`StudioTimeline`):** Keyboard-performed live puppet theater (*Robo-Bop*, *Barnaby Monster*, *Pip Astro-Cat*) with 8 live pose/disco actions (`A/D/W/S/Space/J/K/L`) and performance recording.
+* [x] **SlideShow & Wacky TV:** Storyboard sequencer combining Paint, Moopies, Stampimator, and Puppet clips with 6 transitions (`Cut`, `Dissolve`, `Wipe`, `Iris`, `Checker`, `Curtains`), spoken slide narration, retro **Wacky TV** playback effects (`Normal`, `Reverse`, `Upside Down`, `Mirror`, `Kaleido`, `0.5×/1×/2×` speed), and **Animated GIF (`ImageIO`) + H.264 `.mp4` (`AVAssetWriter`) export**.
+* [x] Native macOS `.app` bundle packager (`Packaging/Info.plist`, `Scripts/build_app.sh`) and GitHub Actions CI (`.github/workflows/ci.yml`). *(Notarization & Homebrew Cask submission ready once signed with a Developer ID certificate.)*
 
 ---
 
