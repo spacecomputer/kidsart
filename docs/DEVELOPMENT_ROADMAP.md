@@ -22,15 +22,15 @@
 
 ## 2. Phased Release Roadmap (2026–2027)
 
-### Milestone 0 — Foundation & Canvas Sandbox (`v0.1.0-alpha`)
+### Milestone 0 — Foundation & Canvas Sandbox (`v0.1.0-alpha`) — *Implemented*
 **Goal:** You can launch a native Mac window, draw at 120 fps, hear crisp sound effects, and click Undo Guy.
-* [ ] Local Swift Package skeleton (`KidsArtCore`, `CanvasEngine`, `AudioEngine`, `KidsArtUI`).
-* [ ] `MTKView` + `NSView` pointer coalescing bridge with `NSCursor` switching.
-* [ ] `1600 × 1200` RGBA8 Metal backing store + 64×64 LZ4 tile-diff **Undo Guy** stack.
-* [ ] Core UI shell: 14-slot Left Tool Dock, Color Picker (`C`/`N`/`R` shortcuts + Eyedropper), Bottom Dynamic Options Tray.
-* [ ] Initial 6 classic tools: **Wacky Pencil**, **Line**, **Rectangle**, **Oval**, **Paint Can** (scanline flood fill + 16×16 patterns), and **Standard Eraser**.
-* [ ] `AVAudioEngine` polyphonic SFX pool with starter CC0 foley clips (pencil scratch, bucket splash, stamp thump, 5 Undo Guy voice lines).
-* [ ] Save/Open `.kidart` bundle + Export PNG & Print.
+* [x] Local Swift Package skeleton (`KidsArtCore`, `CanvasEngine`, `AudioEngine`, `KidsArtUI`, `KidsArtApp`).
+* [x] `MTKView` + `NSView` pointer coalescing bridge with `NSCursor` switching and runtime Metal shader loading.
+* [x] `1600 × 1200` RGBA8 backing store + 64×64 LZ4 tile-diff **Undo Guy** stack.
+* [x] Core UI shell: 14-slot Left Tool Dock, Color Picker (`C`/`N`/`R` shortcuts + Eyedropper), Bottom Dynamic Options Tray.
+* [x] Initial 6 classic tools: **Wacky Pencil**, **Line**, **Rectangle**, **Oval**, **Paint Can** (scanline flood fill + 16×16 patterns), and **Eraser**, plus **Idea Machine** & **Help Mode**.
+* [x] `AVAudioEngine` polyphonic SFX pool with clean-room procedural synth buffers + `AVSpeechSynthesizer` Undo Guy & Idea prompts.
+* [x] Save/Open `.kidart` bundle + Export PNG & Print.
 
 ### Milestone 1 — The "Wacky" Magic (`v0.2.0-beta`)
 **Goal:** Deliver the signature Kid Pix chaos that makes kids squeal with delight.

@@ -1,0 +1,118 @@
+import AppKit
+import AudioEngine
+import CanvasEngine
+import KidsArtCore
+import KidsArtUI
+import SwiftUI
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApplication.shared.setActivationPolicy(.regular)
+        NSApplication.shared.activate(ignoringOtherApps: true)
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        true
+    }
+}
+
+@main
+struct KidsArtApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    @State private var session = CanvasSession()
+    @State private var audioEngine = KidsArtAudioEngine()
+
+    var body: some Scene {
+        WindowGroup("KidsArt") {
+            KidsArtWorkspaceView(session: session, audioEngine: audioEngine)
+                .onAppear {
+                    session.onAudioCue = { cue, intensity in
+                        audioEngine.playCue(cue, intensity: intensity)
+                    }
+                }
+        }
+        .defaultSize(width: 1240, height: 840)
+        .commands {
+            CommandGroup(replacing: .newItem) {
+                Button("New Canvas") {
+                    session.resetNewDocument()
+                }
+                .keyboardShortcut("n", modifiers: .command)
+
+                Button("Open…") {
+                    NotificationCenter.default.post(name: .kidsArtOpenDocument, object: nil)
+                }
+                .keyboardShortcut("o", modifiers: .command)
+            }
+
+            CommandGroup(replacing: .saveItem) {
+                Button("Save…") {
+                    NotificationCenter.default.post(name: .kidsArtSaveDocument, object: nil)
+                }
+                .keyboardShortcut("s", modifiers: .command)
+
+                Button("Export PNG…") {
+                    NotificationCenter.default.post(name: .kidsArtExportPNG, object: nil)
+                }
+                .keyboardShortcut("e", modifiers: [.command, .shift])
+            }
+
+            CommandGroup(replacing: .printItem) {
+                Button("Print…") {
+                    NotificationCenter.default.post(name: .kidsArtPrintCanvas, object: nil)
+                }
+                .keyboardShortcut("p", modifiers: .command)
+            }
+
+            CommandGroup(replacing: .undoRedo) {
+                Button("Undo") {
+                    session.undo()
+                }
+                .keyboardShortcut("z", modifiers: .command)
+                .disabled(!session.canUndo)
+
+                Button("Redo") {
+                    session.redo()
+                }
+                .keyboardShortcut("z", modifiers: [.command, .shift])
+                .disabled(!session.canRedo)
+            }
+
+            CommandMenu("Goodies") {
+                Button("Pick a Draw Me Idea!") {
+                    session.triggerIdeaMachine()
+                    if let prompt = session.currentIdeaPrompt {
+                        audioEngine.speak(prompt)
+                    }
+                }
+                .keyboardShortcut("i", modifiers: .command)
+
+                Divider()
+
+                Button("Flip Horizontal") {
+                    session.flipHorizontal()
+                }
+
+                Button("Flip Vertical") {
+                    session.flipVertical()
+                }
+
+                Button("Invert Colors") {
+                    session.invertColors()
+                }
+
+                Divider()
+
+                Button("Next Color Palette") {
+                    session.cyclePalette(forward: true)
+                }
+
+                Toggle("Mute Sound Effects", isOn: Binding(
+                    get: { audioEngine.isMuted },
+                    set: { audioEngine.isMuted = $0 }
+                ))
+                .keyboardShortcut("m", modifiers: [.command, .shift])
+            }
+        }
+    }
+}

@@ -27,6 +27,12 @@
 
 ## Quick Start for Contributors
 
-1. **Read the Feature Bible:** Start with [docs/RESEARCH_KID_PIX.md](docs/RESEARCH_KID_PIX.md) to understand *why* every tool behaves (and sounds) the way it does.
-2. **Review the Architecture & UX Spec:** Check [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/UI_UX_SPEC.md](docs/UI_UX_SPEC.md) for module boundaries, Metal/AppKit bridges, and exact tray states.
-3. **Pick a Milestone or Starter Task:** See [docs/DEVELOPMENT_ROADMAP.md](docs/DEVELOPMENT_ROADMAP.md) for Milestone 0 scaffolding tasks and standalone *Good First Issues* (individual Wacky Brushes, Metal Electric Mixer kernels, CC0 Stamps, or CC0 Foley SFX).
+1. **Run Milestone 0 (`v0.1.0-alpha`) Right Now:**
+   ```bash
+   swift test              # Runs KidsArtCore, CanvasEngine (incl. Metal), and AudioEngine tests
+   swift run KidsArtApp    # Launches the native macOS drawing app
+   ```
+   Or open [Package.swift](Package.swift) directly in Xcode 16.3+ / Xcode 27+.
+2. **Read the Feature Bible:** Start with [docs/RESEARCH_KID_PIX.md](docs/RESEARCH_KID_PIX.md) to understand *why* every tool behaves (and sounds) the way it does.
+3. **Review the Architecture & UX Spec:** Check [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/UI_UX_SPEC.md](docs/UI_UX_SPEC.md) for module boundaries, Metal/AppKit bridges, and exact tray states.
+4. **Pick a Milestone or Starter Task:** See [docs/DEVELOPMENT_ROADMAP.md](docs/DEVELOPMENT_ROADMAP.md) for upcoming Milestone 1–3 tasks and standalone *Good First Issues* (individual Wacky Brushes, Metal Electric Mixer kernels, CC0 Stamps, or CC0 Foley SFX).

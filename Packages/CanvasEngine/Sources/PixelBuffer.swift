@@ -1,0 +1,574 @@
+import CoreGraphics
+import Foundation
+import ImageIO
+import KidsArtCore
+import UniformTypeIdentifiers
+
+public struct DirtyRect: Equatable, Sendable {
+    public var minX: Int
+    public var minY: Int
+    public var maxX: Int // exclusive
+    public var maxY: Int // exclusive
+
+    public init(minX: Int, minY: Int, maxX: Int, maxY: Int) {
+        self.minX = minX
+        self.minY = minY
+        self.maxX = maxX
+        self.maxY = maxY
+    }
+
+    public var isEmpty: Bool { minX >= maxX || minY >= maxY }
+    public var width: Int { max(0, maxX - minX) }
+    public var height: Int { max(0, maxY - minY) }
+
+    public mutating func formUnion(_ other: DirtyRect) {
+        guard !other.isEmpty else { return }
+        if isEmpty {
+            self = other
+        } else {
+            minX = min(minX, other.minX)
+            minY = min(minY, other.minY)
+            maxX = max(maxX, other.maxX)
+            maxY = max(maxY, other.maxY)
+        }
+    }
+
+    public func clamped(width: Int, height: Int) -> DirtyRect {
+        DirtyRect(
+            minX: max(0, min(width, minX)),
+            minY: max(0, min(height, minY)),
+            maxX: max(0, min(width, maxX)),
+            maxY: max(0, min(height, maxY))
+        )
+    }
+}
+
+/// CPU/Apple-Silicon-friendly RGBA8 raster pixel buffer with fast drawing primitives
+/// and iterative scanline flood fill.
+public final class PixelBuffer: @unchecked Sendable {
+    public let width: Int
+    public let height: Int
+    public private(set) var bytes: [UInt8]
+
+    public init(
+        width: Int = CanvasConstants.defaultWidth,
+        height: Int = CanvasConstants.defaultHeight,
+        fillColor: RGBAColor = .white
+    ) {
+        self.width = width
+        self.height = height
+        self.bytes = [UInt8](repeating: 0, count: width * height * 4)
+        fillAll(with: fillColor)
+    }
+
+    public init(copying other: PixelBuffer) {
+        self.width = other.width
+        self.height = other.height
+        self.bytes = other.bytes
+    }
+
+    public var fullRect: DirtyRect {
+        DirtyRect(minX: 0, minY: 0, maxX: width, maxY: height)
+    }
+
+    public func fillAll(with color: RGBAColor) {
+        bytes.withUnsafeMutableBytes { raw in
+            let ptr = raw.bindMemory(to: UInt8.self)
+            let count = width * height
+            for i in 0..<count {
+                let offset = i * 4
+                ptr[offset] = color.r
+                ptr[offset + 1] = color.g
+                ptr[offset + 2] = color.b
+                ptr[offset + 3] = color.a
+            }
+        }
+    }
+
+    @inline(__always)
+    public func pixel(x: Int, y: Int) -> RGBAColor {
+        guard x >= 0, y >= 0, x < width, y < height else { return .clear }
+        let idx = (y * width + x) * 4
+        return RGBAColor(r: bytes[idx], g: bytes[idx + 1], b: bytes[idx + 2], a: bytes[idx + 3])
+    }
+
+    @inline(__always)
+    public func setPixel(x: Int, y: Int, color: RGBAColor) {
+        guard x >= 0, y >= 0, x < width, y < height else { return }
+        let idx = (y * width + x) * 4
+        if color.a == 255 {
+            bytes[idx] = color.r
+            bytes[idx + 1] = color.g
+            bytes[idx + 2] = color.b
+            bytes[idx + 3] = 255
+        } else if color.a > 0 {
+            let alpha = Int(color.a)
+            let invAlpha = 255 - alpha
+            bytes[idx] = UInt8((Int(color.r) * alpha + Int(bytes[idx]) * invAlpha) / 255)
+            bytes[idx + 1] = UInt8((Int(color.g) * alpha + Int(bytes[idx + 1]) * invAlpha) / 255)
+            bytes[idx + 2] = UInt8((Int(color.b) * alpha + Int(bytes[idx + 2]) * invAlpha) / 255)
+            bytes[idx + 3] = UInt8(min(255, alpha + (Int(bytes[idx + 3]) * invAlpha) / 255))
+        }
+    }
+
+    @discardableResult
+    public func drawDisc(cx: Int, cy: Int, radius: Int, color: RGBAColor) -> DirtyRect {
+        let r = max(0, radius)
+        let rSq = r * r
+        let minX = max(0, cx - r)
+        let maxX = min(width - 1, cx + r)
+        let minY = max(0, cy - r)
+        let maxY = min(height - 1, cy + r)
+        guard minX <= maxX, minY <= maxY else { return DirtyRect(minX: 0, minY: 0, maxX: 0, maxY: 0) }
+
+        for py in minY...maxY {
+            let dy = py - cy
+            for px in minX...maxX {
+                let dx = px - cx
+                if dx * dx + dy * dy <= rSq {
+                    setPixel(x: px, y: py, color: color)
+                }
+            }
+        }
+        return DirtyRect(minX: minX, minY: minY, maxX: maxX + 1, maxY: maxY + 1)
+    }
+
+    @discardableResult
+    public func drawSquareBrush(cx: Int, cy: Int, size: Int, color: RGBAColor) -> DirtyRect {
+        let half = max(1, size) / 2
+        let minX = max(0, cx - half)
+        let maxX = min(width - 1, cx - half + max(1, size) - 1)
+        let minY = max(0, cy - half)
+        let maxY = min(height - 1, cy - half + max(1, size) - 1)
+        guard minX <= maxX, minY <= maxY else { return DirtyRect(minX: 0, minY: 0, maxX: 0, maxY: 0) }
+
+        for py in minY...maxY {
+            for px in minX...maxX {
+                setPixel(x: px, y: py, color: color)
+            }
+        }
+        return DirtyRect(minX: minX, minY: minY, maxX: maxX + 1, maxY: maxY + 1)
+    }
+
+    /// Draws a continuous capsule/square stroke between two points, optionally tracking arc-length
+    /// for dashed, dotted, or rainbow pencil styles.
+    @discardableResult
+    public func drawStrokeSegment(
+        from p0: (x: Double, y: Double),
+        to p1: (x: Double, y: Double),
+        strokeWidth: Int,
+        color: RGBAColor,
+        style: PencilStyle = .solid,
+        isSquare: Bool = false,
+        arcDistance: inout Double
+    ) -> DirtyRect {
+        let dx = p1.x - p0.x
+        let dy = p1.y - p0.y
+        let dist = hypot(dx, dy)
+        let step = max(1.0, Double(max(1, strokeWidth)) * 0.25)
+        let steps = max(1, Int(ceil(dist / step)))
+        let radius = max(0, strokeWidth / 2)
+
+        var dirty = DirtyRect(minX: 0, minY: 0, maxX: 0, maxY: 0)
+        for i in 0...steps {
+            let t = steps == 0 ? 0.0 : Double(i) / Double(steps)
+            let x = p0.x + dx * t
+            let y = p0.y + dy * t
+            if i > 0 {
+                arcDistance += dist / Double(steps)
+            }
+
+            let shouldPaint: Bool
+            let activeColor: RGBAColor
+            switch style {
+            case .solid:
+                shouldPaint = true
+                activeColor = color
+            case .dashed:
+                let cycle = max(16.0, Double(strokeWidth) * 4.0)
+                let phase = arcDistance.truncatingRemainder(dividingBy: cycle)
+                shouldPaint = phase < cycle * 0.58
+                activeColor = color
+            case .dotted:
+                let cycle = max(10.0, Double(strokeWidth) * 2.5)
+                let phase = arcDistance.truncatingRemainder(dividingBy: cycle)
+                shouldPaint = phase < max(2.0, Double(strokeWidth) * 0.45)
+                activeColor = color
+            case .rainbow:
+                shouldPaint = true
+                activeColor = RGBAColor.fromHue(arcDistance / 260.0)
+            }
+
+            guard shouldPaint else { continue }
+            let ix = Int(x.rounded())
+            let iy = Int(y.rounded())
+            if isSquare {
+                dirty.formUnion(drawSquareBrush(cx: ix, cy: iy, size: strokeWidth, color: activeColor))
+            } else {
+                dirty.formUnion(drawDisc(cx: ix, cy: iy, radius: radius, color: activeColor))
+            }
+        }
+        return dirty
+    }
+
+    @discardableResult
+    public func drawRectangle(
+        x0: Int,
+        y0: Int,
+        x1: Int,
+        y1: Int,
+        borderWidth: Int,
+        strokeColor: RGBAColor,
+        fillMode: ShapeFillMode,
+        pattern: Pattern16x16?,
+        patternBackground: RGBAColor = .white
+    ) -> DirtyRect {
+        let left = min(x0, x1)
+        let right = max(x0, x1)
+        let top = min(y0, y1)
+        let bottom = max(y0, y1)
+        let halfBorder = max(1, borderWidth) / 2
+
+        let cMinX = max(0, left - halfBorder)
+        let cMaxX = min(width - 1, right + halfBorder)
+        let cMinY = max(0, top - halfBorder)
+        let cMaxY = min(height - 1, bottom + halfBorder)
+        guard cMinX <= cMaxX, cMinY <= cMaxY else {
+            return DirtyRect(minX: 0, minY: 0, maxX: 0, maxY: 0)
+        }
+
+        // Fill interior first if requested
+        if fillMode != .outline {
+            let fMinX = max(0, left)
+            let fMaxX = min(width - 1, right)
+            let fMinY = max(0, top)
+            let fMaxY = min(height - 1, bottom)
+            if fMinX <= fMaxX, fMinY <= fMaxY {
+                for py in fMinY...fMaxY {
+                    for px in fMinX...fMaxX {
+                        let c: RGBAColor
+                        if fillMode == .patternFill, let pattern {
+                            c = pattern.isForegroundPixel(x: px, y: py) ? strokeColor : patternBackground
+                        } else {
+                            c = strokeColor
+                        }
+                        setPixel(x: px, y: py, color: c)
+                    }
+                }
+            }
+        }
+
+        // Draw crisp border edges
+        if borderWidth > 0 {
+            var arc = 0.0
+            _ = drawStrokeSegment(
+                from: (Double(left), Double(top)),
+                to: (Double(right), Double(top)),
+                strokeWidth: borderWidth,
+                color: strokeColor,
+                isSquare: true,
+                arcDistance: &arc
+            )
+            _ = drawStrokeSegment(
+                from: (Double(right), Double(top)),
+                to: (Double(right), Double(bottom)),
+                strokeWidth: borderWidth,
+                color: strokeColor,
+                isSquare: true,
+                arcDistance: &arc
+            )
+            _ = drawStrokeSegment(
+                from: (Double(right), Double(bottom)),
+                to: (Double(left), Double(bottom)),
+                strokeWidth: borderWidth,
+                color: strokeColor,
+                isSquare: true,
+                arcDistance: &arc
+            )
+            _ = drawStrokeSegment(
+                from: (Double(left), Double(bottom)),
+                to: (Double(left), Double(top)),
+                strokeWidth: borderWidth,
+                color: strokeColor,
+                isSquare: true,
+                arcDistance: &arc
+            )
+        }
+
+        return DirtyRect(minX: cMinX, minY: cMinY, maxX: cMaxX + 1, maxY: cMaxY + 1)
+    }
+
+    @discardableResult
+    public func drawOval(
+        x0: Int,
+        y0: Int,
+        x1: Int,
+        y1: Int,
+        borderWidth: Int,
+        strokeColor: RGBAColor,
+        fillMode: ShapeFillMode,
+        pattern: Pattern16x16?,
+        patternBackground: RGBAColor = .white
+    ) -> DirtyRect {
+        let left = Double(min(x0, x1))
+        let right = Double(max(x0, x1))
+        let top = Double(min(y0, y1))
+        let bottom = Double(max(y0, y1))
+        let rx = max(0.5, (right - left) * 0.5)
+        let ry = max(0.5, (bottom - top) * 0.5)
+        let cx = left + rx
+        let cy = top + ry
+
+        let pad = max(1, borderWidth)
+        let cMinX = max(0, Int(floor(left)) - pad)
+        let cMaxX = min(width - 1, Int(ceil(right)) + pad)
+        let cMinY = max(0, Int(floor(top)) - pad)
+        let cMaxY = min(height - 1, Int(ceil(bottom)) + pad)
+        guard cMinX <= cMaxX, cMinY <= cMaxY else {
+            return DirtyRect(minX: 0, minY: 0, maxX: 0, maxY: 0)
+        }
+
+        if fillMode != .outline {
+            for py in cMinY...cMaxY {
+                let ny = (Double(py) - cy) / ry
+                for px in cMinX...cMaxX {
+                    let nx = (Double(px) - cx) / rx
+                    if nx * nx + ny * ny <= 1.0 {
+                        let c: RGBAColor
+                        if fillMode == .patternFill, let pattern {
+                            c = pattern.isForegroundPixel(x: px, y: py) ? strokeColor : patternBackground
+                        } else {
+                            c = strokeColor
+                        }
+                        setPixel(x: px, y: py, color: c)
+                    }
+                }
+            }
+        }
+
+        if borderWidth > 0 {
+            let circumferenceEstimate = Double.pi * (3 * (rx + ry) - sqrt((3 * rx + ry) * (rx + 3 * ry)))
+            let segments = max(32, Int(ceil(circumferenceEstimate / 2.0)))
+            let radius = max(0, borderWidth / 2)
+            for i in 0..<segments {
+                let theta = (Double(i) / Double(segments)) * 2.0 * Double.pi
+                let px = Int((cx + rx * cos(theta)).rounded())
+                let py = Int((cy + ry * sin(theta)).rounded())
+                _ = drawDisc(cx: px, cy: py, radius: radius, color: strokeColor)
+            }
+        }
+
+        return DirtyRect(minX: cMinX, minY: cMinY, maxX: cMaxX + 1, maxY: cMaxY + 1)
+    }
+
+    /// Non-recursive iterative scanline flood fill supporting solid and 16x16 pattern fills.
+    @discardableResult
+    public func floodFill(
+        startX: Int,
+        startY: Int,
+        fillColor: RGBAColor,
+        pattern: Pattern16x16? = nil,
+        patternBackground: RGBAColor = .white,
+        tolerance: Int = 12
+    ) -> DirtyRect {
+        guard startX >= 0, startY >= 0, startX < width, startY < height else {
+            return DirtyRect(minX: 0, minY: 0, maxX: 0, maxY: 0)
+        }
+
+        let target = pixel(x: startX, y: startY)
+        if pattern == nil, target == fillColor {
+            return DirtyRect(minX: 0, minY: 0, maxX: 0, maxY: 0)
+        }
+
+        let tolSq = tolerance * tolerance
+        var visited = [Bool](repeating: false, count: width * height)
+
+        @inline(__always)
+        func matches(_ x: Int, _ y: Int) -> Bool {
+            let idx = y * width + x
+            if visited[idx] { return false }
+            let p = pixel(x: x, y: y)
+            return p.colorDistanceSquared(to: target) <= tolSq
+        }
+
+        var stack: [(Int, Int)] = [(startX, startY)]
+        var minX = startX
+        var maxX = startX
+        var minY = startY
+        var maxY = startY
+
+        while let (seedX, seedY) = stack.popLast() {
+            guard matches(seedX, seedY) else { continue }
+
+            var left = seedX
+            while left > 0, matches(left - 1, seedY) {
+                left -= 1
+            }
+
+            var right = seedX
+            while right + 1 < width, matches(right + 1, seedY) {
+                right += 1
+            }
+
+            minX = min(minX, left)
+            maxX = max(maxX, right)
+            minY = min(minY, seedY)
+            maxY = max(maxY, seedY)
+
+            var aboveAdded = false
+            var belowAdded = false
+
+            for x in left...right {
+                visited[seedY * width + x] = true
+                let colorToWrite: RGBAColor
+                if let pattern {
+                    colorToWrite = pattern.isForegroundPixel(x: x, y: seedY) ? fillColor : patternBackground
+                } else {
+                    colorToWrite = fillColor
+                }
+                setPixel(x: x, y: seedY, color: colorToWrite)
+
+                if seedY > 0 {
+                    let upMatch = matches(x, seedY - 1)
+                    if upMatch && !aboveAdded {
+                        stack.append((x, seedY - 1))
+                        aboveAdded = true
+                    } else if !upMatch {
+                        aboveAdded = false
+                    }
+                }
+
+                if seedY + 1 < height {
+                    let downMatch = matches(x, seedY + 1)
+                    if downMatch && !belowAdded {
+                        stack.append((x, seedY + 1))
+                        belowAdded = true
+                    } else if !downMatch {
+                        belowAdded = false
+                    }
+                }
+            }
+        }
+
+        return DirtyRect(minX: minX, minY: minY, maxX: maxX + 1, maxY: maxY + 1)
+    }
+
+    public func flipHorizontal() {
+        for y in 0..<height {
+            let rowStart = y * width * 4
+            for x in 0..<(width / 2) {
+                let leftIdx = rowStart + x * 4
+                let rightIdx = rowStart + (width - 1 - x) * 4
+                for c in 0..<4 {
+                    bytes.swapAt(leftIdx + c, rightIdx + c)
+                }
+            }
+        }
+    }
+
+    public func flipVertical() {
+        let rowBytes = width * 4
+        for y in 0..<(height / 2) {
+            let topStart = y * rowBytes
+            let bottomStart = (height - 1 - y) * rowBytes
+            for i in 0..<rowBytes {
+                bytes.swapAt(topStart + i, bottomStart + i)
+            }
+        }
+    }
+
+    public func invertColors() {
+        bytes.withUnsafeMutableBytes { raw in
+            let ptr = raw.bindMemory(to: UInt8.self)
+            let count = width * height
+            for i in 0..<count {
+                let idx = i * 4
+                ptr[idx] = 255 &- ptr[idx]
+                ptr[idx + 1] = 255 &- ptr[idx + 1]
+                ptr[idx + 2] = 255 &- ptr[idx + 2]
+            }
+        }
+    }
+
+    // MARK: - Tile Extraction / Replacement (64x64 Undo Tiles)
+
+    public func extractTile(x: Int, y: Int, tileWidth: Int, tileHeight: Int) -> [UInt8] {
+        var tile = [UInt8](repeating: 0, count: tileWidth * tileHeight * 4)
+        let rowBytes = tileWidth * 4
+        for row in 0..<tileHeight {
+            let srcOffset = ((y + row) * width + x) * 4
+            let dstOffset = row * rowBytes
+            tile.replaceSubrange(dstOffset..<(dstOffset + rowBytes), with: bytes[srcOffset..<(srcOffset + rowBytes)])
+        }
+        return tile
+    }
+
+    public func writeTile(x: Int, y: Int, tileWidth: Int, tileHeight: Int, data: [UInt8]) {
+        let rowBytes = tileWidth * 4
+        for row in 0..<tileHeight {
+            let dstOffset = ((y + row) * width + x) * 4
+            let srcOffset = row * rowBytes
+            bytes.replaceSubrange(dstOffset..<(dstOffset + rowBytes), with: data[srcOffset..<(srcOffset + rowBytes)])
+        }
+    }
+
+    // MARK: - CGImage & PNG Serialization
+
+    public func makeCGImage() -> CGImage? {
+        let colorSpace = CGColorSpaceCreateDeviceRGB()
+        let bitmapInfo = CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue)
+        guard let provider = CGDataProvider(data: Data(bytes) as CFData) else { return nil }
+        return CGImage(
+            width: width,
+            height: height,
+            bitsPerComponent: 8,
+            bitsPerPixel: 32,
+            bytesPerRow: width * 4,
+            space: colorSpace,
+            bitmapInfo: bitmapInfo,
+            provider: provider,
+            decode: nil,
+            shouldInterpolate: false,
+            intent: .defaultIntent
+        )
+    }
+
+    public func pngData() -> Data? {
+        guard let cgImage = makeCGImage() else { return nil }
+        let data = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(
+            data,
+            UTType.png.identifier as CFString,
+            1,
+            nil
+        ) else { return nil }
+        CGImageDestinationAddImage(destination, cgImage, nil)
+        guard CGImageDestinationFinalize(destination) else { return nil }
+        return data as Data
+    }
+
+    public static func fromPNGData(_ data: Data) -> PixelBuffer? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let cgImage = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
+            return nil
+        }
+        let width = cgImage.width
+        let height = cgImage.height
+        let buffer = PixelBuffer(width: width, height: height, fillColor: .white)
+        let colorSpace = CGColorSpaceCreateDeviceRGB()
+        let bitmapInfo = CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue)
+        buffer.bytes.withUnsafeMutableBytes { raw in
+            guard let ctx = CGContext(
+                data: raw.baseAddress,
+                width: width,
+                height: height,
+                bitsPerComponent: 8,
+                bytesPerRow: width * 4,
+                space: colorSpace,
+                bitmapInfo: bitmapInfo.rawValue
+            ) else { return }
+            ctx.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+        }
+        return buffer
+    }
+}

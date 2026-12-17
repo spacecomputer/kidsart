@@ -1,0 +1,249 @@
+@testable import CanvasEngine
+import Foundation
+import KidsArtCore
+import Metal
+import Testing
+
+@Suite("CanvasEngine Tests")
+struct CanvasEngineTests {
+    @Test("Scanline flood fill stays inside enclosed rectangle")
+    func floodFillInsideRectangle() {
+        let buf = PixelBuffer(width: 120, height: 120, fillColor: .white)
+        let border = RGBAColor(hex: 0x000000)
+        let fill = RGBAColor(hex: 0xE52521)
+
+        _ = buf.drawRectangle(
+            x0: 20,
+            y0: 20,
+            x1: 80,
+            y1: 80,
+            borderWidth: 4,
+            strokeColor: border,
+            fillMode: .outline,
+            pattern: nil
+        )
+        _ = buf.floodFill(startX: 50, startY: 50, fillColor: fill)
+
+        #expect(buf.pixel(x: 50, y: 50) == fill)
+        #expect(buf.pixel(x: 24, y: 24) == fill)
+        #expect(buf.pixel(x: 5, y: 5) == .white)
+        #expect(buf.pixel(x: 110, y: 110) == .white)
+    }
+
+    @Test("Pattern flood fill tiles 16x16 mask accurately")
+    func patternFloodFill() {
+        let buf = PixelBuffer(width: 64, height: 64, fillColor: .white)
+        let checker = Pattern16x16.builtInPatterns[0]
+        let blue = RGBAColor(hex: 0x0066FF)
+        _ = buf.floodFill(startX: 10, startY: 10, fillColor: blue, pattern: checker)
+
+        #expect(buf.pixel(x: 0, y: 0) == blue)
+        #expect(buf.pixel(x: 4, y: 0) == .white)
+        #expect(buf.pixel(x: 4, y: 4) == blue)
+    }
+
+    @Test("64x64 LZ4 tile-diff undo/redo restores exact pixels across 30 steps")
+    func undoRedoRoundTrip() {
+        let buf = PixelBuffer(width: 300, height: 240, fillColor: .white)
+        let undo = TileDeltaUndoStack(tileSize: 64, maxSteps: 40)
+        var snapshots: [[UInt8]] = [buf.bytes]
+
+        for step in 0..<30 {
+            let before = PixelBuffer(copying: buf)
+            let color = ColorPalette.classic16.colors[(step + 2) % 16]
+            let x = (step * 17) % 240 + 20
+            let y = (step * 13) % 180 + 20
+            let dirty = buf.drawRectangle(
+                x0: x,
+                y0: y,
+                x1: x + 35,
+                y1: y + 25,
+                borderWidth: 3,
+                strokeColor: color,
+                fillMode: step % 2 == 0 ? .solidFill : .outline,
+                pattern: nil
+            )
+            undo.recordChange(label: "Step \(step)", dirtyRect: dirty, before: before, after: buf)
+            snapshots.append(buf.bytes)
+        }
+
+        #expect(undo.undoCount == 30)
+
+        for idx in stride(from: 29, through: 0, by: -1) {
+            _ = undo.undo(into: buf)
+            #expect(buf.bytes == snapshots[idx])
+        }
+        #expect(!undo.canUndo)
+        #expect(undo.redoCount == 30)
+
+        for idx in 1...30 {
+            _ = undo.redo(into: buf)
+            #expect(buf.bytes == snapshots[idx])
+        }
+        #expect(!undo.canRedo)
+    }
+
+    @Test("PNG and .kidart bundle round-trip preserves dimensions, manifest, and pixels")
+    func kidartBundleRoundTrip() throws {
+        let buf = PixelBuffer(width: 160, height: 120, fillColor: .white)
+        _ = buf.drawOval(
+            x0: 30,
+            y0: 20,
+            x1: 120,
+            y1: 100,
+            borderWidth: 4,
+            strokeColor: RGBAColor(hex: 0x009E60),
+            fillMode: .solidFill,
+            pattern: nil
+        )
+        let manifest = KidsArtManifest(width: 160, height: 120, paletteID: "neon")
+
+        let tempDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("KidsArtTest-\(UUID().uuidString).kidart")
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        try KidsArtBundleCodec.writeBundle(to: tempDir, buffer: buf, manifest: manifest)
+        let (loadedBuf, loadedManifest) = try KidsArtBundleCodec.readBundle(from: tempDir)
+
+        #expect(loadedBuf.width == 160)
+        #expect(loadedBuf.height == 120)
+        #expect(loadedManifest.paletteID == "neon")
+        #expect(loadedBuf.pixel(x: 75, y: 60) == RGBAColor(hex: 0x009E60))
+    }
+
+    @MainActor
+    @Test("CanvasSession Shift-constrains square, supports eyedropper, undo, and emits audio cues")
+    func sessionDrawingAndUndo() {
+        let session = CanvasSession(width: 200, height: 200)
+        var emittedCues: [AudioCueID] = []
+        session.onAudioCue = { cue, _ in emittedCues.append(cue) }
+
+        session.selectTool(.rectangle)
+        session.shapeFillMode = .solidFill
+        session.activeColor = RGBAColor(hex: 0x8A2BE2)
+
+        session.beginPointer(PointerSample(x: 20, y: 20, modifiers: ModifierState(shift: true)))
+        session.movePointer(PointerSample(x: 80, y: 40, modifiers: ModifierState(shift: true)))
+        session.endPointer(PointerSample(x: 80, y: 40, modifiers: ModifierState(shift: true)))
+
+        // Shift forced a 60x60 square from (20,20) to (80,80)
+        #expect(session.committedBuffer.pixel(x: 70, y: 70) == RGBAColor(hex: 0x8A2BE2))
+        #expect(session.canUndo)
+        #expect(emittedCues.contains(.shapeCommit))
+
+        // Eyedropper samples the drawn purple pixel
+        session.activeColor = .black
+        session.eyedropperActive = true
+        session.beginPointer(PointerSample(x: 50, y: 50))
+        #expect(session.activeColor == RGBAColor(hex: 0x8A2BE2))
+        #expect(!session.eyedropperActive)
+
+        // Undo Guy restores white canvas
+        session.undo()
+        #expect(session.committedBuffer.pixel(x: 70, y: 70) == .white)
+        #expect(emittedCues.contains(.undoGuy))
+    }
+
+    @Test("Metal canvas shader library compiles vertex and fragment entrypoints")
+    func metalShaderCompilation() {
+        guard let device = MTLCreateSystemDefaultDevice() else { return }
+        let library = CanvasMetalLibrary.makeLibrary(device: device)
+        #expect(library != nil)
+        #expect(library?.makeFunction(name: "kidsartCanvasVertex") != nil)
+        #expect(library?.makeFunction(name: "kidsartCanvasFragment") != nil)
+    }
+
+    @MainActor
+    @Test("QA: Wacky Pencil rainbow/dashed, Line preview, Eraser, and out-of-bounds drags")
+    func qaAllDrawingToolsAndBounds() {
+        let session = CanvasSession(width: 200, height: 200)
+
+        // 1. Wacky Pencil rainbow stroke + out-of-bounds drag safety
+        session.selectTool(.wackyPencil)
+        session.pencilStyle = .rainbow
+        session.strokeWidth = .thick
+        session.beginPointer(PointerSample(x: 10, y: 50))
+        session.movePointer(PointerSample(x: 180, y: 50))
+        session.movePointer(PointerSample(x: 260, y: 50)) // out-of-bounds right
+        session.movePointer(PointerSample(x: -40, y: 50)) // out-of-bounds left
+        session.endPointer(PointerSample(x: 100, y: 50))
+        #expect(session.committedBuffer.pixel(x: 100, y: 50) != .white)
+
+        // 2. Line tool populates previewBuffer while dragging and clears it on mouseUp
+        session.selectTool(.line)
+        session.activeColor = RGBAColor(hex: 0x0066FF)
+        session.strokeWidth = .medium
+        session.beginPointer(PointerSample(x: 20, y: 120))
+        session.movePointer(PointerSample(x: 160, y: 125, modifiers: ModifierState(shift: true)))
+        #expect(session.hasPreviewContent)
+        #expect(session.previewBuffer.pixel(x: 90, y: 120) == RGBAColor(hex: 0x0066FF))
+        session.endPointer(PointerSample(x: 160, y: 125, modifiers: ModifierState(shift: true)))
+        #expect(!session.hasPreviewContent)
+        #expect(session.committedBuffer.pixel(x: 90, y: 120) == RGBAColor(hex: 0x0066FF))
+
+        // 3. Round eraser clears drawn line back to white
+        session.selectTool(.eraser)
+        session.eraserShape = .circle
+        session.eraserSize = .medium
+        session.beginPointer(PointerSample(x: 90, y: 120))
+        session.endPointer(PointerSample(x: 90, y: 120))
+        #expect(session.committedBuffer.pixel(x: 90, y: 120) == .white)
+    }
+
+    @MainActor
+    @Test("QA: Whole-canvas transforms (Flip, Invert, Clear) are fully undoable and bump canvasRevision")
+    func qaTransformsAndRevisions() {
+        let session = CanvasSession(width: 120, height: 120)
+        session.selectTool(.rectangle)
+        session.shapeFillMode = .solidFill
+        session.activeColor = RGBAColor(hex: 0xE52521)
+        session.beginPointer(PointerSample(x: 10, y: 10))
+        session.endPointer(PointerSample(x: 40, y: 40))
+
+        let revAfterDraw = session.canvasRevision
+        #expect(session.committedBuffer.pixel(x: 25, y: 25) == RGBAColor(hex: 0xE52521))
+
+        session.flipHorizontal()
+        #expect(session.canvasRevision > revAfterDraw)
+        #expect(session.committedBuffer.pixel(x: 95, y: 25) == RGBAColor(hex: 0xE52521))
+        #expect(session.committedBuffer.pixel(x: 25, y: 25) == .white)
+
+        session.invertColors()
+        #expect(session.committedBuffer.pixel(x: 25, y: 25) == .black)
+
+        session.clearCanvas()
+        #expect(session.committedBuffer.pixel(x: 25, y: 25) == .white)
+
+        // Undo Clear -> Undo Invert -> Undo Flip -> back to original red box at (25, 25)
+        session.undo()
+        session.undo()
+        session.undo()
+        #expect(session.committedBuffer.pixel(x: 25, y: 25) == RGBAColor(hex: 0xE52521))
+    }
+
+    @MainActor
+    @Test("QA: Help mode and palette cycling C/N/R work cleanly")
+    func qaHelpModeAndPaletteShortcuts() {
+        let session = CanvasSession(width: 100, height: 100)
+        session.selectTool(.help)
+        #expect(session.helpModeActive)
+
+        session.selectTool(.paintCan)
+        #expect(!session.helpModeActive)
+        #expect(session.lastStatusBanner == ToolID.paintCan.spokenHelpText)
+        // Help click should not switch active drawing tool away from wackyPencil
+        #expect(session.activeTool == .wackyPencil)
+
+        let initialPalette = session.activePalette.id
+        session.cyclePalette(forward: true)
+        #expect(session.activePalette.id != initialPalette)
+
+        let prevIndex = session.activeColorIndex
+        session.nextColor()
+        #expect(session.activeColorIndex == (prevIndex + 1) % 16)
+
+        let beforeRandom = session.activeColorIndex
+        session.randomColor()
+        #expect(session.activeColorIndex != beforeRandom)
+    }
+}
