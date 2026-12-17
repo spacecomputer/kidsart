@@ -186,3 +186,22 @@ public enum WackyTVEffect: String, CaseIterable, Identifiable, Sendable, Codable
         }
     }
 }
+
+/// Optional clean-room synthesized background soundtrack muxed into exported MP4 movies.
+public enum StudioSoundtrackStyle: String, CaseIterable, Identifiable, Sendable, Codable {
+    case none
+    case playfulMarimba
+    case retroChiptune
+    case spaceSynth
+
+    public var id: String { rawValue }
+
+    public var displayName: String {
+        switch self {
+        case .none: "Silent"
+        case .playfulMarimba: "Marimba 🎵"
+        case .retroChiptune: "Chiptune 🕹️"
+        case .spaceSynth: "Space Synth 🚀"
+        }
+    }
+}

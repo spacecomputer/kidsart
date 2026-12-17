@@ -23,6 +23,13 @@ mkdir -p "$MACOS_DIR" "$RESOURCES_DIR"
 cp "$BIN_DIR/KidsArtApp" "$MACOS_DIR/KidsArtApp"
 cp "$ROOT_DIR/Packaging/Info.plist" "$CONTENTS/Info.plist"
 
+if [ ! -f "$ROOT_DIR/Packaging/AppIcon.icns" ]; then
+    swift "$ROOT_DIR/Scripts/generate_icon.swift" "$ROOT_DIR/Packaging/AppIcon.icns"
+fi
+if [ -f "$ROOT_DIR/Packaging/AppIcon.icns" ]; then
+    cp "$ROOT_DIR/Packaging/AppIcon.icns" "$RESOURCES_DIR/AppIcon.icns"
+fi
+
 # Copy SwiftPM .bundle resources (e.g. KidsArt_CanvasEngine.bundle containing CanvasShaders.metal)
 shopt -s nullglob
 for bundle in "$BIN_DIR"/*.bundle; do

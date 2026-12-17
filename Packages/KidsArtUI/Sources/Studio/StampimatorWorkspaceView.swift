@@ -13,6 +13,7 @@ public struct StampimatorWorkspaceView: View {
 
     @State private var selectedStampCategory: StampCategory = .animals
     @State private var statusMessage: String?
+    @State private var isExporting: Bool = false
     @State private var isRecordingPath: Bool = false
 
     public init(
@@ -106,8 +107,11 @@ public struct StampimatorWorkspaceView: View {
                                 Button {
                                     let x = Double.random(in: 220...580)
                                     let y = Double.random(in: 180...420)
-                                    _ = stampimator.addActor(stamp: stamp, at: PathPoint(x: x, y: y))
-                                    audioEngine.playCue(.stampThump)
+                                    if stampimator.addActor(stamp: stamp, at: PathPoint(x: x, y: y)) != nil {
+                                        audioEngine.playCue(.stampThump)
+                                    } else {
+                                        statusMessage = "Stage is full (max \(StampimatorSession.maxActors) actors) — remove one to add another!"
+                                    }
                                 } label: {
                                     StampPreviewView(stamp: stamp)
                                         .frame(width: 36, height: 36)
@@ -189,14 +193,7 @@ public struct StampimatorWorkspaceView: View {
                         .position(x: geo.size.width / 2, y: geo.size.height / 2)
                     }
 
-                    if let statusMessage {
-                        Text(statusMessage)
-                            .font(.caption.bold())
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
-                            .background(.ultraThickMaterial, in: Capsule())
-                            .padding(.top, 10)
-                    }
+                    StudioStatusBannerView(message: $statusMessage, isBusy: isExporting)
                 }
             }
 
@@ -230,18 +227,30 @@ public struct StampimatorWorkspaceView: View {
                 .tint(.purple)
 
                 Button("Export GIF") {
+                    guard let url = StudioExportPanels.pickSaveURL(contentType: .gif, defaultFileName: "Stampimator.gif") else { return }
                     let frames = stampimator.renderLoopFrames(frameCount: 24, stampLibrary: paintSession.stampLibrary)
-                    statusMessage = StudioExportPanels.exportGIF(frames: frames, fps: 12, defaultName: "Stampimator")
-                }
-                .buttonStyle(.bordered)
-
-                Button("Export MP4") {
-                    let frames = stampimator.renderLoopFrames(frameCount: 30, stampLibrary: paintSession.stampLibrary)
+                    isExporting = true
+                    statusMessage = "Exporting Stampimator GIF…"
                     Task {
-                        statusMessage = await StudioExportPanels.exportMP4(frames: frames, fps: 12, defaultName: "Stampimator")
+                        statusMessage = await StudioExportPanels.exportGIFAsync(frames: frames, fps: 12, to: url)
+                        isExporting = false
                     }
                 }
                 .buttonStyle(.bordered)
+                .disabled(isExporting)
+
+                Button("Export MP4") {
+                    guard let url = StudioExportPanels.pickSaveURL(contentType: .mpeg4Movie, defaultFileName: "Stampimator.mp4") else { return }
+                    let frames = stampimator.renderLoopFrames(frameCount: 30, stampLibrary: paintSession.stampLibrary)
+                    isExporting = true
+                    statusMessage = "Exporting Stampimator MP4…"
+                    Task {
+                        statusMessage = await StudioExportPanels.exportMP4Async(frames: frames, fps: 12, to: url)
+                        isExporting = false
+                    }
+                }
+                .buttonStyle(.bordered)
+                .disabled(isExporting)
             }
             .padding(.horizontal, 12)
             .frame(height: 64)

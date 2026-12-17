@@ -91,4 +91,13 @@ struct AudioEngineTests {
             #expect(monitor.permissionState == .missingUsageDescription)
         }
     }
+
+    @MainActor
+    @Test("Hardening: KidsArtAudioEngine stopSpeaking is safe when idle")
+    func stopSpeakingIdleSafety() {
+        let engine = KidsArtAudioEngine(preload: false)
+        engine.isMuted = true
+        engine.stopSpeaking()
+        #expect(engine.isMuted)
+    }
 }

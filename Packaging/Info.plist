@@ -8,6 +8,8 @@
     <string>KidsArt</string>
     <key>CFBundleExecutable</key>
     <string>KidsArtApp</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
     <key>CFBundleIdentifier</key>
     <string>org.kidsart.macos</string>
     <key>CFBundleInfoDictionaryVersion</key>
@@ -17,9 +19,9 @@
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.0.0</string>
+    <string>1.1.0</string>
     <key>CFBundleVersion</key>
-    <string>100</string>
+    <string>110</string>
     <key>LSApplicationCategoryType</key>
     <string>public.app-category.graphics-design</string>
     <key>LSMinimumSystemVersion</key>
@@ -46,6 +48,22 @@
             <key>LSTypeIsPackage</key>
             <true/>
         </dict>
+        <dict>
+            <key>CFBundleTypeExtensions</key>
+            <array>
+                <string>kidshow</string>
+            </array>
+            <key>CFBundleTypeName</key>
+            <string>KidsArt SlideShow Storyboard</string>
+            <key>CFBundleTypeRole</key>
+            <string>Editor</string>
+            <key>LSItemContentTypes</key>
+            <array>
+                <string>org.kidsart.slideshow</string>
+            </array>
+            <key>LSTypeIsPackage</key>
+            <true/>
+        </dict>
     </array>
     <key>UTExportedTypeDeclarations</key>
     <array>
@@ -63,6 +81,23 @@
                 <key>public.filename-extension</key>
                 <array>
                     <string>kidart</string>
+                </array>
+            </dict>
+        </dict>
+        <dict>
+            <key>UTTypeConformsTo</key>
+            <array>
+                <string>com.apple.package</string>
+            </array>
+            <key>UTTypeDescription</key>
+            <string>KidsArt SlideShow Package</string>
+            <key>UTTypeIdentifier</key>
+            <string>org.kidsart.slideshow</string>
+            <key>UTTypeTagSpecification</key>
+            <dict>
+                <key>public.filename-extension</key>
+                <array>
+                    <string>kidshow</string>
                 </array>
             </dict>
         </dict>

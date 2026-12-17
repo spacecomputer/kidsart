@@ -41,10 +41,14 @@ public struct PuppetPose: Equatable, Sendable, Codable {
         }
     }
 
-    public mutating func decayStep() {
-        jumpHeight = max(0.0, jumpHeight - 0.14)
-        wiggleOffset *= 0.82
-        headBob *= 0.85
+    /// Advances decay physics by one step; returns `true` only if the pose visibly changed.
+    @discardableResult
+    public mutating func decayStep() -> Bool {
+        let prev = self
+        jumpHeight = jumpHeight > 0.01 ? max(0.0, jumpHeight - 0.14) : 0.0
+        wiggleOffset = abs(wiggleOffset) > 0.02 ? wiggleOffset * 0.82 : 0.0
+        headBob = abs(headBob) > 0.02 ? headBob * 0.85 : 0.0
+        return self != prev
     }
 }
 
@@ -67,12 +71,17 @@ public final class DigitalPuppetsSession {
 
     public var character: PuppetCharacterID = .roboBop
     public var backdropScene: BackgroundSceneID = .starryNight
+    public var customBodyColor: RGBAColor?
     public var pose: PuppetPose = PuppetPose()
     public var isRecording: Bool = false
     public private(set) var recordedEvents: [PuppetKeyEvent] = []
     public private(set) var recordingDuration: TimeInterval = 0
 
     private var recordStartTime: TimeInterval?
+    private var cachedBackdropScene: BackgroundSceneID?
+    private var cachedBackdropWidth: Int = 0
+    private var cachedBackdropHeight: Int = 0
+    private var cachedBackdropBuffer: PixelBuffer?
 
     public init() {}
 
@@ -109,8 +118,25 @@ public final class DigitalPuppetsSession {
         }
     }
 
-    public func tickPhysics() {
+    /// Returns `true` only if the puppet moved during this physics tick (0% idle redraws).
+    @discardableResult
+    public func tickPhysics() -> Bool {
         pose.decayStep()
+    }
+
+    private func cachedBackdrop(width: Int, height: Int) -> PixelBuffer {
+        if let cached = cachedBackdropBuffer,
+           cachedBackdropScene == backdropScene,
+           cachedBackdropWidth == width,
+           cachedBackdropHeight == height {
+            return cached
+        }
+        let generated = BackgroundGenerator.generate(backdropScene, width: width, height: height)
+        cachedBackdropScene = backdropScene
+        cachedBackdropWidth = width
+        cachedBackdropHeight = height
+        cachedBackdropBuffer = generated
+        return generated
     }
 
     public func renderCurrentFrame(
@@ -119,10 +145,9 @@ public final class DigitalPuppetsSession {
     ) -> PixelBuffer {
         Self.renderPuppetFrame(
             character: character,
-            backdropScene: backdropScene,
+            backdropBuffer: cachedBackdrop(width: width, height: height),
             pose: pose,
-            width: width,
-            height: height
+            customBodyColor: customBodyColor
         )
     }
 
@@ -148,6 +173,7 @@ public final class DigitalPuppetsSession {
             totalDuration = max(1.2, min(10.0, recordingDuration))
         }
 
+        let backdrop = cachedBackdrop(width: width, height: height)
         let frameCount = max(8, Int((totalDuration * Double(fps)).rounded()))
         var simPose = PuppetPose()
         var nextEventIdx = 0
@@ -162,10 +188,9 @@ public final class DigitalPuppetsSession {
             frames.append(
                 Self.renderPuppetFrame(
                     character: character,
-                    backdropScene: backdropScene,
+                    backdropBuffer: backdrop,
                     pose: simPose,
-                    width: width,
-                    height: height
+                    customBodyColor: customBodyColor
                 )
             )
             simPose.decayStep()
@@ -181,7 +206,19 @@ public final class DigitalPuppetsSession {
         width: Int = defaultWidth,
         height: Int = defaultHeight
     ) -> PixelBuffer {
-        let buffer = BackgroundGenerator.generate(backdropScene, width: width, height: height)
+        let backdrop = BackgroundGenerator.generate(backdropScene, width: width, height: height)
+        return renderPuppetFrame(character: character, backdropBuffer: backdrop, pose: pose)
+    }
+
+    public static func renderPuppetFrame(
+        character: PuppetCharacterID,
+        backdropBuffer: PixelBuffer,
+        pose: PuppetPose,
+        customBodyColor: RGBAColor? = nil
+    ) -> PixelBuffer {
+        let buffer = PixelBuffer(copying: backdropBuffer)
+        let width = buffer.width
+        let height = buffer.height
 
         // Optional Disco Spotlights!
         if pose.discoActive {
@@ -205,7 +242,7 @@ public final class DigitalPuppetsSession {
         let cy = height * 54 / 100 - Int((pose.jumpHeight * Double(height) * 0.16).rounded())
         let unit = min(width, height) / 10
 
-        let (bodyColor, accentColor, headColor): (RGBAColor, RGBAColor, RGBAColor) = switch character {
+        let (defaultBody, accentColor, defaultHead): (RGBAColor, RGBAColor, RGBAColor) = switch character {
         case .roboBop:
             (RGBAColor(hex: 0x94A3B8), RGBAColor(hex: 0x00C2D1), RGBAColor(hex: 0xCBD5E1))
         case .barnabyMonster:
@@ -213,6 +250,8 @@ public final class DigitalPuppetsSession {
         case .pipAstroCat:
             (RGBAColor(hex: 0xF8FAFC), RGBAColor(hex: 0xFF7B00), RGBAColor(hex: 0xFFA94D))
         }
+        let bodyColor = customBodyColor ?? defaultBody
+        let headColor = customBodyColor ?? defaultHead
 
         // Articulated Left & Right Arms
         let leftHandY = cy + unit - Int((pose.leftArmRaise * Double(unit) * 2.4).rounded())

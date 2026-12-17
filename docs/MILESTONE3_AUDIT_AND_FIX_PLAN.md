@@ -83,13 +83,13 @@
 
 ---
 
-## 4. Prioritized v1.0.0 Hardening Sprint Plan
+## 4. Prioritized v1.0.0 Hardening Sprint Plan — *Completed*
 
-| Step | Priority | Task | Target Files |
-| :-: | :-: | :--- | :--- |
-| **1** | **P0** | Off-main-thread async GIF & MP4 export (`Task.detached`) + `isExporting` progress indicator | `PixelBufferImageView.swift`, `StudioMediaExporter.swift`, Studio views |
-| **2** | **P1** | Cache Digital Puppets backdrop + idle-zero `tickPhysics() -> Bool` + `@FocusState` auto-focus | `DigitalPuppetsEngine.swift`, `DigitalPuppetsWorkspaceView.swift` |
-| **3** | **P1** | Wacky TV narration deduplication (`lastSpokenFrame`) + `audioEngine.stopSpeaking()` on dismiss | `WackyTVModalView.swift`, `KidsArtAudioEngine.swift` |
-| **4** | **P1** | Stampimator 6-actor full feedback + SlideShow `"Import File…"` (`.kidart` / `.png`) + dismissible auto-fading `StudioStatusBannerView` | `StampimatorWorkspaceView.swift`, `SlideShowWorkspaceView.swift`, `MoopiesWorkspaceView.swift` |
-| **5** | **Bonus** | Clean-room macOS App Icon generator (`Packaging/AppIcon.icns`) integrated into `Scripts/build_app.sh` | `Scripts/build_app.sh` |
-| **6** | **Verify** | Add regression tests for all fixes, run `swift test`, build release `KidsArt.app`, and smoke-test live | `Tests/StudioTimelineTests/*`, `Tests/AudioEngineTests/*` |
+| Step | Priority | Status | Task | Target Files |
+| :-: | :-: | :-: | :--- | :--- |
+| **1** | **P0** | ✅ Done | Off-main-thread async GIF & MP4 export (`Task.detached`) + `isExporting` progress indicator | `PixelBufferImageView.swift`, `StudioMediaExporter.swift`, Studio views |
+| **2** | **P1** | ✅ Done | Cache Digital Puppets backdrop + idle-zero `tickPhysics() -> Bool` + `@FocusState` auto-focus | `DigitalPuppetsEngine.swift`, `DigitalPuppetsWorkspaceView.swift` |
+| **3** | **P1** | ✅ Done | Wacky TV narration deduplication (`lastSpokenFrame`) + `audioEngine.stopSpeaking()` on dismiss | `WackyTVModalView.swift`, `KidsArtAudioEngine.swift` |
+| **4** | **P1** | ✅ Done | Stampimator 6-actor full feedback + SlideShow `"Import…"` (`.kidart` / `.png`) + dismissible auto-fading `StudioStatusBannerView` | `StampimatorWorkspaceView.swift`, `SlideShowWorkspaceView.swift`, `MoopiesWorkspaceView.swift` |
+| **5** | **Bonus** | ✅ Done | Clean-room macOS App Icon generator (`Scripts/generate_icon.swift` → `Packaging/AppIcon.icns`) integrated into `Scripts/build_app.sh` | `Scripts/generate_icon.swift`, `Packaging/Info.plist`, `Scripts/build_app.sh` |
+| **6** | **Verify** | ✅ Done | Added regression tests (41/41 passing), built production release `build/KidsArt.app`, and smoke-tested live | `Tests/StudioTimelineTests/*`, `Tests/AudioEngineTests/*` |

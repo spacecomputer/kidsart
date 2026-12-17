@@ -30,12 +30,14 @@
 
 ## Quick Start for Contributors
 
-1. **Run KidsArt Studio (`v1.0.0` — Full 5-Module Suite & All 14 Classic Tools!) Right Now:**
+1. **Run KidsArt Studio (`v1.1.0` — Full 5-Module Suite, All 14 Classic Tools, `.kidshow` Projects & AAC Soundtracks!) Right Now:**
    ```bash
-   swift test                     # Runs all 40 tests across Core, ProceduralBrushes, StampKit, CanvasEngine, StudioTimeline, AudioEngine
-   ./Scripts/build_app.sh debug   # Builds a native KidsArt.app bundle (with mic Info.plist & .kidart UTType)
-   open build/KidsArt.app         # Launches KidsArt Studio as a native macOS app
+   swift test                       # Runs all 42 tests across Core, ProceduralBrushes, StampKit, CanvasEngine, StudioTimeline, AudioEngine
+   ./Scripts/build_app.sh release   # Builds optimized native KidsArt.app bundle (with AppIcon.icns, mic Info.plist & .kidart/.kidshow UTTypes)
+   ./Scripts/package_dmg.sh         # Packages drag-to-Applications build/KidsArt-1.1.0.dmg installer
+   open build/KidsArt.app           # Launches KidsArt Studio as a native macOS app
    ```
+   See [CONTRIBUTING.md](CONTRIBUTING.md) and [LICENSE](LICENSE) (MIT) to get involved!
    Or run directly via `swift run KidsArtApp` or open [Package.swift](Package.swift) in Xcode 16.3+ / Xcode 27+.
 2. **Read the Feature Bible:** Start with [docs/RESEARCH_KID_PIX.md](docs/RESEARCH_KID_PIX.md) to understand *why* every tool behaves (and sounds) the way it does.
 3. **Review the Architecture & UX Spec:** Check [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/UI_UX_SPEC.md](docs/UI_UX_SPEC.md) for module boundaries, Metal/AppKit bridges, and exact tray states.

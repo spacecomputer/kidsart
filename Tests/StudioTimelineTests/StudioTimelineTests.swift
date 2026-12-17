@@ -222,5 +222,69 @@ struct StudioTimelineTests {
         #expect(kaleido.pixel(x: 99, y: 18) == RGBAColor(hex: 0x8A2BE2))
         #expect(kaleido.pixel(x: 20, y: 71) == RGBAColor(hex: 0x8A2BE2))
         #expect(kaleido.pixel(x: 99, y: 71) == RGBAColor(hex: 0x8A2BE2))
+
+        // 5. Hardening: Digital Puppets tickPhysics() settles to false (0% idle redraws)
+        let puppets = DigitalPuppetsSession()
+        #expect(!puppets.tickPhysics())
+        puppets.perform(.jump)
+        #expect(puppets.tickPhysics())
+        for _ in 0..<25 {
+            _ = puppets.tickPhysics()
+        }
+        #expect(!puppets.tickPhysics(), "Settled puppet pose should return false to avoid idle redraws")
+    }
+
+    @MainActor
+    @Test("v1.1: .kidshow bundle round-trip, AAC soundtrack MP4 muxing, and custom Puppet color")
+    func v11SlideShowBundleSoundtrackAndPuppetColor() async throws {
+        // 1. .kidshow storyboard bundle save & reload round-trip
+        let show = SlideShowSession()
+        show.addPaintingSlide(from: PixelBuffer(width: 160, height: 120, fillColor: RGBAColor(hex: 0xE52521)), title: "Red Scene")
+        show.addPaintingSlide(from: PixelBuffer(width: 160, height: 120, fillColor: RGBAColor(hex: 0x0066FF)), title: "Blue Scene")
+        show.slides[0].spokenNarration = "Hello world!"
+        show.slides[1].transition = .curtains
+        show.slides[1].durationSeconds = 3.5
+
+        let showURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("KidsArtShow-\(UUID().uuidString).kidshow")
+        defer { try? FileManager.default.removeItem(at: showURL) }
+
+        try SlideShowBundleCodec.writeBundle(slides: show.slides, to: showURL)
+        let loadedSlides = try SlideShowBundleCodec.readBundle(from: showURL)
+        #expect(loadedSlides.count == 2)
+        #expect(loadedSlides[0].title == "Red Scene")
+        #expect(loadedSlides[0].spokenNarration == "Hello world!")
+        #expect(loadedSlides[1].transition == .curtains)
+        #expect(loadedSlides[1].durationSeconds == 3.5)
+        #expect(loadedSlides[1].thumbnail.pixel(x: 40, y: 40) == RGBAColor(hex: 0x0066FF))
+
+        // 2. MP4 export with Playful Marimba AAC audio soundtrack contains BOTH 1 video & 1 audio track!
+        let frames: [PixelBuffer] = (0..<8).map { i in
+            let buf = PixelBuffer(width: 160, height: 120, fillColor: .white)
+            _ = buf.drawDisc(cx: 30 + i * 15, cy: 60, radius: 16, color: RGBAColor.fromHue(Double(i) / 8.0))
+            return buf
+        }
+        let mp4URL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("KidsArtAudioMovie-\(UUID().uuidString).mp4")
+        defer { try? FileManager.default.removeItem(at: mp4URL) }
+
+        try await StudioMediaExporter.exportMP4(
+            frames: frames,
+            fps: 10,
+            soundtrack: .playfulMarimba,
+            to: mp4URL
+        )
+        let asset = AVURLAsset(url: mp4URL)
+        let videoTracks = try await asset.loadTracks(withMediaType: .video)
+        let audioTracks = try await asset.loadTracks(withMediaType: .audio)
+        #expect(videoTracks.count == 1)
+        #expect(audioTracks.count == 1, "Soundtrack MP4 should include a muxed AAC audio track")
+
+        // 3. Custom Puppet color visibly changes rendered puppet pixels
+        let puppets = DigitalPuppetsSession()
+        let defaultFrame = puppets.renderCurrentFrame(width: 240, height: 180)
+        puppets.customBodyColor = RGBAColor(hex: 0xFF4F9A)
+        let pinkFrame = puppets.renderCurrentFrame(width: 240, height: 180)
+        #expect(defaultFrame.bytes != pinkFrame.bytes)
     }
 }

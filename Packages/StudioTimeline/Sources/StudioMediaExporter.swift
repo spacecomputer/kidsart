@@ -1,5 +1,6 @@
 @preconcurrency import AVFoundation
 import CoreGraphics
+import CoreMedia
 import CoreVideo
 import Foundation
 import ImageIO
@@ -20,7 +21,7 @@ public enum StudioExportError: Error, LocalizedError {
     }
 }
 
-/// Native macOS Animated GIF (ImageIO) and H.264 MP4 (AVAssetWriter) exporter for KidsArt Studio.
+/// Native macOS Animated GIF (ImageIO) and H.264 + AAC MP4 (AVAssetWriter) exporter for KidsArt Studio.
 public enum StudioMediaExporter {
     /// Exports a sequence of PixelBuffer frames to a looping Animated GIF.
     public static func exportAnimatedGIF(
@@ -67,10 +68,12 @@ public enum StudioMediaExporter {
         }
     }
 
-    /// Exports a sequence of PixelBuffer frames to a playable H.264 `.mp4` movie using AVAssetWriter.
+    /// Exports a sequence of PixelBuffer frames to a playable H.264 `.mp4` movie using AVAssetWriter,
+    /// optionally muxing a clean-room synthesized AAC background soundtrack!
     public static func exportMP4(
         frames: [PixelBuffer],
         fps: Int = 10,
+        soundtrack: StudioSoundtrackStyle = .none,
         to url: URL
     ) async throws {
         guard let first = frames.first else { throw StudioExportError.emptyFrames }
@@ -89,8 +92,8 @@ public enum StudioMediaExporter {
             AVVideoWidthKey: width,
             AVVideoHeightKey: height
         ]
-        let input = AVAssetWriterInput(mediaType: .video, outputSettings: videoSettings)
-        input.expectsMediaDataInRealTime = false
+        let videoInput = AVAssetWriterInput(mediaType: .video, outputSettings: videoSettings)
+        videoInput.expectsMediaDataInRealTime = false
 
         let pixelBufferAttrs: [String: Any] = [
             kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
@@ -98,22 +101,41 @@ public enum StudioMediaExporter {
             kCVPixelBufferHeightKey as String: height
         ]
         let adaptor = AVAssetWriterInputPixelBufferAdaptor(
-            assetWriterInput: input,
+            assetWriterInput: videoInput,
             sourcePixelBufferAttributes: pixelBufferAttrs
         )
 
-        guard writer.canAdd(input) else {
+        guard writer.canAdd(videoInput) else {
             throw StudioExportError.writerFailed("AVAssetWriter cannot accept H.264 video input.")
         }
-        writer.add(input)
+        writer.add(videoInput)
+
+        // Optional AAC audio soundtrack track
+        var audioInput: AVAssetWriterInput?
+        let sampleRate: Double = 44_100
+        if soundtrack != .none {
+            let audioSettings: [String: Any] = [
+                AVFormatIDKey: kAudioFormatMPEG4AAC,
+                AVSampleRateKey: sampleRate,
+                AVNumberOfChannelsKey: 1,
+                AVEncoderBitRateKey: 96_000
+            ]
+            let aInput = AVAssetWriterInput(mediaType: .audio, outputSettings: audioSettings)
+            aInput.expectsMediaDataInRealTime = false
+            if writer.canAdd(aInput) {
+                writer.add(aInput)
+                audioInput = aInput
+            }
+        }
 
         guard writer.startWriting() else {
             throw StudioExportError.writerFailed(writer.error?.localizedDescription ?? "Unknown start error.")
         }
         writer.startSession(atSourceTime: .zero)
 
+        // Write H.264 video frames
         for (index, frame) in frames.enumerated() {
-            while !input.isReadyForMoreMediaData {
+            while !videoInput.isReadyForMoreMediaData {
                 try await Task.sleep(for: .milliseconds(5))
             }
 
@@ -132,12 +154,157 @@ public enum StudioMediaExporter {
                 throw StudioExportError.writerFailed(writer.error?.localizedDescription ?? "Failed appending frame \(index).")
             }
         }
+        videoInput.markAsFinished()
 
-        input.markAsFinished()
+        // Write clean-room synthesized AAC soundtrack matching exact video duration
+        if let aInput = audioInput, soundtrack != .none {
+            let totalDuration = max(0.5, Double(frames.count) / Double(safeFPS))
+            let totalSamples = Int((totalDuration * sampleRate).rounded())
+            let chunkSize = 4096
+            var writtenSamples = 0
+
+            while writtenSamples < totalSamples {
+                while !aInput.isReadyForMoreMediaData {
+                    try await Task.sleep(for: .milliseconds(5))
+                }
+                let count = min(chunkSize, totalSamples - writtenSamples)
+                if let sampleBuf = makeSynthesizedAudioSampleBuffer(
+                    style: soundtrack,
+                    startSample: writtenSamples,
+                    sampleCount: count,
+                    sampleRate: sampleRate
+                ) {
+                    _ = aInput.append(sampleBuf)
+                }
+                writtenSamples += count
+            }
+            aInput.markAsFinished()
+        }
+
         await writer.finishWriting()
         if writer.status != .completed {
             throw StudioExportError.writerFailed(writer.error?.localizedDescription ?? "Writer did not complete.")
         }
+    }
+
+    private static func makeSynthesizedAudioSampleBuffer(
+        style: StudioSoundtrackStyle,
+        startSample: Int,
+        sampleCount: Int,
+        sampleRate: Double
+    ) -> CMSampleBuffer? {
+        // Cheerful pentatonic melodies (C5, D5, E5, G5, A5, C6)
+        let notes: [Double] = switch style {
+        case .playfulMarimba: [523.25, 659.25, 783.99, 659.25, 880.00, 783.99, 659.25, 587.33]
+        case .retroChiptune:  [523.25, 587.33, 659.25, 783.99, 1046.50, 783.99, 659.25, 783.99]
+        case .spaceSynth:     [261.63, 329.63, 392.00, 523.25, 440.00, 392.00, 329.63, 293.66]
+        case .none:           [440.0]
+        }
+
+        var pcm = [Int16](repeating: 0, count: sampleCount)
+        let beatDuration = style == .spaceSynth ? 0.45 : 0.25
+
+        for i in 0..<sampleCount {
+            let globalIdx = startSample + i
+            let t = Double(globalIdx) / sampleRate
+            let beatIndex = Int(t / beatDuration)
+            let beatLocal = t.truncatingRemainder(dividingBy: beatDuration) / beatDuration
+            let freq = notes[beatIndex % notes.count]
+
+            let sampleVal: Double
+            switch style {
+            case .playfulMarimba:
+                let env = exp(-beatLocal * 6.0)
+                let fundamental = sin(2.0 * Double.pi * freq * t)
+                let overtone = sin(2.0 * Double.pi * freq * 4.0 * t) * 0.22 * exp(-beatLocal * 12.0)
+                sampleVal = (fundamental + overtone) * env * 0.35
+
+            case .retroChiptune:
+                let env = beatLocal < 0.85 ? 1.0 : (1.0 - beatLocal) / 0.15
+                let square = sin(2.0 * Double.pi * freq * t) >= 0 ? 1.0 : -1.0
+                let bass = sin(2.0 * Double.pi * (freq * 0.5) * t)
+                sampleVal = (square * 0.14 + bass * 0.18) * env
+
+            case .spaceSynth:
+                let env = sin(beatLocal * Double.pi)
+                let vibrato = sin(2.0 * Double.pi * 5.0 * t) * 4.0
+                let pad = sin(2.0 * Double.pi * (freq + vibrato) * t)
+                let fifth = sin(2.0 * Double.pi * (freq * 1.5) * t) * 0.4
+                sampleVal = (pad + fifth) * env * 0.28
+
+            case .none:
+                sampleVal = 0
+            }
+
+            let clamped = max(-0.95, min(0.95, sampleVal))
+            pcm[i] = Int16((clamped * Double(Int16.max)).rounded())
+        }
+
+        var asbd = AudioStreamBasicDescription(
+            mSampleRate: sampleRate,
+            mFormatID: kAudioFormatLinearPCM,
+            mFormatFlags: kLinearPCMFormatFlagIsSignedInteger | kLinearPCMFormatFlagIsPacked,
+            mBytesPerPacket: 2,
+            mFramesPerPacket: 1,
+            mBytesPerFrame: 2,
+            mChannelsPerFrame: 1,
+            mBitsPerChannel: 16,
+            mReserved: 0
+        )
+
+        var formatDesc: CMAudioFormatDescription?
+        guard CMAudioFormatDescriptionCreate(
+            allocator: kCFAllocatorDefault,
+            asbd: &asbd,
+            layoutSize: 0,
+            layout: nil,
+            magicCookieSize: 0,
+            magicCookie: nil,
+            extensions: nil,
+            formatDescriptionOut: &formatDesc
+        ) == noErr, let formatDesc else {
+            return nil
+        }
+
+        let byteCount = sampleCount * MemoryLayout<Int16>.size
+        var blockBuffer: CMBlockBuffer?
+        guard CMBlockBufferCreateWithMemoryBlock(
+            allocator: kCFAllocatorDefault,
+            memoryBlock: nil,
+            blockLength: byteCount,
+            blockAllocator: kCFAllocatorDefault,
+            customBlockSource: nil,
+            offsetToData: 0,
+            dataLength: byteCount,
+            flags: 0,
+            blockBufferOut: &blockBuffer
+        ) == noErr, let blockBuffer else {
+            return nil
+        }
+
+        let copyStatus = pcm.withUnsafeBytes { rawPtr in
+            guard let base = rawPtr.baseAddress else { return OSStatus(-1) }
+            return CMBlockBufferReplaceDataBytes(
+                with: base,
+                blockBuffer: blockBuffer,
+                offsetIntoDestination: 0,
+                dataLength: byteCount
+            )
+        }
+        guard copyStatus == noErr else { return nil }
+
+        let pts = CMTime(value: CMTimeValue(startSample), timescale: CMTimeScale(sampleRate))
+        var sampleBuffer: CMSampleBuffer?
+        let status = CMAudioSampleBufferCreateReadyWithPacketDescriptions(
+            allocator: kCFAllocatorDefault,
+            dataBuffer: blockBuffer,
+            formatDescription: formatDesc,
+            sampleCount: sampleCount,
+            presentationTimeStamp: pts,
+            packetDescriptions: nil,
+            sampleBufferOut: &sampleBuffer
+        )
+        return status == noErr ? sampleBuffer : nil
     }
 
     private static func copyRGBA(from src: PixelBuffer, intoBGRA dst: CVPixelBuffer, width: Int, height: Int) {

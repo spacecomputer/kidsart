@@ -1,8 +1,10 @@
+import AppKit
 import AudioEngine
 import CanvasEngine
 import KidsArtCore
 import StudioTimeline
 import SwiftUI
+import UniformTypeIdentifiers
 
 public struct SlideShowWorkspaceView: View {
     public let slideShow: SlideShowSession
@@ -16,6 +18,8 @@ public struct SlideShowWorkspaceView: View {
     @State private var tvFrames: [PixelBuffer] = []
     @State private var tvNarrations: [Int: String] = [:]
     @State private var statusMessage: String?
+    @State private var isExporting: Bool = false
+    @State private var selectedSoundtrack: StudioSoundtrackStyle = .playfulMarimba
 
     public init(
         slideShow: SlideShowSession,
@@ -83,7 +87,41 @@ public struct SlideShowWorkspaceView: View {
                 }
                 .buttonStyle(.bordered)
 
+                Button {
+                    importSlideFromDisk()
+                } label: {
+                    Label("Import…", systemImage: "folder.badge.plus")
+                }
+                .buttonStyle(.bordered)
+                .help("Import a saved .kidart or .png picture as a slide")
+
+                Button {
+                    openSlideShowBundle()
+                } label: {
+                    Image(systemName: "folder")
+                }
+                .buttonStyle(.bordered)
+                .help("Open a saved .kidshow storyboard")
+
+                Button {
+                    saveSlideShowBundle()
+                } label: {
+                    Image(systemName: "square.and.arrow.down")
+                }
+                .buttonStyle(.bordered)
+                .disabled(slideShow.slides.isEmpty)
+                .help("Save this storyboard as a .kidshow project")
+
                 Spacer()
+
+                Picker("Music", selection: $selectedSoundtrack) {
+                    ForEach(StudioSoundtrackStyle.allCases) { style in
+                        Text(style.displayName).tag(style)
+                    }
+                }
+                .labelsHidden()
+                .frame(width: 118)
+                .help("Background soundtrack muxed into exported MP4 movies")
 
                 Button {
                     let timeline = slideShow.buildFlattenedTimeline(fps: 10)
@@ -92,28 +130,44 @@ public struct SlideShowWorkspaceView: View {
                     audioEngine.playCue(.slideTransition)
                     showWackyTV = true
                 } label: {
-                    Label("Watch on Wacky TV 📺", systemImage: "play.tv.fill")
+                    Label("Wacky TV 📺", systemImage: "play.tv.fill")
                         .font(.headline)
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(.orange)
-                .disabled(slideShow.slides.isEmpty)
+                .disabled(slideShow.slides.isEmpty || isExporting)
 
-                Button("Export GIF") {
+                Button("GIF") {
+                    guard let url = StudioExportPanels.pickSaveURL(contentType: .gif, defaultFileName: "MySlideShow.gif") else { return }
                     let timeline = slideShow.buildFlattenedTimeline(fps: 10)
-                    statusMessage = StudioExportPanels.exportGIF(frames: timeline.frames, fps: 10, defaultName: "MySlideShow")
-                }
-                .buttonStyle(.bordered)
-                .disabled(slideShow.slides.isEmpty)
-
-                Button("Export MP4") {
-                    let timeline = slideShow.buildFlattenedTimeline(fps: 10)
+                    isExporting = true
+                    statusMessage = "Exporting SlideShow GIF…"
                     Task {
-                        statusMessage = await StudioExportPanels.exportMP4(frames: timeline.frames, fps: 10, defaultName: "MySlideShow")
+                        statusMessage = await StudioExportPanels.exportGIFAsync(frames: timeline.frames, fps: 10, to: url)
+                        isExporting = false
                     }
                 }
                 .buttonStyle(.bordered)
-                .disabled(slideShow.slides.isEmpty)
+                .disabled(slideShow.slides.isEmpty || isExporting)
+
+                Button("MP4") {
+                    guard let url = StudioExportPanels.pickSaveURL(contentType: .mpeg4Movie, defaultFileName: "MySlideShow.mp4") else { return }
+                    let timeline = slideShow.buildFlattenedTimeline(fps: 10)
+                    let soundtrack = selectedSoundtrack
+                    isExporting = true
+                    statusMessage = "Exporting SlideShow MP4…"
+                    Task {
+                        statusMessage = await StudioExportPanels.exportMP4Async(
+                            frames: timeline.frames,
+                            fps: 10,
+                            soundtrack: soundtrack,
+                            to: url
+                        )
+                        isExporting = false
+                    }
+                }
+                .buttonStyle(.bordered)
+                .disabled(slideShow.slides.isEmpty || isExporting)
             }
             .padding(12)
             .background(Color(nsColor: .windowBackgroundColor))
@@ -145,14 +199,7 @@ public struct SlideShowWorkspaceView: View {
                     }
                 }
 
-                if let statusMessage {
-                    Text(statusMessage)
-                        .font(.caption.bold())
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .background(.ultraThickMaterial, in: Capsule())
-                        .padding(.top, 10)
-                }
+                StudioStatusBannerView(message: $statusMessage, isBusy: isExporting)
             }
 
             // Selected Slide Inspector Bar
@@ -214,6 +261,75 @@ public struct SlideShowWorkspaceView: View {
                 narrationsByFrame: tvNarrations,
                 audioEngine: audioEngine
             )
+        }
+    }
+
+    private func saveSlideShowBundle() {
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [UTType(filenameExtension: SlideShowBundleCodec.fileExtension) ?? .package]
+        panel.nameFieldStringValue = "MyMovie.kidshow"
+        panel.canCreateDirectories = true
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        let slidesCopy = slideShow.slides
+        isExporting = true
+        statusMessage = "Saving .kidshow project…"
+        Task {
+            let result = await Task.detached(priority: .userInitiated) {
+                do {
+                    try SlideShowBundleCodec.writeBundle(slides: slidesCopy, to: url)
+                    return "Saved storyboard to \(url.lastPathComponent)!"
+                } catch {
+                    return "Save failed: \(error.localizedDescription)"
+                }
+            }.value
+            statusMessage = result
+            isExporting = false
+        }
+    }
+
+    private func openSlideShowBundle() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [UTType(filenameExtension: SlideShowBundleCodec.fileExtension) ?? .package]
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = true
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            let loaded = try SlideShowBundleCodec.readBundle(from: url)
+            slideShow.slides = loaded
+            slideShow.selectedSlideID = loaded.first?.id
+            audioEngine.playCue(.backgroundChime)
+            statusMessage = "Opened \(url.lastPathComponent) (\(loaded.count) slides)!"
+        } catch {
+            statusMessage = "Could not open storyboard: \(error.localizedDescription)"
+        }
+    }
+
+    private func importSlideFromDisk() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [
+            UTType(filenameExtension: KidsArtBundleCodec.fileExtension) ?? .package,
+            .png
+        ]
+        panel.allowsMultipleSelection = true
+        panel.canChooseDirectories = true
+        guard panel.runModal() == .OK else { return }
+
+        var importedCount = 0
+        for url in panel.urls {
+            let name = url.deletingPathExtension().lastPathComponent
+            if url.pathExtension.lowercased() == "png" {
+                if let data = try? Data(contentsOf: url), let buf = PixelBuffer.fromPNGData(data) {
+                    slideShow.addPaintingSlide(from: buf, title: name)
+                    importedCount += 1
+                }
+            } else if let (buf, _) = try? KidsArtBundleCodec.readBundle(from: url) {
+                slideShow.addPaintingSlide(from: buf, title: name)
+                importedCount += 1
+            }
+        }
+        if importedCount > 0 {
+            audioEngine.playCue(.cameraShutter)
+            statusMessage = "Imported \(importedCount) slide\(importedCount == 1 ? "" : "s")!"
         }
     }
 

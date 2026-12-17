@@ -10,6 +10,8 @@ public struct DigitalPuppetsWorkspaceView: View {
 
     @State private var tickRevision: UInt64 = 0
     @State private var statusMessage: String?
+    @State private var isExporting: Bool = false
+    @FocusState private var isStageFocused: Bool
 
     public init(
         puppets: DigitalPuppetsSession,
@@ -48,6 +50,36 @@ public struct DigitalPuppetsWorkspaceView: View {
                             )
                         }
                         .buttonStyle(.plain)
+                    }
+
+                    Divider()
+
+                    Text("Puppet Color")
+                        .font(.caption.bold())
+                        .foregroundStyle(.secondary)
+                    HStack(spacing: 4) {
+                        Button("Auto") {
+                            puppets.customBodyColor = nil
+                            tickRevision &+= 1
+                            audioEngine.playCue(.colorPick)
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.mini)
+
+                        ForEach([2, 4, 5, 8, 11], id: \.self) { idx in
+                            let col = ColorPalette.classic16.colors[idx]
+                            Button {
+                                puppets.customBodyColor = col
+                                tickRevision &+= 1
+                                audioEngine.playCue(.colorPick)
+                            } label: {
+                                Circle()
+                                    .fill(col.swiftUIColor)
+                                    .frame(width: 18, height: 18)
+                                    .overlay(Circle().strokeBorder(puppets.customBodyColor == col ? Color.accentColor : Color.black.opacity(0.25), lineWidth: puppets.customBodyColor == col ? 2 : 1))
+                            }
+                            .buttonStyle(.plain)
+                        }
                     }
 
                     Divider()
@@ -119,14 +151,7 @@ public struct DigitalPuppetsWorkspaceView: View {
                         .position(x: geo.size.width / 2, y: geo.size.height / 2)
                     }
 
-                    if let statusMessage {
-                        Text(statusMessage)
-                            .font(.caption.bold())
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
-                            .background(.ultraThickMaterial, in: Capsule())
-                            .padding(.top, 10)
-                    }
+                    StudioStatusBannerView(message: $statusMessage, isBusy: isExporting)
                 }
             }
 
@@ -162,24 +187,40 @@ public struct DigitalPuppetsWorkspaceView: View {
                 .tint(.purple)
 
                 Button("GIF") {
+                    guard let url = StudioExportPanels.pickSaveURL(contentType: .gif, defaultFileName: "PuppetShow.gif") else { return }
                     let frames = puppets.renderPerformanceFrames(fps: 10)
-                    statusMessage = StudioExportPanels.exportGIF(frames: frames, fps: 10, defaultName: "PuppetShow")
-                }
-                .buttonStyle(.bordered)
-
-                Button("MP4") {
-                    let frames = puppets.renderPerformanceFrames(fps: 10)
+                    isExporting = true
+                    statusMessage = "Exporting Puppet GIF…"
                     Task {
-                        statusMessage = await StudioExportPanels.exportMP4(frames: frames, fps: 10, defaultName: "PuppetShow")
+                        statusMessage = await StudioExportPanels.exportGIFAsync(frames: frames, fps: 10, to: url)
+                        isExporting = false
                     }
                 }
                 .buttonStyle(.bordered)
+                .disabled(isExporting)
+
+                Button("MP4") {
+                    guard let url = StudioExportPanels.pickSaveURL(contentType: .mpeg4Movie, defaultFileName: "PuppetShow.mp4") else { return }
+                    let frames = puppets.renderPerformanceFrames(fps: 10)
+                    isExporting = true
+                    statusMessage = "Exporting Puppet MP4…"
+                    Task {
+                        statusMessage = await StudioExportPanels.exportMP4Async(frames: frames, fps: 10, to: url)
+                        isExporting = false
+                    }
+                }
+                .buttonStyle(.bordered)
+                .disabled(isExporting)
             }
             .padding(.horizontal, 12)
             .frame(height: 64)
             .background(Color(nsColor: .windowBackgroundColor))
         }
         .focusable()
+        .focused($isStageFocused)
+        .onAppear {
+            isStageFocused = true
+        }
         .onKeyPress(characters: CharacterSet(charactersIn: "adwsjklADWSJKL ")) { press in
             switch press.characters.lowercased() {
             case "a": trigger(.waveLeft); return .handled
@@ -196,8 +237,7 @@ public struct DigitalPuppetsWorkspaceView: View {
         .task {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(55))
-                if !Task.isCancelled {
-                    puppets.tickPhysics()
+                if !Task.isCancelled && puppets.tickPhysics() {
                     tickRevision &+= 1
                 }
             }
@@ -205,6 +245,7 @@ public struct DigitalPuppetsWorkspaceView: View {
     }
 
     private func trigger(_ action: PuppetAction) {
+        isStageFocused = true
         puppets.perform(action)
         tickRevision &+= 1
         audioEngine.playCue(.puppetBoing)

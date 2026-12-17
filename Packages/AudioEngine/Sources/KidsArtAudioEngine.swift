@@ -127,6 +127,12 @@ public final class KidsArtAudioEngine {
         }
     }
 
+    public func stopSpeaking() {
+        if speechSynthesizer.isSpeaking {
+            speechSynthesizer.stopSpeaking(at: .immediate)
+        }
+    }
+
     public func speak(_ text: String, voice: VoicePreset) {
         speak(text, pitch: voice.pitchMultiplier, rate: voice.speechRate)
     }

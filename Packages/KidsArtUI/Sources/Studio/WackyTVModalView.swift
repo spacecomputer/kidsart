@@ -15,6 +15,7 @@ public struct WackyTVModalView: View {
     @State private var isPlaying: Bool = true
     @State private var activeEffect: WackyTVEffect = .normal
     @State private var speedMultiplier: Double = 1.0
+    @State private var lastSpokenFrame: Int?
 
     public init(
         frames: [PixelBuffer],
@@ -110,19 +111,28 @@ public struct WackyTVModalView: View {
         .task(id: "\(isPlaying)-\(speedMultiplier)-\(activeEffect.rawValue)") {
             guard isPlaying, !frames.isEmpty else { return }
             while !Task.isCancelled && isPlaying {
-                if let note = narrationsByFrame[frameIndex] {
+                if let note = narrationsByFrame[frameIndex], lastSpokenFrame != frameIndex {
+                    lastSpokenFrame = frameIndex
                     audioEngine.speak(note)
                 }
                 let delayMs = max(25, Int((100.0 / max(0.25, speedMultiplier)).rounded()))
                 try? await Task.sleep(for: .milliseconds(delayMs))
                 if !Task.isCancelled && isPlaying {
+                    let nextIdx: Int
                     if activeEffect == .reverse {
-                        frameIndex = (frameIndex - 1 + frames.count) % frames.count
+                        nextIdx = (frameIndex - 1 + frames.count) % frames.count
                     } else {
-                        frameIndex = (frameIndex + 1) % frames.count
+                        nextIdx = (frameIndex + 1) % frames.count
+                    }
+                    if nextIdx != frameIndex {
+                        lastSpokenFrame = nil
+                        frameIndex = nextIdx
                     }
                 }
             }
+        }
+        .onDisappear {
+            audioEngine.stopSpeaking()
         }
     }
 }

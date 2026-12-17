@@ -8,6 +8,7 @@ public struct MoopiesWorkspaceView: View {
     public let audioEngine: KidsArtAudioEngine
     public let onSendToSlideShow: ([PixelBuffer], String) -> Void
     @State private var statusMessage: String?
+    @State private var isExporting: Bool = false
 
     public init(
         moopies: MoopiesSession,
@@ -121,14 +122,7 @@ public struct MoopiesWorkspaceView: View {
                         .position(x: geo.size.width / 2, y: geo.size.height / 2)
                     }
 
-                    if let statusMessage {
-                        Text(statusMessage)
-                            .font(.caption.bold())
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
-                            .background(.ultraThickMaterial, in: Capsule())
-                            .padding(.top, 10)
-                    }
+                    StudioStatusBannerView(message: $statusMessage, isBusy: isExporting)
                 }
             }
 
@@ -174,17 +168,32 @@ public struct MoopiesWorkspaceView: View {
                 .tint(.purple)
 
                 Button("Export GIF") {
-                    statusMessage = StudioExportPanels.exportGIF(frames: moopies.frames, fps: moopies.fps, defaultName: "MyMoopie")
-                }
-                .buttonStyle(.bordered)
-
-                Button("Export MP4") {
-                    let loopFrames = moopies.frames + moopies.frames + moopies.frames
+                    guard let url = StudioExportPanels.pickSaveURL(contentType: .gif, defaultFileName: "MyMoopie.gif") else { return }
+                    let frames = moopies.frames
+                    let fps = moopies.fps
+                    isExporting = true
+                    statusMessage = "Exporting Moopie GIF…"
                     Task {
-                        statusMessage = await StudioExportPanels.exportMP4(frames: loopFrames, fps: Int(moopies.fps), defaultName: "MyMoopie")
+                        statusMessage = await StudioExportPanels.exportGIFAsync(frames: frames, fps: fps, to: url)
+                        isExporting = false
                     }
                 }
                 .buttonStyle(.bordered)
+                .disabled(isExporting)
+
+                Button("Export MP4") {
+                    guard let url = StudioExportPanels.pickSaveURL(contentType: .mpeg4Movie, defaultFileName: "MyMoopie.mp4") else { return }
+                    let loopFrames = moopies.frames + moopies.frames + moopies.frames
+                    let fps = Int(moopies.fps)
+                    isExporting = true
+                    statusMessage = "Exporting Moopie MP4…"
+                    Task {
+                        statusMessage = await StudioExportPanels.exportMP4Async(frames: loopFrames, fps: fps, to: url)
+                        isExporting = false
+                    }
+                }
+                .buttonStyle(.bordered)
+                .disabled(isExporting)
             }
             .padding(.horizontal, 12)
             .frame(height: 64)

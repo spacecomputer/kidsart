@@ -27,31 +27,104 @@ public struct PixelBufferImageView: View {
     }
 }
 
-@MainActor
-public enum StudioExportPanels {
-    public static func exportGIF(frames: [PixelBuffer], fps: Double, defaultName: String) -> String? {
-        let panel = NSSavePanel()
-        panel.allowedContentTypes = [.gif]
-        panel.nameFieldStringValue = "\(defaultName).gif"
-        guard panel.runModal() == .OK, let url = panel.url else { return nil }
-        do {
-            try StudioMediaExporter.exportAnimatedGIF(frames: frames, fps: fps, to: url)
-            return "Exported Animated GIF to \(url.lastPathComponent)!"
-        } catch {
-            return "GIF export failed: \(error.localizedDescription)"
-        }
+/// Shared dismissible, auto-fading status & export-progress pill for Studio workspaces.
+public struct StudioStatusBannerView: View {
+    @Binding public var message: String?
+    public var isBusy: Bool
+
+    public init(message: Binding<String?>, isBusy: Bool = false) {
+        self._message = message
+        self.isBusy = isBusy
     }
 
-    public static func exportMP4(frames: [PixelBuffer], fps: Int, defaultName: String) async -> String? {
-        let panel = NSSavePanel()
-        panel.allowedContentTypes = [.mpeg4Movie]
-        panel.nameFieldStringValue = "\(defaultName).mp4"
-        guard panel.runModal() == .OK, let url = panel.url else { return nil }
-        do {
-            try await StudioMediaExporter.exportMP4(frames: frames, fps: fps, to: url)
-            return "Exported H.264 Movie to \(url.lastPathComponent)!"
-        } catch {
-            return "MP4 export failed: \(error.localizedDescription)"
+    public var body: some View {
+        if isBusy || message != nil {
+            HStack(spacing: 8) {
+                if isBusy {
+                    ProgressView()
+                        .controlSize(.small)
+                } else {
+                    Image(systemName: "sparkles")
+                        .foregroundStyle(.orange)
+                }
+
+                Text(isBusy ? (message ?? "Exporting…") : (message ?? ""))
+                    .font(.caption.bold())
+
+                if !isBusy {
+                    Button {
+                        message = nil
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Dismiss message")
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .background(.ultraThickMaterial, in: Capsule())
+            .shadow(radius: 4)
+            .padding(.top, 10)
+            .task(id: "\(isBusy)-\(message ?? "")") {
+                guard !isBusy, let current = message else { return }
+                try? await Task.sleep(for: .seconds(4))
+                if !Task.isCancelled && message == current {
+                    withAnimation(.easeOut(duration: 0.2)) {
+                        message = nil
+                    }
+                }
+            }
         }
+    }
+}
+
+@MainActor
+public enum StudioExportPanels {
+    public static func pickSaveURL(contentType: UTType, defaultFileName: String) -> URL? {
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [contentType]
+        panel.nameFieldStringValue = defaultFileName
+        guard panel.runModal() == .OK else { return nil }
+        return panel.url
+    }
+
+    public static func exportGIFAsync(
+        frames: [PixelBuffer],
+        fps: Double,
+        to url: URL
+    ) async -> String {
+        let frameCopies = frames.map { PixelBuffer(copying: $0) }
+        return await Task.detached(priority: .userInitiated) {
+            do {
+                try StudioMediaExporter.exportAnimatedGIF(frames: frameCopies, fps: fps, to: url)
+                return "Exported Animated GIF to \(url.lastPathComponent)!"
+            } catch {
+                return "GIF export failed: \(error.localizedDescription)"
+            }
+        }.value
+    }
+
+    public static func exportMP4Async(
+        frames: [PixelBuffer],
+        fps: Int,
+        soundtrack: StudioSoundtrackStyle = .playfulMarimba,
+        to url: URL
+    ) async -> String {
+        let frameCopies = frames.map { PixelBuffer(copying: $0) }
+        return await Task.detached(priority: .userInitiated) {
+            do {
+                try await StudioMediaExporter.exportMP4(
+                    frames: frameCopies,
+                    fps: fps,
+                    soundtrack: soundtrack,
+                    to: url
+                )
+                return "Exported H.264 Movie to \(url.lastPathComponent)!"
+            } catch {
+                return "MP4 export failed: \(error.localizedDescription)"
+            }
+        }.value
     }
 }
