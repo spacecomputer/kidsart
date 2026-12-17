@@ -50,6 +50,7 @@ public enum MicrophonePermissionState: Equatable, Sendable {
     case idle
     case active
     case denied
+    case missingUsageDescription
     case unavailable
 }
 
@@ -64,8 +65,19 @@ public final class MicrophoneLevelMonitor {
 
     public init() {}
 
+    public var hasMicrophoneUsageDescription: Bool {
+        Bundle.main.object(forInfoDictionaryKey: "NSMicrophoneUsageDescription") != nil
+    }
+
     public func startMonitoring() {
         guard permissionState != .active else { return }
+
+        // Never call AVCaptureDevice.requestAccess without NSMicrophoneUsageDescription in Info.plist
+        // to avoid macOS TCC SIGABRT crashes when running as a bare SwiftPM executable.
+        guard hasMicrophoneUsageDescription else {
+            permissionState = .missingUsageDescription
+            return
+        }
 
         switch AVCaptureDevice.authorizationStatus(for: .audio) {
         case .authorized:

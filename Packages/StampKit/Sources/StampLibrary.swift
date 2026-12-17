@@ -2,14 +2,26 @@ import Foundation
 import KidsArtCore
 import Observation
 
-/// Clean-room library of original 32x32 pixel-art Rubber Stamps across 7 categories + My Stamps.
+/// Clean-room library of original 32x32 pixel-art Rubber Stamps across 7 categories + persistent My Stamps.
 @Observable
 @MainActor
 public final class StampLibrary {
     public private(set) var stamps: [StampItem]
+    public let storageURL: URL?
 
-    public init() {
-        self.stamps = Self.generateBuiltInStamps()
+    public init(storageURL: URL? = StampLibrary.defaultStorageURL()) {
+        self.storageURL = storageURL
+        var combined = Self.generateBuiltInStamps()
+        if let url = storageURL,
+           let data = try? Data(contentsOf: url),
+           let saved = try? JSONDecoder().decode([StampItem].self, from: data) {
+            for item in saved where item.pixels.count == StampItem.gridSize * StampItem.gridSize * 4 {
+                if !combined.contains(where: { $0.id == item.id }) {
+                    combined.append(item)
+                }
+            }
+        }
+        self.stamps = combined
     }
 
     public func stamps(in category: StampCategory) -> [StampItem] {
@@ -29,6 +41,25 @@ public final class StampLibrary {
         } else {
             stamps.append(custom)
         }
+        persistCustomStamps()
+    }
+
+    private func persistCustomStamps() {
+        guard let url = storageURL else { return }
+        let custom = stamps.filter(\.isCustom)
+        do {
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            let data = try JSONEncoder().encode(custom)
+            try data.write(to: url, options: .atomic)
+        } catch {
+            // Silently ignore disk persistence failures in restricted environments.
+        }
+    }
+
+    public static func defaultStorageURL() -> URL? {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
+            .appendingPathComponent("KidsArt", isDirectory: true)
+            .appendingPathComponent("custom_stamps.json")
     }
 
     // MARK: - Procedural 32x32 Original Clean-Room Stamp Generator

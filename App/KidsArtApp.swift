@@ -14,6 +14,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         true
     }
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        // Prevent toddlers from accidentally quitting with ⌘Q while Small Kids Mode is locked.
+        if SmallKidsQuitGuard.isLocked {
+            return .terminateCancel
+        }
+        return .terminateNow
+    }
 }
 
 @main

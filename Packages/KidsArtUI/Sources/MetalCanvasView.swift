@@ -51,6 +51,8 @@ public final class CanvasMTKHostView: MTKView, MTKViewDelegate {
     private var lastSyncedNearest: Bool?
     private var lastEventTime: TimeInterval = 0
     private var lastEventCanvasPos: (x: Double, y: Double)?
+    private var lastHoverCanvasPos: (x: Double, y: Double)?
+    private var hoverTrackingArea: NSTrackingArea?
 
     public override var isFlipped: Bool { true }
     public override var acceptsFirstResponder: Bool { true }
@@ -186,7 +188,22 @@ public final class CanvasMTKHostView: MTKView, MTKViewDelegate {
         cmdBuffer.commit()
     }
 
-    // MARK: - Pointer & Cursor Handling
+    // MARK: - Pointer, Hover Ghost & Cursor Handling
+
+    public override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let existing = hoverTrackingArea {
+            removeTrackingArea(existing)
+        }
+        let area = NSTrackingArea(
+            rect: bounds,
+            options: [.mouseMoved, .mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect],
+            owner: self,
+            userInfo: nil
+        )
+        addTrackingArea(area)
+        hoverTrackingArea = area
+    }
 
     public override func resetCursorRects() {
         let cursor: NSCursor
@@ -264,7 +281,42 @@ public final class CanvasMTKHostView: MTKView, MTKViewDelegate {
         syncFromSession()
     }
 
+    public override func mouseMoved(with event: NSEvent) {
+        let sample = makeSample(from: event)
+        lastHoverCanvasPos = (sample.x, sample.y)
+        session.updateHoverPreview(at: sample)
+        syncFromSession()
+    }
+
+    public override func mouseExited(with event: NSEvent) {
+        lastHoverCanvasPos = nil
+        session.clearHoverPreview()
+        syncFromSession()
+    }
+
+    public override func flagsChanged(with event: NSEvent) {
+        super.flagsChanged(with: event)
+        guard let hoverPos = lastHoverCanvasPos else { return }
+        let flags = event.modifierFlags
+        let sample = PointerSample(
+            x: hoverPos.x,
+            y: hoverPos.y,
+            timestamp: event.timestamp,
+            modifiers: ModifierState(
+                shift: flags.contains(.shift),
+                option: flags.contains(.option),
+                command: flags.contains(.command)
+            )
+        )
+        session.updateHoverPreview(at: sample)
+        syncFromSession()
+    }
+
     public override func keyDown(with event: NSEvent) {
+        guard !session.isTypewriterBoxVisible else {
+            super.keyDown(with: event)
+            return
+        }
         // Ignore modifier chords (e.g. Cmd+C, Cmd+N, Cmd+R) so menu commands pass through.
         let nonShiftModifiers = event.modifierFlags.intersection([.command, .control, .option])
         if nonShiftModifiers.isEmpty, let chars = event.charactersIgnoringModifiers?.lowercased() {

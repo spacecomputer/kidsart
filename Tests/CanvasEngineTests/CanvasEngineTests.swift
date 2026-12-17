@@ -512,4 +512,49 @@ struct CanvasEngineTests {
         session.undo()
         #expect(session.committedBuffer.bytes == beforeBg)
     }
+
+    @MainActor
+    @Test("Hardening: Black pattern text contrast, Typewriter auto-dismiss, and Hover Ghost preview")
+    func milestone2HardeningRegressions() {
+        // 1. Black pattern-filled text renders both black and light contrast pixels
+        let buf = PixelBuffer(width: 240, height: 240, fillColor: .white)
+        let checker = Pattern16x16.builtInPatterns[0]
+        let dirty = TextRasterizer.render(
+            text: "B",
+            fontPreset: .boldPoster,
+            fontSize: 130,
+            color: .black,
+            pattern: checker,
+            centeredAt: 120,
+            cy: 120,
+            into: buf
+        )
+        var tones: Set<RGBAColor> = []
+        for y in dirty.minY..<dirty.maxY {
+            for x in dirty.minX..<dirty.maxX {
+                let p = buf.pixel(x: x, y: y)
+                if p != .white { tones.insert(p) }
+            }
+        }
+        #expect(tones.count >= 2, "Black pattern text should use contrasting light secondary pixels")
+
+        // 2. Switching away from Talking ABC auto-dismisses the floating Typewriter box
+        let session = CanvasSession(width: 240, height: 240)
+        session.selectTool(.talkingText)
+        session.textToolMode = .typewriter
+        session.beginPointer(PointerSample(x: 120, y: 120))
+        #expect(session.isTypewriterBoxVisible)
+        session.selectTool(.eraser)
+        #expect(!session.isTypewriterBoxVisible)
+
+        // 3. Live Hover Ghost preview populates translucent preview pixels for Rubber Stamp & Talking ABC
+        session.selectTool(.rubberStamp)
+        session.activeStampID = "cat"
+        session.updateHoverPreview(at: PointerSample(x: 120, y: 120, modifiers: ModifierState(shift: true)))
+        #expect(session.hasPreviewContent)
+        let ghostPixel = session.previewBuffer.pixel(x: 120, y: 120)
+        #expect(ghostPixel.a > 0 && ghostPixel.a < 255)
+        session.clearHoverPreview()
+        #expect(!session.hasPreviewContent)
+    }
 }

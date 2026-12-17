@@ -27,6 +27,8 @@ public struct KidsArtWorkspaceView: View {
     @State private var stampBeingEdited: StampItem?
     @State private var showPatternEditor = false
     @State private var patternBeingEdited: Pattern16x16?
+    @FocusState private var isTypewriterFocused: Bool
+    @State private var typewriterDragStartAnchor: (x: Double, y: Double)?
 
     public init(session: CanvasSession, audioEngine: KidsArtAudioEngine) {
         self.session = session
@@ -88,13 +90,27 @@ public struct KidsArtWorkspaceView: View {
             session.soundArtPitch = reading.normalizedPitch
         }
         .onChange(of: micMonitor.permissionState) { _, state in
-            if state == .denied {
-                session.lastStatusBanner = "Microphone access denied — Sound Art needs mic permission in System Settings."
+            switch state {
+            case .denied:
+                session.lastStatusBanner = "Microphone access denied — enable it in System Settings to use Sound Art."
+            case .missingUsageDescription:
+                session.lastStatusBanner = "Run via KidsArt.app (Scripts/build_app.sh) to enable live Microphone Sound Art."
+            case .unavailable:
+                session.lastStatusBanner = "No microphone input detected for Sound Art."
+            default:
+                break
+            }
+        }
+        .onChange(of: session.isTypewriterBoxVisible) { _, visible in
+            if visible {
+                Task { @MainActor in
+                    isTypewriterFocused = true
+                }
             }
         }
         .onChange(of: session.canvasRevision) { _, _ in
             if smallKidsMode.isActive {
-                smallKidsMode.performAutosave(session: session)
+                smallKidsMode.scheduleAutosave(session: session)
             }
         }
         .onDisappear {
@@ -102,6 +118,7 @@ public struct KidsArtWorkspaceView: View {
             smallKidsMode.exit(window: NSApplication.shared.keyWindow)
         }
         .onKeyPress(characters: CharacterSet(charactersIn: "cnrCNR")) { press in
+            guard !session.isTypewriterBoxVisible else { return .ignored }
             switch press.characters.lowercased() {
             case "c":
                 session.cyclePalette(forward: true)
@@ -324,7 +341,7 @@ public struct KidsArtWorkspaceView: View {
         audioEngine.playCue(.kioskLock)
         if smallKidsMode.isActive {
             session.lastStatusBanner = "Small Kids Mode ON — Hold lock button 2.5s or press ⌥⌘K to exit."
-            smallKidsMode.performAutosave(session: session)
+            smallKidsMode.scheduleAutosave(session: session, delaySeconds: 0.25)
         } else {
             session.lastStatusBanner = nil
         }
@@ -333,10 +350,44 @@ public struct KidsArtWorkspaceView: View {
     private func typewriterFloatingOverlay(canvasFitWidth: CGFloat, canvasFitHeight: CGFloat) -> some View {
         let normX = session.typewriterAnchorX / Double(max(1, session.committedBuffer.width))
         let normY = session.typewriterAnchorY / Double(max(1, session.committedBuffer.height))
-        let posX = min(max(130, CGFloat(normX) * canvasFitWidth), max(130, canvasFitWidth - 130))
-        let posY = min(max(55, CGFloat(normY) * canvasFitHeight), max(55, canvasFitHeight - 55))
+        let posX = min(max(135, CGFloat(normX) * canvasFitWidth), max(135, canvasFitWidth - 135))
+        let posY = min(max(65, CGFloat(normY) * canvasFitHeight), max(65, canvasFitHeight - 65))
 
         return VStack(spacing: 8) {
+            HStack(spacing: 6) {
+                Image(systemName: "line.3.horizontal")
+                    .font(.caption2)
+                Text("Drag to Move")
+                    .font(.caption2.weight(.semibold))
+            }
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 2)
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture()
+                    .onChanged { value in
+                        if typewriterDragStartAnchor == nil {
+                            typewriterDragStartAnchor = (session.typewriterAnchorX, session.typewriterAnchorY)
+                        }
+                        if let start = typewriterDragStartAnchor {
+                            let scaleX = Double(session.committedBuffer.width) / Double(max(1, canvasFitWidth))
+                            let scaleY = Double(session.committedBuffer.height) / Double(max(1, canvasFitHeight))
+                            session.typewriterAnchorX = min(
+                                Double(session.committedBuffer.width - 40),
+                                max(40, start.x + Double(value.translation.width) * scaleX)
+                            )
+                            session.typewriterAnchorY = min(
+                                Double(session.committedBuffer.height - 40),
+                                max(40, start.y + Double(value.translation.height) * scaleY)
+                            )
+                        }
+                    }
+                    .onEnded { _ in
+                        typewriterDragStartAnchor = nil
+                    }
+            )
+
             TextField(
                 "Type words here…",
                 text: Binding(
@@ -347,6 +398,7 @@ public struct KidsArtWorkspaceView: View {
             .textFieldStyle(.roundedBorder)
             .font(.system(size: 18, weight: .bold, design: .rounded))
             .frame(width: 240)
+            .focused($isTypewriterFocused)
             .onSubmit {
                 session.commitTypewriterText()
             }

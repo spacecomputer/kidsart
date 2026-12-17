@@ -31,10 +31,11 @@
 
 1. **Run Current Build (`v0.3.0-rc` — All 14 Classic Tools Complete!) Right Now:**
    ```bash
-   swift test              # Runs Core, ProceduralBrushes, StampKit, CanvasEngine (incl. Metal), and AudioEngine tests
-   swift run KidsArtApp    # Launches the native macOS drawing app
+   swift test                     # Runs all 34 tests across Core, ProceduralBrushes, StampKit, CanvasEngine, AudioEngine
+   ./Scripts/build_app.sh debug   # Builds a native KidsArt.app bundle (with mic Info.plist & .kidart UTType)
+   open build/KidsArt.app         # Launches KidsArt as a native macOS app
    ```
-   Or open [Package.swift](Package.swift) directly in Xcode 16.3+ / Xcode 27+.
+   Or run directly via `swift run KidsArtApp` or open [Package.swift](Package.swift) in Xcode 16.3+ / Xcode 27+.
 2. **Read the Feature Bible:** Start with [docs/RESEARCH_KID_PIX.md](docs/RESEARCH_KID_PIX.md) to understand *why* every tool behaves (and sounds) the way it does.
 3. **Review the Architecture & UX Spec:** Check [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/UI_UX_SPEC.md](docs/UI_UX_SPEC.md) for module boundaries, Metal/AppKit bridges, and exact tray states.
 4. **Pick a Milestone or Starter Task:** See [docs/DEVELOPMENT_ROADMAP.md](docs/DEVELOPMENT_ROADMAP.md) for upcoming Milestone 1–3 tasks and standalone *Good First Issues* (individual Wacky Brushes, Metal Electric Mixer kernels, CC0 Stamps, or CC0 Foley SFX).

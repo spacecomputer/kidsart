@@ -169,7 +169,7 @@ public struct ColorPalette: Identifiable, Equatable, Sendable {
 }
 
 /// 16x16 seamless bitmask pattern used by Paint Can and Shape pattern fills.
-public struct Pattern16x16: Identifiable, Equatable, Hashable, Sendable {
+public struct Pattern16x16: Identifiable, Equatable, Hashable, Sendable, Codable {
     public let id: String
     public let name: String
     /// 16 rows of 16-bit masks; bit 1 = active foreground color, bit 0 = secondary/white background.

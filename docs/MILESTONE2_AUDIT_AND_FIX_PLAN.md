@@ -81,13 +81,13 @@
 
 ---
 
-## 4. Prioritized Execution Plan (Milestone 2 Hardening Sprint)
+## 4. Prioritized Execution Plan (Milestone 2 Hardening Sprint) — *Completed*
 
-| Step | Priority | Task | Target Files |
-| :-: | :-: | :--- | :--- |
-| **1** | **P0** | Debounced background-thread autosave + injectable autosave dir + safe fullscreen/kiosk presentation & `⌘Q` guard | `SmallKidsModeController.swift`, `KidsArtWorkspaceView.swift`, `KidsArtApp.swift` |
-| **2** | **P0** | `NSMicrophoneUsageDescription` safety guard + `App/Info.plist` + `Scripts/build_app.sh` `.app` bundler | `MicrophoneLevelMonitor.swift`, `App/Info.plist`, `Scripts/build_app.sh` |
-| **3** | **P1** | Auto-dismiss Typewriter on tool switch, `@FocusState` auto-focus, `C`/`N`/`R` shortcut guard during typing, drag handle | `CanvasSession.swift`, `KidsArtWorkspaceView.swift`, `MetalCanvasView.swift` |
-| **4** | **P2** | Contrast-aware pattern text fill (fixes Black pattern text) + centered multiline `CTParagraphStyle` + clean comment | `TextRasterizer.swift` |
-| **5** | **Bonus** | Persist custom `"My Stamps"` and custom `16×16` patterns in `Application Support/KidsArt/` + live hover ghost preview for Stamps/Alphabet (`flagsChanged` + `mouseMoved`) | `StampLibrary.swift`, `PatternLibrary.swift`, `MetalCanvasView.swift` |
-| **6** | **Verify** | Add regression tests for all fixes, run `swift test`, build `KidsArt.app`, and smoke-test live | `Tests/*` |
+| Step | Priority | Status | Task | Target Files |
+| :-: | :-: | :-: | :--- | :--- |
+| **1** | **P0** | ✅ Done | Debounced background-thread autosave + injectable autosave dir + safe fullscreen/kiosk presentation & `⌘Q` guard | `SmallKidsModeController.swift`, `KidsArtWorkspaceView.swift`, `KidsArtApp.swift` |
+| **2** | **P0** | ✅ Done | `NSMicrophoneUsageDescription` safety guard + `Packaging/Info.plist` + `Scripts/build_app.sh` `.app` bundler | `MicrophoneLevelMonitor.swift`, `Packaging/Info.plist`, `Scripts/build_app.sh` |
+| **3** | **P1** | ✅ Done | Auto-dismiss Typewriter on tool switch, `@FocusState` auto-focus, `C`/`N`/`R` shortcut guard during typing, drag handle | `CanvasSession.swift`, `KidsArtWorkspaceView.swift`, `MetalCanvasView.swift` |
+| **4** | **P2** | ✅ Done | Contrast-aware pattern text fill (fixes Black pattern text) + centered multiline `CTParagraphStyle` + clean comment | `TextRasterizer.swift` |
+| **5** | **Bonus** | ✅ Done | Persist custom `"My Stamps"` and custom `16×16` patterns in `Application Support/KidsArt/` + live hover ghost preview for Stamps/Alphabet (`flagsChanged` + `mouseMoved`) | `StampLibrary.swift`, `PatternLibrary.swift`, `MetalCanvasView.swift` |
+| **6** | **Verify** | ✅ Done | Added regression tests (34/34 passing), built `build/KidsArt.app`, and verified live launch | `Tests/*`, `build/KidsArt.app` |

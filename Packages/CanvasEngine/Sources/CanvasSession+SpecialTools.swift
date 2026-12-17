@@ -4,6 +4,51 @@ import ProceduralBrushes
 
 /// Rubber Stamps, Mega-Mixer trigger, Hidden Picture brass-rubbing, Big Erasers, and Shape helpers.
 extension CanvasSession {
+    // MARK: - Live Hover Ghost Preview (Rubber Stamps & Talking Alphabet)
+
+    public func updateHoverPreview(at sample: PointerSample) {
+        guard snapshotBeforeStroke == nil, floatingSelection == nil, !eyedropperActive else { return }
+
+        if activeTool == .rubberStamp, let stamp = activeStamp {
+            previewBuffer.fillAll(with: .clear)
+            let tier = StampSizeTier.resolved(base: activeStampSize, modifiers: sample.modifiers)
+            _ = stamp.stamp(
+                centeredAt: Int(sample.x.rounded()),
+                cy: Int(sample.y.rounded()),
+                sizeTier: tier,
+                opacity: 0.55,
+                into: previewBuffer
+            )
+            hasPreviewContent = true
+            previewRevision &+= 1
+        } else if activeTool == .talkingText && textToolMode == .talkingAlphabet {
+            previewBuffer.fillAll(with: .clear)
+            let tier = StampSizeTier.resolved(base: activeStampSize, modifiers: sample.modifiers)
+            let fontSize = CGFloat(tier.pixelSize) * 1.1
+            let pattern: Pattern16x16? = textUsePatternFill ? activePattern : nil
+            _ = TextRasterizer.render(
+                text: activeAlphabetGlyph,
+                fontPreset: activeTextFont,
+                fontSize: fontSize,
+                color: activeColor,
+                pattern: pattern,
+                opacity: 0.55,
+                centeredAt: Int(sample.x.rounded()),
+                cy: Int(sample.y.rounded()),
+                into: previewBuffer
+            )
+            hasPreviewContent = true
+            previewRevision &+= 1
+        } else if hasPreviewContent {
+            clearPreview()
+        }
+    }
+
+    public func clearHoverPreview() {
+        guard floatingSelection == nil, snapshotBeforeStroke == nil else { return }
+        clearPreview()
+    }
+
     // MARK: - Rubber Stamp Helper
 
     func stampActiveSticker(at sample: PointerSample) {

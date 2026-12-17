@@ -2,7 +2,7 @@ import Foundation
 import KidsArtCore
 
 /// A 32x32 RGBA pixel-art stamp (built-in or user-created in the Stamp Editor).
-public struct StampItem: Identifiable, Equatable, Sendable {
+public struct StampItem: Identifiable, Equatable, Sendable, Codable {
     public static let gridSize = 32
 
     public let id: String
@@ -48,6 +48,7 @@ public struct StampItem: Identifiable, Equatable, Sendable {
         centeredAt cx: Int,
         cy: Int,
         sizeTier: StampSizeTier,
+        opacity: Double = 1.0,
         into buffer: PixelBuffer
     ) -> DirtyRect {
         let targetSize = sizeTier.pixelSize
@@ -57,7 +58,8 @@ public struct StampItem: Identifiable, Equatable, Sendable {
         let maxX = min(buffer.width - 1, startX + targetSize - 1)
         let minY = max(0, startY)
         let maxY = min(buffer.height - 1, startY + targetSize - 1)
-        guard minX <= maxX, minY <= maxY else {
+        let clampedOpacity = min(1.0, max(0.0, opacity))
+        guard minX <= maxX, minY <= maxY, clampedOpacity > 0.01 else {
             return DirtyRect(minX: 0, minY: 0, maxX: 0, maxY: 0)
         }
 
@@ -67,7 +69,12 @@ public struct StampItem: Identifiable, Equatable, Sendable {
                 let sx = ((px - startX) * Self.gridSize) / targetSize
                 let c = pixel(x: sx, y: sy)
                 if c.a > 0 {
-                    buffer.setPixel(x: px, y: py, color: c)
+                    let outAlpha = clampedOpacity >= 0.999
+                        ? c.a
+                        : UInt8((Double(c.a) * clampedOpacity).rounded())
+                    if outAlpha > 0 {
+                        buffer.setPixel(x: px, y: py, color: RGBAColor(r: c.r, g: c.g, b: c.b, a: outAlpha))
+                    }
                 }
             }
         }

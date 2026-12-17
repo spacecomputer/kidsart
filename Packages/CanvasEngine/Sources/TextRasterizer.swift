@@ -4,7 +4,8 @@ import Foundation
 import KidsArtCore
 
 /// Renders Talking Alphabet glyphs and Typewriter strings cleanly into a PixelBuffer
-/// using CoreText, supporting solid color and 16x16 pattern-masked text fills.
+/// using CoreText, supporting solid color, contrast-aware 16x16 pattern fills, centered
+/// multiline text, and translucent hover ghosts.
 public enum TextRasterizer {
     @discardableResult
     public static func render(
@@ -13,19 +14,31 @@ public enum TextRasterizer {
         fontSize: CGFloat,
         color: RGBAColor,
         pattern: Pattern16x16? = nil,
+        opacity: Double = 1.0,
         centeredAt cx: Int,
         cy: Int,
         into buffer: PixelBuffer
     ) -> DirtyRect {
         let trimmed = text.trimmingCharacters(in: .newlines)
-        guard !trimmed.isEmpty else {
+        guard !trimmed.isEmpty, opacity > 0.01 else {
             return DirtyRect(minX: 0, minY: 0, maxX: 0, maxY: 0)
         }
 
         let ctFont = CTFontCreateWithName(fontPreset.postScriptFamily as CFString, max(16, fontSize), nil)
+        var alignment = CTTextAlignment.center
+        let paragraphStyle = withUnsafePointer(to: &alignment) { alignPtr -> CTParagraphStyle in
+            var setting = CTParagraphStyleSetting(
+                spec: .alignment,
+                valueSize: MemoryLayout<CTTextAlignment>.size,
+                value: alignPtr
+            )
+            return CTParagraphStyleCreate(&setting, 1)
+        }
+
         let attrs: [NSAttributedString.Key: Any] = [
             NSAttributedString.Key(kCTFontAttributeName as String): ctFont,
-            NSAttributedString.Key(kCTForegroundColorAttributeName as String): CGColor(gray: 1.0, alpha: 1.0)
+            NSAttributedString.Key(kCTForegroundColorAttributeName as String): CGColor(gray: 1.0, alpha: 1.0),
+            NSAttributedString.Key(kCTParagraphStyleAttributeName as String): paragraphStyle
         ]
         let attrString = NSAttributedString(string: trimmed, attributes: attrs)
         let framesetter = CTFramesetterCreateWithAttributedString(attrString)
@@ -44,7 +57,7 @@ public enum TextRasterizer {
         let maskW = max(16, Int(ceil(suggested.width)) + pad * 2)
         let maskH = max(16, Int(ceil(suggested.height)) + pad * 2)
 
-        // Render alpha coverage mask in grayscale 8-bit CGContext
+        // Render alpha coverage mask in grayscale 8-bit CGContext (row 0 is visual top in memory)
         var alphaMask = [UInt8](repeating: 0, count: maskW * maskH)
         let graySpace = CGColorSpaceCreateDeviceGray()
         alphaMask.withUnsafeMutableBytes { raw in
@@ -70,7 +83,7 @@ public enum TextRasterizer {
             CTFrameDraw(frame, ctx)
         }
 
-        // Composite mask centered at (cx, cy) into PixelBuffer (flipping Y because CGContext is bottom-left)
+        // Composite mask centered at (cx, cy) into PixelBuffer (both row 0 = visual top)
         let originX = cx - maskW / 2
         let originY = cy - maskH / 2
         let minX = max(0, originX)
@@ -81,6 +94,13 @@ public enum TextRasterizer {
             return DirtyRect(minX: 0, minY: 0, maxX: 0, maxY: 0)
         }
 
+        // Contrast-aware secondary color so Black and White pattern fills both pop clearly
+        let luminance = 0.299 * Double(color.r) + 0.587 * Double(color.g) + 0.114 * Double(color.b)
+        let secondaryPatternColor = luminance < 120.0
+            ? RGBAColor(hex: 0xCBD5E1)
+            : RGBAColor(hex: 0x1E293B)
+        let clampedOpacity = min(1.0, max(0.0, opacity))
+
         for py in minY...maxY {
             let my = py - originY
             for px in minX...maxX {
@@ -89,12 +109,15 @@ public enum TextRasterizer {
                 if coverage > 12 {
                     let baseColor: RGBAColor
                     if let pattern {
-                        baseColor = pattern.isForegroundPixel(x: px, y: py) ? color : .black
+                        baseColor = pattern.isForegroundPixel(x: px, y: py) ? color : secondaryPatternColor
                     } else {
                         baseColor = color
                     }
-                    let blended = RGBAColor(r: baseColor.r, g: baseColor.g, b: baseColor.b, a: coverage)
-                    buffer.setPixel(x: px, y: py, color: blended)
+                    let scaledAlpha = UInt8((Double(coverage) * clampedOpacity).rounded())
+                    if scaledAlpha > 0 {
+                        let blended = RGBAColor(r: baseColor.r, g: baseColor.g, b: baseColor.b, a: scaledAlpha)
+                        buffer.setPixel(x: px, y: py, color: blended)
+                    }
                 }
             }
         }

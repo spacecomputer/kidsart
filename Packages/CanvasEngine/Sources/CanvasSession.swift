@@ -145,6 +145,12 @@ public final class CanvasSession {
         if activeTool == .movingVan && tool != .movingVan {
             commitFloatingSelectionIfNeeded()
         }
+        if activeTool == .talkingText && tool != .talkingText {
+            isTypewriterBoxVisible = false
+        }
+        if activeTool != tool {
+            clearPreview()
+        }
 
         if tool == .help {
             helpModeActive.toggle()

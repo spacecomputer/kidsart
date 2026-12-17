@@ -5,15 +5,35 @@ import KidsArtCore
 import Observation
 import SwiftUI
 
-/// Manages Small Kids Mode (preschool fullscreen kiosk lock + autosave + safe restoration).
+/// Global @MainActor lock flag checked by AppDelegate to block accidental ⌘Q in Small Kids Mode.
+@MainActor
+public enum SmallKidsQuitGuard {
+    public static var isLocked: Bool = false
+}
+
+/// Manages Small Kids Mode (preschool fullscreen kiosk lock, debounced off-main-thread autosave,
+/// and safe restoration on exit).
 @Observable
 @MainActor
 public final class SmallKidsModeController {
     public private(set) var isActive: Bool = false
-    private var enteredFullscreenByUs: Bool = false
-    private var previousPresentationOptions: NSApplication.PresentationOptions = []
+    public private(set) var lastAutosaveDate: Date?
+    public let autosaveDirectory: URL
 
-    public init() {}
+    private var enteredFullscreenByUs: Bool = false
+    private var appliedAutoHidePresentation: Bool = false
+    private var previousPresentationOptions: NSApplication.PresentationOptions = []
+    private var pendingAutosaveTask: Task<Void, Never>?
+
+    public init(autosaveDirectory: URL? = nil) {
+        if let custom = autosaveDirectory {
+            self.autosaveDirectory = custom
+        } else if let picturesDir = FileManager.default.urls(for: .picturesDirectory, in: .userDomainMask).first {
+            self.autosaveDirectory = picturesDir.appendingPathComponent("KidsArt Autosave", isDirectory: true)
+        } else {
+            self.autosaveDirectory = FileManager.default.temporaryDirectory.appendingPathComponent("KidsArt Autosave", isDirectory: true)
+        }
+    }
 
     public func toggle(window: NSWindow?) {
         if isActive {
@@ -25,45 +45,90 @@ public final class SmallKidsModeController {
 
     public func enter(window: NSWindow?) {
         guard !isActive else { return }
-        previousPresentationOptions = NSApplication.shared.presentationOptions
         isActive = true
+        SmallKidsQuitGuard.isLocked = true
 
-        if let window, !window.styleMask.contains(.fullScreen) {
-            enteredFullscreenByUs = true
-            window.toggleFullScreen(nil)
+        // Let macOS native fullscreen manage Dock/MenuBar hiding cleanly without conflicting
+        // NSApplication.PresentationOptions flags during space animation.
+        if let window {
+            if !window.styleMask.contains(.fullScreen) {
+                enteredFullscreenByUs = true
+                window.toggleFullScreen(nil)
+            } else {
+                enteredFullscreenByUs = false
+            }
+            appliedAutoHidePresentation = false
         } else {
-            enteredFullscreenByUs = false
+            previousPresentationOptions = NSApplication.shared.presentationOptions
+            NSApplication.shared.presentationOptions = [.autoHideDock, .autoHideMenuBar]
+            appliedAutoHidePresentation = true
         }
-        NSApplication.shared.presentationOptions = [.hideDock, .hideMenuBar]
     }
 
     public func exit(window: NSWindow?) {
         guard isActive else { return }
         isActive = false
-        NSApplication.shared.presentationOptions = previousPresentationOptions
+        SmallKidsQuitGuard.isLocked = false
+        pendingAutosaveTask?.cancel()
+        pendingAutosaveTask = nil
+
+        if appliedAutoHidePresentation {
+            NSApplication.shared.presentationOptions = previousPresentationOptions
+            appliedAutoHidePresentation = false
+        }
         if enteredFullscreenByUs, let window, window.styleMask.contains(.fullScreen) {
             window.toggleFullScreen(nil)
         }
         enteredFullscreenByUs = false
     }
 
-    /// Safely autosaves the active canvas to `~/Pictures/KidsArt Autosave/Autosave.kidart`.
-    public func performAutosave(session: CanvasSession) {
-        guard let picturesDir = FileManager.default.urls(for: .picturesDirectory, in: .userDomainMask).first else {
-            return
+    /// Debounces autosaves so rapid 120Hz drags never block @MainActor with PNG encoding.
+    public func scheduleAutosave(session: CanvasSession, delaySeconds: Double = 2.5) {
+        pendingAutosaveTask?.cancel()
+        let directory = autosaveDirectory
+        let delayMs = max(50, Int((delaySeconds * 1000.0).rounded()))
+
+        pendingAutosaveTask = Task { @MainActor [weak self, weak session] in
+            try? await Task.sleep(for: .milliseconds(delayMs))
+            guard !Task.isCancelled, let self, let session else { return }
+            let snapshot = PixelBuffer(copying: session.committedBuffer)
+            let manifest = session.manifest
+            let saved = await Task.detached(priority: .utility) { () -> Bool in
+                do {
+                    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+                    let target = directory.appendingPathComponent("Autosave.kidart")
+                    try KidsArtBundleCodec.writeBundle(to: target, buffer: snapshot, manifest: manifest)
+                    return true
+                } catch {
+                    return false
+                }
+            }.value
+            if saved {
+                self.lastAutosaveDate = Date()
+            }
         }
-        let folder = picturesDir.appendingPathComponent("KidsArt Autosave", isDirectory: true)
-        do {
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            let target = folder.appendingPathComponent("Autosave.kidart")
-            try KidsArtBundleCodec.writeBundle(
-                to: target,
-                buffer: session.committedBuffer,
-                manifest: session.manifest
-            )
-        } catch {
-            // Silently ignore autosave permission issues in sandboxed/headless runs.
+    }
+
+    /// Immediately writes a snapshot off the main actor (used on enter / tests).
+    public func saveNow(session: CanvasSession) async -> URL? {
+        let snapshot = PixelBuffer(copying: session.committedBuffer)
+        let manifest = session.manifest
+        let directory = autosaveDirectory
+        let target = directory.appendingPathComponent("Autosave.kidart")
+        let ok = await Task.detached(priority: .utility) { () -> Bool in
+            do {
+                try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+                try KidsArtBundleCodec.writeBundle(to: target, buffer: snapshot, manifest: manifest)
+                return true
+            } catch {
+                return false
+            }
+        }.value
+        if ok {
+            lastAutosaveDate = Date()
+            return target
         }
+        return nil
     }
 }
 

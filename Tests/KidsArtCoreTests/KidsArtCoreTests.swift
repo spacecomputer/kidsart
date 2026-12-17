@@ -13,9 +13,13 @@ struct KidsArtCoreTests {
     }
 
     @MainActor
-    @Test("PatternLibrary saves custom 16x16 patterns alongside built-ins")
-    func patternLibrarySaveCustom() {
-        let lib = PatternLibrary()
+    @Test("PatternLibrary saves and reloads custom 16x16 patterns from disk")
+    func patternLibrarySaveCustom() throws {
+        let tempFile = FileManager.default.temporaryDirectory
+            .appendingPathComponent("KidsArtPatterns-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: tempFile) }
+
+        let lib = PatternLibrary(storageURL: tempFile)
         let initialCount = lib.patterns.count
         let custom = Pattern16x16(
             id: "test-custom-pat",
@@ -25,6 +29,10 @@ struct KidsArtCoreTests {
         lib.saveCustomPattern(custom)
         #expect(lib.patterns.count == initialCount + 1)
         #expect(lib.patterns.last == custom)
+
+        // Reload in a fresh PatternLibrary instance
+        let reloaded = PatternLibrary(storageURL: tempFile)
+        #expect(reloaded.patterns.contains(custom))
     }
 
     @Test("Palettes contain 16 colors each")

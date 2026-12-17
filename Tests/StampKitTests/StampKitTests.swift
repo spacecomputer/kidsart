@@ -1,3 +1,4 @@
+import Foundation
 import KidsArtCore
 @testable import StampKit
 import Testing
@@ -7,7 +8,7 @@ struct StampKitTests {
     @MainActor
     @Test("Built-in library populates all 7 thematic categories with valid 32x32 stamps")
     func builtInLibraryCategories() {
-        let library = StampLibrary()
+        let library = StampLibrary(storageURL: nil)
         let thematicCategories = StampCategory.allCases.filter { $0 != .myStamps }
         #expect(thematicCategories.count == 7)
 
@@ -31,9 +32,13 @@ struct StampKitTests {
     }
 
     @MainActor
-    @Test("Custom Stamp Editor stamp saves into My Stamps and stamps onto PixelBuffer")
+    @Test("Custom Stamp Editor stamp persists to disk, reloads into My Stamps, and stamps onto PixelBuffer")
     func customStampSaveAndRender() {
-        let library = StampLibrary()
+        let tempFile = FileManager.default.temporaryDirectory
+            .appendingPathComponent("KidsArtStamps-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: tempFile) }
+
+        let library = StampLibrary(storageURL: tempFile)
         var custom = StampItem.makeBlank(name: "Pixel Heart")
         for y in 10...20 {
             for x in 10...20 {
@@ -42,6 +47,10 @@ struct StampKitTests {
         }
         library.saveCustomStamp(custom)
         #expect(library.stamps(in: .myStamps).contains(where: { $0.id == custom.id }))
+
+        // Reload in a brand new StampLibrary to verify disk persistence
+        let reloaded = StampLibrary(storageURL: tempFile)
+        #expect(reloaded.stamps(in: .myStamps).contains(where: { $0.id == custom.id && $0.name == "Pixel Heart" }))
 
         let canvas = PixelBuffer(width: 200, height: 200, fillColor: .white)
         let dirty = custom.stamp(centeredAt: 100, cy: 100, sizeTier: .medium, into: canvas)
@@ -52,7 +61,7 @@ struct StampKitTests {
     @MainActor
     @Test("Audit regression: Crescent Moon stamp has a genuine transparent cutout")
     func crescentMoonTransparentCutout() {
-        let library = StampLibrary()
+        let library = StampLibrary(storageURL: nil)
         let moon = library.stamp(withID: "moon")
         #expect(moon != nil)
         if let moon {

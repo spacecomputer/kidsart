@@ -81,4 +81,14 @@ struct AudioEngineTests {
         let fullReading = AudioSignalAnalyzer.analyze(samples: fullScale, sampleRate: sampleRate)
         #expect(fullReading.rmsLevel <= 1.0)
     }
+
+    @MainActor
+    @Test("Hardening: MicrophoneLevelMonitor safely guards missing Info.plist usage description")
+    func micMonitorSafeWithoutPlistKey() {
+        let monitor = MicrophoneLevelMonitor()
+        if !monitor.hasMicrophoneUsageDescription {
+            monitor.startMonitoring()
+            #expect(monitor.permissionState == .missingUsageDescription)
+        }
+    }
 }
