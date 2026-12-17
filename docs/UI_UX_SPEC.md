@@ -36,15 +36,15 @@
 +----------+------------------------------------------------------------------+
 ```
 
-#### Layout Dimensions (Minimum Window Size: `1024 × 720` pt; Ideal Default: `1280 × 860` pt)
-* **Left Dock Width:** `104 pt` fixed (2 columns of `44 × 44 pt` tactile buttons with `6 pt` spacing + `5 pt` outer padding). Large hit targets (`≥ 44 pt`) satisfy both preschool motor skills and macOS HIG accessibility guidelines.
+#### Layout Dimensions (Minimum Window Size: `960 × 680` pt; Ideal Default: `1240 × 840` pt)
+* **Left Dock Width:** `112 pt` fixed (2 columns of `44 × 44 pt` tactile buttons with `6 pt` spacing + outer padding). Large hit targets (`≥ 44 pt`) satisfy both preschool motor skills and macOS HIG accessibility guidelines.
 * **Color Swatch Grid (Inside Left Dock below Tools):**
-  * Active Color Preview (`40 × 28 pt`) + Eyedropper button (`💧`).
-  * `4 × 4` or `4 × 5` grid of vivid swatches (`20 × 20 pt` each).
-  * Palette cycle arrows (`◀` / `▶`) + shortcut hint (`C`).
-* **Bottom Dynamic Options Tray:** `84 pt` height.
-  * Left anchor (`104 pt` wide): **Undo Guy** button (`84 × 72 pt` animated character tile + subtle Redo mini-button on `⇧`-hover or corner).
-  * Right area (flexible width): Horizontal strip of `64 × 64 pt` visual preview tiles with `◀` / `▶` pagination arrows when options exceed visible width.
+  * Active Color Preview (`52 × 28 pt`) + Eyedropper button (`💧`).
+  * `4 × 4` grid of vivid swatches (`20 × 20 pt` each).
+  * Palette cycle arrows (`◀` / `▶`) + shortcut hint (`C` / `N` / `R`).
+* **Bottom Dynamic Options Tray:** `90 pt` height.
+  * Left anchor (`102 pt` wide): **Undo Guy** button (`102 × 74 pt` animated character tile + corner Redo mini-button when redo is available).
+  * Right area (flexible width): Horizontal scrollable strip of `62 × 62 pt` visual preview tiles.
 
 ---
 
@@ -76,40 +76,38 @@
 Selecting any tool in the Left Dock immediately swaps the Bottom Tray content:
 
 1. **Wacky Pencil:**
-   * Stroke widths: `1pt`, `3pt`, `6pt`, `12pt`
-   * Line styles: Solid, Dashed, Dotted, Rainbow Ink, Chalk/Charcoal, Sound-Reactive (Mic)
+   * Stroke widths: `Thin (2px)`, `Medium (6px)`, `Thick (14px)`, `Jumbo (28px)`
+   * Line styles: Solid, Dashed, Dotted, Rainbow Ink, **Sound Art (Mic-Reactive)** *(planned enhancement: Chalk/Charcoal)*
 2. **Line / Rectangle / Oval:**
-   * Stroke widths: `2pt`, `5pt`, `10pt`, `16pt`
-   * Fill Mode (Rectangle & Oval): `Outline Only`, `Solid Color Fill`, `Pattern Fill`
-   * Pattern Swatch Paginator (16×16 tiling patterns: polka dots, bricks, stripes, checker, stars, scales, waves)
+   * Stroke widths: `Thin`, `Medium`, `Thick`, `Jumbo`
+   * Fill Mode (Rectangle & Oval): `Outline`, `Solid`, `Pattern`
+   * Pattern Swatch Strip (8 built-in 16×16 tiling patterns + custom patterns created via **Edit 16×16**)
 3. **Wacky Brush:**
-   * Visual animated/illustrated tiles for each procedural preset:
+   * Visual tiles for all 16 procedural presets:
      * *Leaky Pen*, *Pine Tree*, *Soap Bubbles*, *Concentric Circles*, *Northern Lights*, *Connecting Dots*, *Echo Shapes*, *Rainbow Ribbon*, *Splatter*, *Footprints*, *Spray Can*, *Kaleidoscope*, *Fuzzy*, *Mosaic*, *Stars*, *Zig-Zag*
 4. **Electric Mixer:**
-   * Scope toggle on left edge of tray: **Whole Page (Mega-Mixer)** vs. **Brush (Mini-Mixer)**
+   * Scope toggle on left edge of tray: **Whole Page (Mega-Mixer)** (+ `"Mix Now!"` trigger) vs. **Mini Brush (Mini-Mixer)**
    * Preset tiles: *Scramble Tiles*, *Melt/Drip*, *Invert*, *Raindrops*, *Snowstorm*, *Kaleidoscope Fold*, *Swirl*, *Pixelate*, *Color Switcheroo*, *Hall of Mirrors*, *TV Static*, *Ocean Wave*
 5. **Paint Can:**
-   * Fill Mode: *Solid Color*, *Pattern Fill* (with pattern picker strip), *Gradient Fill* (Linear / Radial)
+   * Fill Mode: *Solid Paint*, *Pattern Paint* (with 16×16 pattern picker strip + `"Edit 16×16"` button) *(planned enhancement: Linear/Radial Gradient Fill)*
 6. **Eraser:**
-   * Small Erasers: `Small Square`, `Medium Square`, `Large Round`
-   * Big Screen-Clearing Erasers (visually separated by a divider):
-     * **Firecracker / Dynamite** 🧨
-     * **Black Hole** 🕳️
-     * **Countdown (`3-2-1`)** 🚀
-     * **Giant Broom** 🧹
-     * **Curtain Drop** 🎭
-     * **Hidden Picture (Mystery Reveal)** 🔍 (opens selector for which mystery drawing is hidden underneath)
+   * Small Erasers: `Square` / `Round` × `Small`, `Medium`, `Big`
+   * **Hidden Picture (Mystery Reveal)** 🔍: toggle + 4 mystery illustrations (*Butterfly*, *Rocket*, *Dino*, *Sailboat*)
+   * **Big Screen-Clearing Erasers** (visually separated by a divider):
+     * **Dynamite** 🧨, **Black Hole** 🕳️, **3-2-1 Blast** 🚀, **Giant Broom** 🧹, **Curtains** 🎭
 7. **Moving Van:**
-   * Selection Shape: *Rectangle Marquee*, *Freehand Lasso*, *Magic Wand (Color Select)*
-   * Quick action pill: *Copy Mode (`⌥`)* toggle button for mouse-only kids
+   * Selection Shape: *Box (Rectangle Marquee)*, *Lasso (Freehand)* *(planned enhancement: Magic Wand)*
+   * Quick action pill: *Copy Mode (`⌥`)* toggle + `"Drop Here"` button when a selection is floating
 8. **Rubber Stamp:**
-   * Category tabs/pills: `Animals`, `Space`, `Dinosaurs`, `Vehicles`, `Food`, `Nature`, `Monsters`, `My Stamps`
-   * Scrollable stamp grid + `Edit Stamp` button (launches 32×32 pixel editor) + visible size pills (`1×`, `2×`, `3×`, `5×`) so pre-keyboard toddlers can also resize stamps without holding `Shift`/`Option`!
+   * Category pills: `Animals`, `Space`, `Dinos`, `Vehicles`, `Food`, `Nature`, `Monsters`, `My Stamps`
+   * Scrollable 32×32 stamp grid + `Edit` / `New` buttons (32×32 Stamp Editor sheet) + visible size pills (`1×`, `2×`, `3×`, `5×`)
 9. **Talking Text (`ABC`):**
-   * Mode Toggle: **Stamp Letters (`ABC` Tiles)** vs. **Typewriter Text Box**
-   * Voice Preset Selector (`Classic`, `Robot`, `Squeaky`, `Monster`)
-   * In Stamp Mode: clickable `A–Z`, `0–9`, `! ? ★ ♥` tiles
-   * In Typewriter Mode: Font picker (playful rounded/pixel/comic fonts), Size slider, Pattern fill toggle, **"Speak!"** button
+   * Mode Toggle: **ABC Stamps** vs. **Typewriter**
+   * Voice Preset Selector (`Classic`, `Robot`, `Squeaky`, `Monster`) & Font Selector (`Rounded`, `Playful`, `Retro Pixel`, `Poster`) + **Pattern Fill** toggle
+   * In ABC Stamps Mode: clickable `A–Z`, `0–9`, `! ? ★ ♥` tiles + size pills (`1×`, `2×`, `3×`, `5×`)
+   * In Typewriter Mode: Size slider (`28–160 pt`), floating on-canvas text box with **"Speak!"** and **"Stamp Text"** buttons
+10. **Backgrounds / Stampscapes:**
+    * Category toggle: **Coloring Pages** (5 Paint-Can-ready line art pages) vs. **Stampscapes** (4 full-color scenic backdrops)
 
 ---
 

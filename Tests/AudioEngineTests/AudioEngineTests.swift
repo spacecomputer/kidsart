@@ -64,5 +64,21 @@ struct AudioEngineTests {
         #expect(lowReading.rmsLevel > 0.5)
         #expect(highReading.rmsLevel > 0.5)
         #expect(highReading.normalizedPitch > lowReading.normalizedPitch + 0.35)
+
+        // Edge cases: empty samples, whisper-quiet noise floor, full-scale clamping
+        let emptyReading = AudioSignalAnalyzer.analyze(samples: [], sampleRate: sampleRate)
+        #expect(emptyReading.rmsLevel == 0)
+        #expect(emptyReading.normalizedPitch == 0.5)
+
+        let whisper = [Float](repeating: 0.001, count: 512)
+        let whisperReading = AudioSignalAnalyzer.analyze(samples: whisper, sampleRate: sampleRate)
+        #expect(whisperReading.rmsLevel < 0.03)
+        #expect(whisperReading.normalizedPitch == 0.5)
+
+        let fullScale: [Float] = (0..<count).map { i in
+            Float(sin(2.0 * Double.pi * 440.0 * Double(i) / sampleRate))
+        }
+        let fullReading = AudioSignalAnalyzer.analyze(samples: fullScale, sampleRate: sampleRate)
+        #expect(fullReading.rmsLevel <= 1.0)
     }
 }

@@ -95,11 +95,20 @@ struct ProceduralBrushesTests {
             #expect(bg.bytes != blank.bytes, "Background \(scene) should draw scene artwork")
         }
 
-        // Verify Castle coloring page gate door holds Paint Can fill without leaking to sky!
-        let castle = BackgroundGenerator.generate(.castle, width: 400, height: 300)
-        let doorRed = RGBAColor(hex: 0xE52521)
-        _ = castle.floodFill(startX: 200, startY: 200, fillColor: doorRed)
-        #expect(castle.pixel(x: 200, y: 200) == doorRed)
-        #expect(castle.pixel(x: 5, y: 5) == .white)
+        // Verify all 5 Coloring Book pages hold Paint Can fills inside enclosed shapes without leaking!
+        let floodTestCases: [(BackgroundSceneID, Int, Int)] = [
+            (.castle, 200, 195),        // Castle gate door
+            (.underwaterReef, 180, 130), // Fish body
+            (.spaceStation, 56, 54),    // Moon
+            (.friendlyFarm, 152, 190),  // Barn door
+            (.jungleDino, 52, 200)      // Dino egg
+        ]
+        let fillRed = RGBAColor(hex: 0xE52521)
+        for (scene, sx, sy) in floodTestCases {
+            let page = BackgroundGenerator.generate(scene, width: 400, height: 300)
+            _ = page.floodFill(startX: sx, startY: sy, fillColor: fillRed)
+            #expect(page.pixel(x: sx, y: sy) == fillRed, "Scene \(scene) interior should accept Paint Can fill")
+            #expect(page.pixel(x: 5, y: 5) == .white, "Scene \(scene) should not leak fill to outer canvas corner")
+        }
     }
 }

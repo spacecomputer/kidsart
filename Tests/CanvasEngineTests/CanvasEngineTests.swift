@@ -388,6 +388,86 @@ struct CanvasEngineTests {
             }
         }
         #expect(topInk > bottomInk, "Capital T should have more ink in top half (upright, not flipped)")
+
+        // Empty / whitespace text produces empty DirtyRect safely
+        let emptyDirty = TextRasterizer.render(
+            text: "\n\n",
+            fontPreset: .rounded,
+            fontSize: 64,
+            color: .black,
+            centeredAt: 120,
+            cy: 120,
+            into: buf
+        )
+        #expect(emptyDirty.isEmpty)
+
+        // Multiline text renders ink in both top and bottom halves
+        let multiBuf = PixelBuffer(width: 300, height: 300, fillColor: .white)
+        let multiDirty = TextRasterizer.render(
+            text: "KID\nART",
+            fontPreset: .rounded,
+            fontSize: 64,
+            color: RGBAColor(hex: 0xE52521),
+            centeredAt: 150,
+            cy: 150,
+            into: multiBuf
+        )
+        #expect(multiDirty.height > 80)
+
+        // Pattern-filled colored text mixes both foreground and secondary pattern pixels
+        let patBuf = PixelBuffer(width: 240, height: 240, fillColor: .white)
+        let checker = Pattern16x16.builtInPatterns[0]
+        let patDirty = TextRasterizer.render(
+            text: "B",
+            fontPreset: .boldPoster,
+            fontSize: 130,
+            color: RGBAColor(hex: 0xE52521),
+            pattern: checker,
+            centeredAt: 120,
+            cy: 120,
+            into: patBuf
+        )
+        #expect(!patDirty.isEmpty)
+        var uniqueColors: Set<RGBAColor> = []
+        for y in patDirty.minY..<patDirty.maxY {
+            for x in patDirty.minX..<patDirty.maxX {
+                let p = patBuf.pixel(x: x, y: y)
+                if p != .white { uniqueColors.insert(p) }
+            }
+        }
+        #expect(uniqueColors.count >= 2, "Pattern-filled text should render multiple tones")
+    }
+
+    @MainActor
+    @Test("Milestone 2: Talking Alphabet scales up with Option, Shift, and Option+Shift modifiers")
+    func talkingAlphabetModifierScaling() {
+        let session = CanvasSession(width: 500, height: 500)
+        session.selectTool(.talkingText)
+        session.textToolMode = .talkingAlphabet
+        session.activeAlphabetGlyph = "M"
+
+        func countInkAfterStamp(modifiers: ModifierState) -> Int {
+            session.clearCanvas()
+            session.beginPointer(PointerSample(x: 250, y: 250, modifiers: modifiers))
+            session.endPointer(PointerSample(x: 250, y: 250, modifiers: modifiers))
+            var ink = 0
+            for y in 0..<500 {
+                for x in 0..<500 where session.committedBuffer.pixel(x: x, y: y) != .white {
+                    ink += 1
+                }
+            }
+            return ink
+        }
+
+        let normalInk = countInkAfterStamp(modifiers: ModifierState())
+        let optionInk = countInkAfterStamp(modifiers: ModifierState(option: true))
+        let shiftInk = countInkAfterStamp(modifiers: ModifierState(shift: true))
+        let giantInk = countInkAfterStamp(modifiers: ModifierState(shift: true, option: true))
+
+        #expect(normalInk > 100)
+        #expect(optionInk > normalInk)
+        #expect(shiftInk > optionInk)
+        #expect(giantInk > shiftInk)
     }
 
     @MainActor

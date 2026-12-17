@@ -26,16 +26,17 @@ kidsart/
 │   ├── ARCHITECTURE.md
 │   ├── UI_UX_SPEC.md
 │   ├── DEVELOPMENT_ROADMAP.md
-│   └── AUDIT_AND_MILESTONE2_PLAN.md
+│   ├── AUDIT_AND_MILESTONE2_PLAN.md
+│   └── MILESTONE2_AUDIT_AND_FIX_PLAN.md
 ├── App/                              # Native macOS @main executable target & menu bar commands
 │   └── KidsArtApp.swift
 ├── Packages/
-│   ├── KidsArtCore/                  # Shared types, ColorPalette, Pattern16x16, PixelBuffer, ToolID, Milestone1Types
-│   ├── ProceduralBrushes/            # 16 Wacky Brushes, 12 Electric Mixers, Hidden Picture generator, DeterministicRNG
+│   ├── KidsArtCore/                  # ToolTypes, ColorPalette, PatternLibrary, PixelBuffer, Milestone1Types, Milestone2Types
+│   ├── ProceduralBrushes/            # 16 Wacky Brushes, 12 Electric Mixers, HiddenPictureGenerator, BackgroundGenerator, DeterministicRNG
 │   ├── StampKit/                     # Clean-room 32x32 StampItem, StampLibrary (7 categories + My Stamps)
-│   ├── CanvasEngine/                 # CanvasSession (+MovingVan, +SpecialTools), 64x64 LZ4 UndoHistory, BundleCodec, Metal shaders
-│   ├── AudioEngine/                  # AVAudioEngine polyphonic SFX mixer, SoundSynthesizer, AVSpeechSynthesizer
-│   └── KidsArtUI/                    # SwiftUI LeftToolDock, BottomOptionsTray, MetalCanvasView, StampEditorSheet, BigEraserOverlayView
+│   ├── CanvasEngine/                 # CanvasSession (+MovingVan, +SpecialTools, +Milestone2), TextRasterizer, 64x64 LZ4 UndoHistory, BundleCodec, Metal shaders
+│   ├── AudioEngine/                  # AVAudioEngine SFX mixer, SoundSynthesizer, AVSpeechSynthesizer, MicrophoneLevelMonitor (vDSP Sound Art)
+│   └── KidsArtUI/                    # LeftToolDock, BottomOptionsTray, MetalCanvasView, StampEditorSheet, PatternEditorSheet, BigEraserOverlayView, SmallKidsModeController
 └── Tests/
     ├── KidsArtCoreTests/
     ├── ProceduralBrushesTests/

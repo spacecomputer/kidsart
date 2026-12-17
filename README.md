@@ -22,7 +22,8 @@
 | **[Native macOS 2027 Architecture](docs/ARCHITECTURE.md)** | Mac / Swift / Metal Engineers | Swift Package topology, SwiftUI + AppKit `MTKView` hybrid canvas bridge, GPU backing store & 64×64 LZ4 Undo tile diffs, `WackyBrush` protocol, Metal compute kernels, `AVAudioEngine` polyphonic SFX & `AVSpeechSynthesizer`, `.kidart` bundle format, sandboxing, and privacy rules. |
 | **[UI, UX & Sound Specification](docs/UI_UX_SPEC.md)** | UI/UX Designers & Sound Artists | Exact window proportions & minimum dimensions, Left Dock cursor & tooltip table, Bottom Options Tray state machine for every tool, modifier key & on-screen toggle matrix, audio cue triggers, VoiceOver/Reduced Motion accessibility, and Small Kids Mode kiosk lock. |
 | **[Development Roadmap & Contributor Guide](docs/DEVELOPMENT_ROADMAP.md)** | Contributors & Maintainers | Toolchain prerequisites, phased milestones (`v0.1` Alpha → `v1.0` 2027 Studio Release), deterministic GPU snapshot & undo testing strategy, Good First Issues, and clean-room licensing guidelines. |
-| **[Audit & Milestone 2 Blueprint](docs/AUDIT_AND_MILESTONE2_PLAN.md)** | Engineers & Reviewers | Post-Milestone 1 audit report, bug fixes & refactoring summary, and concrete engineering blueprint for Milestone 2 (`v0.3.0-rc`: Talking ABC, Sound Art, Pattern Editor, Coloring Book Backgrounds, Small Kids Mode). |
+| **[Audit & Milestone 2 Blueprint](docs/AUDIT_AND_MILESTONE2_PLAN.md)** | Engineers & Reviewers | Post-Milestone 1 audit report, bug fixes & refactoring summary, and Milestone 2 (`v0.3.0-rc`) engineering blueprint. |
+| **[Milestone 2 Audit & Fix Plan](docs/MILESTONE2_AUDIT_AND_FIX_PLAN.md)** | Engineers & QA | Deep Milestone 2 audit findings (autosave debounce, TCC mic bundle guard, kiosk fullscreen, Typewriter UX, pattern contrast), brainstormed polish, and prioritized hardening sprint plan. |
 
 ---
 
