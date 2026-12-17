@@ -1,7 +1,6 @@
 import CoreGraphics
 import Foundation
 import ImageIO
-import KidsArtCore
 import UniformTypeIdentifiers
 
 public struct DirtyRect: Equatable, Sendable {
@@ -109,6 +108,38 @@ public final class PixelBuffer: @unchecked Sendable {
             bytes[idx + 2] = UInt8((Int(color.b) * alpha + Int(bytes[idx + 2]) * invAlpha) / 255)
             bytes[idx + 3] = UInt8(min(255, alpha + (Int(bytes[idx + 3]) * invAlpha) / 255))
         }
+    }
+
+    @inline(__always)
+    public func clearPixel(x: Int, y: Int) {
+        guard x >= 0, y >= 0, x < width, y < height else { return }
+        let idx = (y * width + x) * 4
+        bytes[idx] = 0
+        bytes[idx + 1] = 0
+        bytes[idx + 2] = 0
+        bytes[idx + 3] = 0
+    }
+
+    @discardableResult
+    public func clearDisc(cx: Int, cy: Int, radius: Int) -> DirtyRect {
+        let r = max(0, radius)
+        let rSq = r * r
+        let minX = max(0, cx - r)
+        let maxX = min(width - 1, cx + r)
+        let minY = max(0, cy - r)
+        let maxY = min(height - 1, cy + r)
+        guard minX <= maxX, minY <= maxY else { return DirtyRect(minX: 0, minY: 0, maxX: 0, maxY: 0) }
+
+        for py in minY...maxY {
+            let dy = py - cy
+            for px in minX...maxX {
+                let dx = px - cx
+                if dx * dx + dy * dy <= rSq {
+                    clearPixel(x: px, y: py)
+                }
+            }
+        }
+        return DirtyRect(minX: minX, minY: minY, maxX: maxX + 1, maxY: maxY + 1)
     }
 
     @discardableResult
@@ -516,7 +547,7 @@ public final class PixelBuffer: @unchecked Sendable {
 
     public func makeCGImage() -> CGImage? {
         let colorSpace = CGColorSpaceCreateDeviceRGB()
-        let bitmapInfo = CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue)
+        let bitmapInfo = CGBitmapInfo(rawValue: CGImageAlphaInfo.last.rawValue)
         guard let provider = CGDataProvider(data: Data(bytes) as CFData) else { return nil }
         return CGImage(
             width: width,

@@ -44,12 +44,12 @@ public enum ToolID: String, CaseIterable, Identifiable, Sendable, Codable {
         case .line: "Line Tool. Drag to draw straight lines. Hold Shift to snap angles."
         case .rectangle: "Rectangle Tool. Drag to draw boxes. Hold Shift for a square."
         case .oval: "Oval Tool. Drag to draw circles and eggs. Hold Shift for a circle."
-        case .wackyBrush: "Wacky Brush. Coming soon in Milestone 1 with magic procedural brushes."
-        case .electricMixer: "Electric Mixer. Coming soon in Milestone 1 to scramble your picture."
+        case .wackyBrush: "Wacky Brush. Paint with 16 magic procedural tricks like bubbles, pine trees, and northern lights!"
+        case .electricMixer: "Electric Mixer. Scramble, melt, swirl, or kaleido-fold your whole picture or brush area!"
         case .paintCan: "Paint Can. Click inside any shape to pour color or patterns."
-        case .eraser: "Eraser. Scrub out mistakes with square or round erasers."
-        case .movingVan: "Moving Van. Coming soon in Milestone 1 to pick up and move drawings."
-        case .rubberStamp: "Rubber Stamp. Coming soon in Milestone 1 with stickers and a stamp editor."
+        case .eraser: "Eraser. Scrub out mistakes, blow up the page with dynamite, or uncover a hidden picture!"
+        case .movingVan: "Moving Van. Draw a box or lasso around part of your picture and drive it somewhere new!"
+        case .rubberStamp: "Rubber Stamp. Click or drag to stamp stickers. Hold Option or Shift for giant stamps!"
         case .talkingText: "Talking A B C. Coming soon in Milestone 2."
         case .backgrounds: "Backgrounds. Coming soon in Milestone 2."
         case .ideaMachine: "Idea Machine. Click to hear a silly drawing idea!"
@@ -76,12 +76,13 @@ public enum ToolID: String, CaseIterable, Identifiable, Sendable, Codable {
         }
     }
 
-    /// True for tools active in Milestone 0 (canvas drawing + Idea Machine + Help).
-    public var isAvailableInMilestone0: Bool {
+    /// True for tools currently implemented and interactive in this build.
+    public var isImplemented: Bool {
         switch self {
-        case .wackyPencil, .line, .rectangle, .oval, .paintCan, .eraser, .ideaMachine, .help:
+        case .wackyPencil, .line, .rectangle, .oval, .wackyBrush, .electricMixer,
+             .paintCan, .eraser, .movingVan, .rubberStamp, .ideaMachine, .help:
             true
-        case .wackyBrush, .electricMixer, .movingVan, .rubberStamp, .talkingText, .backgrounds:
+        case .talkingText, .backgrounds:
             false
         }
     }
@@ -89,7 +90,8 @@ public enum ToolID: String, CaseIterable, Identifiable, Sendable, Codable {
     /// True if clicking the tool activates an interactive canvas drawing mode.
     public var isCanvasDrawingTool: Bool {
         switch self {
-        case .wackyPencil, .line, .rectangle, .oval, .paintCan, .eraser:
+        case .wackyPencil, .line, .rectangle, .oval, .wackyBrush, .electricMixer,
+             .paintCan, .eraser, .movingVan, .rubberStamp:
             true
         default:
             false

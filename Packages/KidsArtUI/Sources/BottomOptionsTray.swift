@@ -1,24 +1,30 @@
 import CanvasEngine
 import KidsArtCore
+import StampKit
 import SwiftUI
 
 public struct BottomOptionsTray: View {
     public let session: CanvasSession
+    public let onOpenStampEditor: (StampItem?) -> Void
 
-    public init(session: CanvasSession) {
+    public init(
+        session: CanvasSession,
+        onOpenStampEditor: @escaping (StampItem?) -> Void = { _ in }
+    ) {
         self.session = session
+        self.onOpenStampEditor = onOpenStampEditor
     }
 
     public var body: some View {
         HStack(spacing: 12) {
             UndoGuyView(session: session)
-                .frame(width: 102, height: 72)
+                .frame(width: 102, height: 74)
 
             Divider()
                 .padding(.vertical, 8)
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 10) {
+                HStack(spacing: 8) {
                     toolSpecificOptions
                 }
                 .padding(.vertical, 6)
@@ -26,7 +32,7 @@ public struct BottomOptionsTray: View {
             }
         }
         .padding(.horizontal, 10)
-        .frame(height: 86)
+        .frame(height: 90)
         .background(Color(nsColor: .windowBackgroundColor))
     }
 
@@ -52,6 +58,16 @@ public struct BottomOptionsTray: View {
                 patternStrip
             }
 
+        case .wackyBrush:
+            strokeWidthStrip
+            trayDivider
+            wackyBrushStrip
+
+        case .electricMixer:
+            mixerScopeStrip
+            trayDivider
+            mixerModesStrip
+
         case .paintCan:
             paintFillStrip
             if session.paintFillMode == .pattern {
@@ -63,6 +79,16 @@ public struct BottomOptionsTray: View {
             eraserShapeStrip
             trayDivider
             eraserSizeStrip
+            trayDivider
+            hiddenPictureStrip
+            trayDivider
+            bigEraserStrip
+
+        case .movingVan:
+            movingVanStrip
+
+        case .rubberStamp:
+            rubberStampStrip
 
         case .ideaMachine:
             Button {
@@ -83,7 +109,7 @@ public struct BottomOptionsTray: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(session.activeTool.displayName)
                         .font(.headline)
-                    Text("Scheduled for Milestone 1 / 2 in the 2027 roadmap.")
+                    Text("Scheduled for Milestone 2 in the 2027 roadmap.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -94,8 +120,258 @@ public struct BottomOptionsTray: View {
 
     private var trayDivider: some View {
         Divider()
-            .frame(height: 48)
+            .frame(height: 52)
     }
+
+    // MARK: - Milestone 1 Trays
+
+    private var wackyBrushStrip: some View {
+        HStack(spacing: 6) {
+            ForEach(WackyBrushID.allCases) { brush in
+                TrayTileButton(
+                    title: brush.displayName,
+                    isSelected: session.activeWackyBrush == brush
+                ) {
+                    Image(systemName: brush.systemSymbolName)
+                        .font(.system(size: 20, weight: .semibold))
+                        .foregroundStyle(session.activeWackyBrush == brush ? Color.accentColor : session.activeColor.swiftUIColor)
+                } action: {
+                    session.activeWackyBrush = brush
+                }
+            }
+        }
+    }
+
+    private var mixerScopeStrip: some View {
+        HStack(spacing: 6) {
+            ForEach(ElectricMixerScope.allCases) { scope in
+                TrayTileButton(
+                    title: scope.displayName,
+                    isSelected: session.activeMixerScope == scope
+                ) {
+                    Image(systemName: scope == .megaMixer ? "rectangle.dashed" : "circle.dashed")
+                        .font(.system(size: 20, weight: .semibold))
+                } action: {
+                    session.activeMixerScope = scope
+                }
+            }
+
+            if session.activeMixerScope == .megaMixer {
+                Button {
+                    session.applyMegaMixerNow()
+                } label: {
+                    VStack(spacing: 3) {
+                        Image(systemName: "tornado")
+                            .font(.title3.bold())
+                        Text("Mix Now!")
+                            .font(.system(size: 10, weight: .bold))
+                    }
+                    .padding(.horizontal, 10)
+                    .frame(height: 62)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.purple)
+            }
+        }
+    }
+
+    private var mixerModesStrip: some View {
+        HStack(spacing: 6) {
+            ForEach(ElectricMixerMode.allCases) { mode in
+                TrayTileButton(
+                    title: mode.displayName,
+                    isSelected: session.activeMixerMode == mode
+                ) {
+                    Image(systemName: mode.systemSymbolName)
+                        .font(.system(size: 19, weight: .semibold))
+                        .foregroundStyle(session.activeMixerMode == mode ? .purple : .primary)
+                } action: {
+                    session.activeMixerMode = mode
+                }
+            }
+        }
+    }
+
+    private var hiddenPictureStrip: some View {
+        HStack(spacing: 6) {
+            TrayTileButton(
+                title: "Hidden Pic",
+                isSelected: session.hiddenPictureModeActive
+            ) {
+                Text("🔍")
+                    .font(.system(size: 22))
+            } action: {
+                session.hiddenPictureModeActive.toggle()
+            }
+
+            if session.hiddenPictureModeActive {
+                ForEach(HiddenPictureID.allCases) { pic in
+                    TrayTileButton(
+                        title: pic.displayName,
+                        isSelected: session.activeHiddenPicture == pic
+                    ) {
+                        Image(systemName: "photo.fill")
+                            .font(.system(size: 18))
+                            .foregroundStyle(.teal)
+                    } action: {
+                        session.activeHiddenPicture = pic
+                    }
+                }
+            }
+        }
+    }
+
+    private var bigEraserStrip: some View {
+        HStack(spacing: 6) {
+            ForEach(BigEraserType.allCases) { big in
+                TrayTileButton(
+                    title: big.displayName,
+                    isSelected: session.activeBigEraserAnimation == big
+                ) {
+                    Text(big.emoji)
+                        .font(.system(size: 24))
+                } action: {
+                    session.beginBigEraser(big)
+                }
+            }
+        }
+    }
+
+    private var movingVanStrip: some View {
+        HStack(spacing: 8) {
+            ForEach(MovingVanSelectionMode.allCases) { mode in
+                TrayTileButton(
+                    title: mode.displayName,
+                    isSelected: session.movingVanSelectionMode == mode
+                ) {
+                    Image(systemName: mode == .rectangle ? "rectangle.dashed" : "lasso")
+                        .font(.system(size: 20, weight: .semibold))
+                } action: {
+                    session.movingVanSelectionMode = mode
+                }
+            }
+
+            trayDivider
+
+            TrayTileButton(
+                title: "Copy (⌥)",
+                isSelected: session.movingVanCopyMode
+            ) {
+                Image(systemName: "plus.square.on.square")
+                    .font(.system(size: 20, weight: .semibold))
+            } action: {
+                session.movingVanCopyMode.toggle()
+            }
+
+            if session.floatingSelection != nil {
+                Button {
+                    session.commitFloatingSelectionIfNeeded()
+                } label: {
+                    Label("Drop Here", systemImage: "checkmark.circle.fill")
+                        .font(.headline)
+                        .padding(.horizontal, 12)
+                        .frame(height: 54)
+                }
+                .buttonStyle(.borderedProminent)
+            } else {
+                infoBadge(icon: "box.truck.fill", text: "Drag to select, then drag to drive it!")
+            }
+        }
+    }
+
+    private var rubberStampStrip: some View {
+        HStack(spacing: 8) {
+            // Size pills (also controlled by Option / Shift / Option+Shift)
+            VStack(spacing: 3) {
+                HStack(spacing: 3) {
+                    ForEach(StampSizeTier.allCases) { tier in
+                        Button(tier.label) {
+                            session.activeStampSize = tier
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.mini)
+                        .tint(session.activeStampSize == tier ? .accentColor : .secondary)
+                    }
+                }
+                HStack(spacing: 4) {
+                    Button {
+                        onOpenStampEditor(session.activeStamp)
+                    } label: {
+                        Label("Edit", systemImage: "pencil")
+                            .font(.system(size: 10, weight: .semibold))
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.mini)
+
+                    Button {
+                        onOpenStampEditor(nil)
+                    } label: {
+                        Label("New", systemImage: "plus")
+                            .font(.system(size: 10, weight: .semibold))
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.mini)
+                }
+            }
+
+            trayDivider
+
+            // Category selector
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 3) {
+                    ForEach(StampCategory.allCases.prefix(4)) { cat in
+                        categoryPill(cat)
+                    }
+                }
+                HStack(spacing: 3) {
+                    ForEach(StampCategory.allCases.dropFirst(4)) { cat in
+                        categoryPill(cat)
+                    }
+                }
+            }
+
+            trayDivider
+
+            // Stamps in selected category
+            let stamps = session.stampLibrary.stamps(in: session.activeStampCategory)
+            if stamps.isEmpty {
+                Button {
+                    onOpenStampEditor(nil)
+                } label: {
+                    Label("Create Your First Stamp!", systemImage: "paintbrush.fill")
+                        .padding(.horizontal, 10)
+                        .frame(height: 54)
+                }
+                .buttonStyle(.borderedProminent)
+            } else {
+                ForEach(stamps) { stamp in
+                    TrayTileButton(
+                        title: stamp.name,
+                        isSelected: session.activeStampID == stamp.id
+                    ) {
+                        StampPreviewView(stamp: stamp)
+                            .frame(width: 34, height: 34)
+                    } action: {
+                        session.activeStampID = stamp.id
+                    }
+                }
+            }
+        }
+    }
+
+    private func categoryPill(_ category: StampCategory) -> some View {
+        Button(category.displayName) {
+            session.activeStampCategory = category
+            if let first = session.stampLibrary.stamps(in: category).first {
+                session.activeStampID = first.id
+            }
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.mini)
+        .tint(session.activeStampCategory == category ? .accentColor : .secondary)
+    }
+
+    // MARK: - Milestone 0 Trays
 
     private var strokeWidthStrip: some View {
         HStack(spacing: 6) {
@@ -245,7 +521,7 @@ public struct BottomOptionsTray: View {
             ForEach(EraserShape.allCases) { shape in
                 TrayTileButton(
                     title: shape.displayName,
-                    isSelected: session.eraserShape == shape
+                    isSelected: !session.hiddenPictureModeActive && session.eraserShape == shape
                 ) {
                     if shape == .square {
                         RoundedRectangle(cornerRadius: 3)
@@ -257,6 +533,7 @@ public struct BottomOptionsTray: View {
                             .frame(width: 26, height: 26)
                     }
                 } action: {
+                    session.hiddenPictureModeActive = false
                     session.eraserShape = shape
                 }
             }

@@ -8,6 +8,8 @@ let package = Package(
     ],
     products: [
         .library(name: "KidsArtCore", targets: ["KidsArtCore"]),
+        .library(name: "ProceduralBrushes", targets: ["ProceduralBrushes"]),
+        .library(name: "StampKit", targets: ["StampKit"]),
         .library(name: "CanvasEngine", targets: ["CanvasEngine"]),
         .library(name: "AudioEngine", targets: ["AudioEngine"]),
         .library(name: "KidsArtUI", targets: ["KidsArtUI"]),
@@ -19,8 +21,18 @@ let package = Package(
             path: "Packages/KidsArtCore/Sources"
         ),
         .target(
-            name: "CanvasEngine",
+            name: "ProceduralBrushes",
             dependencies: ["KidsArtCore"],
+            path: "Packages/ProceduralBrushes/Sources"
+        ),
+        .target(
+            name: "StampKit",
+            dependencies: ["KidsArtCore"],
+            path: "Packages/StampKit/Sources"
+        ),
+        .target(
+            name: "CanvasEngine",
+            dependencies: ["KidsArtCore", "ProceduralBrushes", "StampKit"],
             path: "Packages/CanvasEngine/Sources",
             resources: [
                 .copy("Shaders")
@@ -33,12 +45,12 @@ let package = Package(
         ),
         .target(
             name: "KidsArtUI",
-            dependencies: ["KidsArtCore", "CanvasEngine", "AudioEngine"],
+            dependencies: ["KidsArtCore", "ProceduralBrushes", "StampKit", "CanvasEngine", "AudioEngine"],
             path: "Packages/KidsArtUI/Sources"
         ),
         .executableTarget(
             name: "KidsArtApp",
-            dependencies: ["KidsArtCore", "CanvasEngine", "AudioEngine", "KidsArtUI"],
+            dependencies: ["KidsArtCore", "ProceduralBrushes", "StampKit", "CanvasEngine", "AudioEngine", "KidsArtUI"],
             path: "App"
         ),
         .testTarget(
@@ -47,8 +59,18 @@ let package = Package(
             path: "Tests/KidsArtCoreTests"
         ),
         .testTarget(
+            name: "ProceduralBrushesTests",
+            dependencies: ["KidsArtCore", "ProceduralBrushes"],
+            path: "Tests/ProceduralBrushesTests"
+        ),
+        .testTarget(
+            name: "StampKitTests",
+            dependencies: ["KidsArtCore", "StampKit"],
+            path: "Tests/StampKitTests"
+        ),
+        .testTarget(
             name: "CanvasEngineTests",
-            dependencies: ["KidsArtCore", "CanvasEngine"],
+            dependencies: ["KidsArtCore", "ProceduralBrushes", "StampKit", "CanvasEngine"],
             path: "Tests/CanvasEngineTests"
         ),
         .testTarget(

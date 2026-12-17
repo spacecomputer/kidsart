@@ -39,6 +39,16 @@ public enum AudioCueID: String, CaseIterable, Sendable {
     case redoPop
     case colorPick
     case ideaChime
+    // Milestone 1 SFX
+    case wackyBrushPop
+    case mixerWhir
+    case stampThump
+    case truckVroom
+    case truckScreech
+    case explosionBoom
+    case blackHoleWhoosh
+    case countdownBeep
+    case broomSweep
 }
 
 /// Whimsical creative prompts for the Idea Machine ("Pick a Draw Me").

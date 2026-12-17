@@ -25,6 +25,15 @@ public enum SoundSynthesizer {
         case .redoPop: duration = 0.12
         case .colorPick: duration = 0.05
         case .ideaChime: duration = 0.34
+        case .wackyBrushPop: duration = 0.09
+        case .mixerWhir: duration = 0.36
+        case .stampThump: duration = 0.14
+        case .truckVroom: duration = 0.16
+        case .truckScreech: duration = 0.24
+        case .explosionBoom: duration = 0.65
+        case .blackHoleWhoosh: duration = 0.72
+        case .countdownBeep: duration = 0.16
+        case .broomSweep: duration = 0.45
         }
 
         let frameCount = AVAudioFrameCount(duration * sampleRate)
@@ -101,6 +110,59 @@ public enum SoundSynthesizer {
                 // Cheerful 2-note fifth chime
                 let f1 = u < 0.45 ? 523.25 : 783.99
                 sample = Float(sin(2.0 * Double.pi * f1 * t)) * Float(exp(-u * 3.2)) * 0.28
+
+            case .wackyBrushPop:
+                let baseFreq = 320.0 + Double(variant % 4) * 110.0
+                let freq = baseFreq + u * 480.0
+                sample = Float(sin(2.0 * Double.pi * freq * t)) * env * 0.24
+
+            case .mixerWhir:
+                // Mechanical kitchen blender FM whir
+                let mod = sin(2.0 * Double.pi * 24.0 * t) * 120.0
+                let freq = 260.0 + u * 280.0 + mod
+                sample = (Float(sin(2.0 * Double.pi * freq * t)) * 0.28 + nextNoise() * 0.12) * env
+
+            case .stampThump:
+                // Punchy low rubber-stamp thump (variant shifts pitch slightly)
+                let startFreq = max(75.0, 190.0 - Double(variant) * 24.0)
+                let freq = startFreq * (1.0 - 0.65 * u)
+                let thud = Float(sin(2.0 * Double.pi * freq * t)) * Float(exp(-u * 8.0)) * 0.55
+                let tap = nextNoise() * Float(exp(-u * 18.0)) * 0.22
+                sample = thud + tap
+
+            case .truckVroom:
+                // Low rumbling saw-like truck engine
+                let freq = 72.0 + Double(variant % 3) * 14.0 + u * 35.0
+                let saw = Float((t * freq).truncatingRemainder(dividingBy: 1.0) * 2.0 - 1.0)
+                sample = (saw * 0.22 + nextNoise() * 0.08) * env
+
+            case .truckScreech:
+                // Tire brake screech
+                let vibrato = sin(2.0 * Double.pi * 28.0 * t) * 70.0
+                let freq = 1480.0 - u * 420.0 + vibrato
+                sample = (Float(sin(2.0 * Double.pi * freq * t)) * 0.24 + nextNoise() * 0.10) * decay
+
+            case .explosionBoom:
+                // Classic cartoon TNT boom
+                let sub = Float(sin(2.0 * Double.pi * (110.0 * (1.0 - 0.72 * u)) * t)) * Float(exp(-u * 3.5)) * 0.62
+                let rumble = nextNoise() * Float(exp(-u * 4.0)) * 0.45
+                sample = sub + rumble
+
+            case .blackHoleWhoosh:
+                // Sci-fi descending vortex swirl
+                let swirl = sin(2.0 * Double.pi * (8.0 + u * 14.0) * t) * 90.0
+                let freq = 520.0 * (1.0 - 0.8 * u) + swirl
+                sample = (Float(sin(2.0 * Double.pi * freq * t)) * 0.30 + nextNoise() * 0.14) * env
+
+            case .countdownBeep:
+                let freq = 660.0 + Double(variant % 4) * 110.0
+                sample = Float(sin(2.0 * Double.pi * freq * t)) * decay * 0.30
+
+            case .broomSweep:
+                // Whooshing bristle sweep
+                let swish = nextNoise() * env * 0.28
+                let tone = Float(sin(2.0 * Double.pi * (280.0 + u * 180.0) * t)) * env * 0.10
+                sample = swish + tone
             }
 
             channel[i] = max(-0.95, min(0.95, sample))

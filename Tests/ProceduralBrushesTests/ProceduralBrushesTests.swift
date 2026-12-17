@@ -1,0 +1,86 @@
+import KidsArtCore
+@testable import ProceduralBrushes
+import Testing
+
+@Suite("ProceduralBrushes Tests")
+struct ProceduralBrushesTests {
+    @Test("All 16 Wacky Brushes paint pixels deterministically from the same seed")
+    func all16WackyBrushesDeterministic() {
+        #expect(WackyBrushID.allCases.count == 16)
+
+        for brushID in WackyBrushID.allCases {
+            let bufA = PixelBuffer(width: 220, height: 220, fillColor: .white)
+            let bufB = PixelBuffer(width: 220, height: 220, fillColor: .white)
+            let color = RGBAColor(hex: 0x0066FF)
+
+            var strokeA = WackyBrushStroke(
+                brushID: brushID, baseColor: color, palette: .classic16, baseSize: 12, seed: 12345
+            )
+            var strokeB = WackyBrushStroke(
+                brushID: brushID, baseColor: color, palette: .classic16, baseSize: 12, seed: 12345
+            )
+
+            let path: [PointerSample] = [
+                PointerSample(x: 40, y: 110),
+                PointerSample(x: 90, y: 100),
+                PointerSample(x: 140, y: 120),
+                PointerSample(x: 180, y: 110)
+            ]
+
+            for sample in path {
+                _ = strokeA.stamp(at: sample, into: bufA)
+                _ = strokeB.stamp(at: sample, into: bufB)
+            }
+
+            #expect(bufA.bytes == bufB.bytes, "Brush \(brushID) should be deterministic")
+            let blank = PixelBuffer(width: 220, height: 220, fillColor: .white)
+            #expect(bufA.bytes != blank.bytes, "Brush \(brushID) should paint onto the canvas")
+        }
+    }
+
+    @Test("All 12 Electric Mixer modes work in both Mega-Mixer and localized Mini-Mixer scopes")
+    func all12ElectricMixerModes() {
+        #expect(ElectricMixerMode.allCases.count == 12)
+
+        for mode in ElectricMixerMode.allCases {
+            let buf = PixelBuffer(width: 160, height: 160, fillColor: .white)
+            _ = buf.drawRectangle(
+                x0: 10, y0: 10, x1: 75, y1: 150,
+                borderWidth: 2, strokeColor: RGBAColor(hex: 0xE52521), fillMode: .solidFill, pattern: nil
+            )
+            _ = buf.drawOval(
+                x0: 70, y0: 40, x1: 145, y1: 130,
+                borderWidth: 2, strokeColor: RGBAColor(hex: 0x0066FF), fillMode: .solidFill, pattern: nil
+            )
+
+            let beforeMega = buf.bytes
+            _ = ElectricMixerEngine.apply(mode: mode, to: buf, seed: 99)
+            #expect(buf.bytes != beforeMega, "Mega-Mixer \(mode) should transform artwork")
+
+            // Mini-Mixer localized brush should not modify pixels far outside radius
+            let miniBuf = PixelBuffer(width: 160, height: 160, fillColor: .white)
+            _ = miniBuf.drawRectangle(
+                x0: 40, y0: 40, x1: 120, y1: 120,
+                borderWidth: 2, strokeColor: RGBAColor(hex: 0x2ECC40), fillMode: .solidFill, pattern: nil
+            )
+            let cornerBefore = miniBuf.pixel(x: 5, y: 5)
+            _ = ElectricMixerEngine.apply(mode: mode, to: miniBuf, center: (80, 80), radius: 30, seed: 99)
+            #expect(miniBuf.pixel(x: 5, y: 5) == cornerBefore)
+        }
+    }
+
+    @Test("All 4 Hidden Pictures generate distinct mystery drawings")
+    func hiddenPictureGeneration() {
+        #expect(HiddenPictureID.allCases.count == 4)
+        var seen: Set<Int> = []
+        for id in HiddenPictureID.allCases {
+            let pic = HiddenPictureGenerator.generate(id, width: 200, height: 150)
+            let nonPaperPixels = stride(from: 0, to: pic.bytes.count, by: 4).filter { idx in
+                pic.bytes[idx] < 100
+            }.count
+            #expect(nonPaperPixels > 50, "Hidden picture \(id) should contain line art")
+            seen.insert(nonPaperPixels)
+        }
+        #expect(seen.count >= 3)
+    }
+}

@@ -2,6 +2,7 @@ import AppKit
 import AudioEngine
 import CanvasEngine
 import KidsArtCore
+import StampKit
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -10,6 +11,7 @@ public extension Notification.Name {
     static let kidsArtSaveDocument = Notification.Name("org.kidsart.saveDocument")
     static let kidsArtExportPNG = Notification.Name("org.kidsart.exportPNG")
     static let kidsArtPrintCanvas = Notification.Name("org.kidsart.printCanvas")
+    static let kidsArtOpenStampEditor = Notification.Name("org.kidsart.openStampEditor")
 }
 
 public struct KidsArtWorkspaceView: View {
@@ -17,6 +19,8 @@ public struct KidsArtWorkspaceView: View {
     public let audioEngine: KidsArtAudioEngine
     @State private var showClearConfirm = false
     @State private var currentFileURL: URL?
+    @State private var showStampEditor = false
+    @State private var stampBeingEdited: StampItem?
 
     public init(session: CanvasSession, audioEngine: KidsArtAudioEngine) {
         self.session = session
@@ -33,9 +37,19 @@ public struct KidsArtWorkspaceView: View {
                 canvasStage
             }
             Divider()
-            BottomOptionsTray(session: session)
+            BottomOptionsTray(session: session) { stampToEdit in
+                stampBeingEdited = stampToEdit
+                showStampEditor = true
+            }
         }
         .frame(minWidth: 960, minHeight: 680)
+        .sheet(isPresented: $showStampEditor) {
+            StampEditorSheet(session: session, initialStamp: stampBeingEdited)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .kidsArtOpenStampEditor)) { _ in
+            stampBeingEdited = session.activeStamp
+            showStampEditor = true
+        }
         .onKeyPress(characters: CharacterSet(charactersIn: "cnrCNR")) { press in
             switch press.characters.lowercased() {
             case "c":
@@ -177,23 +191,31 @@ public struct KidsArtWorkspaceView: View {
                 let fitW = min(availW, availH * aspect)
                 let fitH = fitW / aspect
 
-                MetalCanvasView(
-                    session: session,
-                    canvasRevision: session.canvasRevision,
-                    previewRevision: session.previewRevision,
-                    useCrispNearestSampling: session.useCrispNearestSampling,
-                    activeTool: session.activeTool,
-                    eyedropperActive: session.eyedropperActive
-                )
-                    .frame(width: fitW, height: fitH)
-                    .background(Color.white)
-                    .clipShape(RoundedRectangle(cornerRadius: 4))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 4)
-                            .strokeBorder(Color.black.opacity(0.25), lineWidth: 2)
+                ZStack {
+                    MetalCanvasView(
+                        session: session,
+                        canvasRevision: session.canvasRevision,
+                        previewRevision: session.previewRevision,
+                        useCrispNearestSampling: session.useCrispNearestSampling,
+                        activeTool: session.activeTool,
+                        eyedropperActive: session.eyedropperActive
                     )
-                    .shadow(color: .black.opacity(0.18), radius: 8, y: 3)
-                    .position(x: geo.size.width / 2, y: geo.size.height / 2)
+
+                    if let bigEraser = session.activeBigEraserAnimation {
+                        BigEraserOverlayView(type: bigEraser) {
+                            session.finishBigEraser()
+                        }
+                    }
+                }
+                .frame(width: fitW, height: fitH)
+                .background(Color.white)
+                .clipShape(RoundedRectangle(cornerRadius: 4))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 4)
+                        .strokeBorder(Color.black.opacity(0.25), lineWidth: 2)
+                )
+                .shadow(color: .black.opacity(0.18), radius: 8, y: 3)
+                .position(x: geo.size.width / 2, y: geo.size.height / 2)
             }
 
             if let banner = session.lastStatusBanner {

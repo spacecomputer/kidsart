@@ -8,7 +8,7 @@ import SwiftUI
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApplication.shared.setActivationPolicy(.regular)
-        NSApplication.shared.activate(ignoringOtherApps: true)
+        NSApplication.shared.activate()
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
@@ -86,6 +86,10 @@ struct KidsArtApp: App {
                     }
                 }
                 .keyboardShortcut("i", modifiers: .command)
+
+                Button("32×32 Stamp Editor…") {
+                    NotificationCenter.default.post(name: .kidsArtOpenStampEditor, object: nil)
+                }
 
                 Divider()
 

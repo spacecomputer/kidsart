@@ -246,4 +246,73 @@ struct CanvasEngineTests {
         session.randomColor()
         #expect(session.activeColorIndex != beforeRandom)
     }
+
+    @MainActor
+    @Test("Milestone 1: Moving Van cuts, drives, drops, and Undo Guy restores original spot")
+    func milestone1MovingVanCutAndCopy() {
+        let session = CanvasSession(width: 200, height: 200)
+        session.selectTool(.rectangle)
+        session.shapeFillMode = .solidFill
+        session.activeColor = RGBAColor(hex: 0xE52521)
+        session.beginPointer(PointerSample(x: 20, y: 20))
+        session.endPointer(PointerSample(x: 60, y: 60))
+        #expect(session.committedBuffer.pixel(x: 40, y: 40) == RGBAColor(hex: 0xE52521))
+
+        // Select box (15,15)-(65,65) with Moving Van
+        session.selectTool(.movingVan)
+        session.movingVanSelectionMode = .rectangle
+        session.movingVanCopyMode = false
+        session.beginPointer(PointerSample(x: 15, y: 15))
+        session.endPointer(PointerSample(x: 65, y: 65))
+        #expect(session.floatingSelection != nil)
+        // Original region was cut to white
+        #expect(session.committedBuffer.pixel(x: 40, y: 40) == .white)
+
+        // Drag floating selection +80px right
+        session.beginPointer(PointerSample(x: 40, y: 40))
+        session.movePointer(PointerSample(x: 120, y: 40))
+        session.endPointer(PointerSample(x: 120, y: 40))
+        session.commitFloatingSelectionIfNeeded()
+
+        #expect(session.committedBuffer.pixel(x: 120, y: 40) == RGBAColor(hex: 0xE52521))
+        #expect(session.committedBuffer.pixel(x: 40, y: 40) == .white)
+
+        // Undo Guy restores the box back to (40, 40)
+        session.undo()
+        #expect(session.committedBuffer.pixel(x: 40, y: 40) == RGBAColor(hex: 0xE52521))
+        #expect(session.committedBuffer.pixel(x: 120, y: 40) == .white)
+    }
+
+    @MainActor
+    @Test("Milestone 1: Rubber Stamp, Hidden Picture reveal, and Big Eraser with Undo rescue")
+    func milestone1StampsHiddenPictureAndBigEraser() {
+        let session = CanvasSession(width: 240, height: 180)
+
+        // Stamp a cat at (100, 90)
+        session.selectTool(.rubberStamp)
+        session.activeStampID = "cat"
+        session.beginPointer(PointerSample(x: 100, y: 90))
+        session.endPointer(PointerSample(x: 100, y: 90))
+        let stampedCenter = session.committedBuffer.pixel(x: 100, y: 90)
+        #expect(stampedCenter != .white)
+
+        // Firecracker Big Eraser clears canvas, and Undo Guy rescues the stamped cat!
+        session.beginBigEraser(.firecracker)
+        #expect(session.activeBigEraserAnimation == .firecracker)
+        session.finishBigEraser()
+        #expect(session.activeBigEraserAnimation == nil)
+        #expect(session.committedBuffer.pixel(x: 100, y: 90) == .white)
+
+        session.undo()
+        #expect(session.committedBuffer.pixel(x: 100, y: 90) == stampedCenter)
+
+        // Hidden Picture eraser reveals mystery under-image
+        session.selectTool(.eraser)
+        session.hiddenPictureModeActive = true
+        session.activeHiddenPicture = .butterfly
+        session.eraserSize = .large
+        session.beginPointer(PointerSample(x: 120, y: 90))
+        session.endPointer(PointerSample(x: 120, y: 90))
+        #expect(session.committedBuffer.pixel(x: 120, y: 90) != .white)
+    }
 }

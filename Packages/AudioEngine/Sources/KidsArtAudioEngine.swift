@@ -12,8 +12,12 @@ public struct AudioCueDebouncer: Sendable {
     public func minimumInterval(for cue: AudioCueID) -> TimeInterval {
         switch cue {
         case .pencilScratch, .eraserScrub: 0.065
-        case .shapeDrag: 0.085
-        case .toolSelect, .colorPick, .paintSplash, .shapeCommit, .clearPop, .undoGuy, .redoPop, .ideaChime:
+        case .wackyBrushPop: 0.075
+        case .shapeDrag, .truckVroom: 0.085
+        case .mixerWhir: 0.12
+        case .toolSelect, .colorPick, .paintSplash, .shapeCommit, .clearPop, .undoGuy,
+             .redoPop, .ideaChime, .stampThump, .truckScreech, .explosionBoom,
+             .blackHoleWhoosh, .countdownBeep, .broomSweep:
             0.02
         }
     }

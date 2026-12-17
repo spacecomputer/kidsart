@@ -32,13 +32,13 @@
 * [x] `AVAudioEngine` polyphonic SFX pool with clean-room procedural synth buffers + `AVSpeechSynthesizer` Undo Guy & Idea prompts.
 * [x] Save/Open `.kidart` bundle + Export PNG & Print.
 
-### Milestone 1 — The "Wacky" Magic (`v0.2.0-beta`)
+### Milestone 1 — The "Wacky" Magic (`v0.2.0-beta`) — *Implemented*
 **Goal:** Deliver the signature Kid Pix chaos that makes kids squeal with delight.
-* [ ] **Wacky Brush Engine** with 16 procedural brushes (Leaky Pen, Pine Tree, Bubbles, Concentric Circles, Northern Lights, Connecting Dots, Echo, Rainbow, Splatter, Footprints, Spray Can, Kaleidoscope, Fuzzy, Mosaic, Stars, Zig-Zag).
-* [ ] **Electric Mixer** Metal compute kernels (Mega-Mixer & Mini-Mixer): Scramble, Melt, Invert, Raindrops, Snowstorm, Kaleidoscope, Swirl, Pixelate, Switcheroo, Hall of Mirrors, TV Static, Ocean Wave.
-* [ ] **Big Screen-Clearing Erasers:** Firecracker/Dynamite, Black Hole, Countdown (`3-2-1`), Giant Broom, Curtain Drop, and **Hidden Picture** brass-rubbing reveal mode + starter mystery art pack.
-* [ ] **Moving Van:** Marquee & Lasso selection, floating drag sprite, `Option`-drag cloning, engine vroom + brake screech audio.
-* [ ] **Rubber Stamps + Stamp Editor:** 120+ original CC0 vector/pixel stamps across 7 categories, 4-tier modifier sizing (`Option`, `Shift`, `Option+Shift`, plus tray buttons), and built-in 32×32 custom Stamp Editor.
+* [x] **Wacky Brush Engine** (`ProceduralBrushes`) with 16 procedural brushes (Leaky Pen, Pine Tree, Bubbles, Concentric Circles, Northern Lights, Connecting Dots, Echo, Rainbow, Splatter, Footprints, Spray Can, Kaleidoscope, Fuzzy, Mosaic, Stars, Zig-Zag).
+* [x] **Electric Mixer** (Mega-Mixer & Mini-Mixer): Scramble, Melt, Invert, Raindrops, Snowstorm, Kaleidoscope Fold, Swirl, Pixelate, Switcheroo, Hall of Mirrors, TV Static, Ocean Wave.
+* [x] **Big Screen-Clearing Erasers:** Firecracker/Dynamite, Black Hole, Countdown (`3-2-1`), Giant Broom, Curtain Drop, and **Hidden Picture** brass-rubbing reveal mode + 4 starter mystery drawings.
+* [x] **Moving Van:** Marquee & Lasso selection, floating drag sprite, `Option`/toggle cloning, engine vroom + brake screech audio, and Undo Guy support.
+* [x] **Rubber Stamps + Stamp Editor** (`StampKit`): Clean-room 32×32 stamps across 7 categories + My Stamps, 4-tier modifier sizing (`Option`, `Shift`, `Option+Shift`, plus tray pills), drag spraying, and built-in 32×32 custom Stamp Editor sheet.
 
 ### Milestone 2 — Speech, Preschool Lock & Polish (`v0.3.0-rc`)
 **Goal:** Feature-complete classic *Kid Pix 1.0/2.0* experience, classroom-ready and accessible.

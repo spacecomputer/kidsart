@@ -161,7 +161,7 @@ private struct ToolDockButton: View {
                     .foregroundStyle(foregroundColor)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-                if !tool.isAvailableInMilestone0 {
+                if !tool.isImplemented {
                     Text("SOON")
                         .font(.system(size: 6.5, weight: .heavy))
                         .padding(.horizontal, 3)
@@ -186,7 +186,7 @@ private struct ToolDockButton: View {
         if isSelected {
             return Color.accentColor
         }
-        return tool.isAvailableInMilestone0
+        return tool.isImplemented
             ? Color(nsColor: .controlBackgroundColor)
             : Color(nsColor: .controlBackgroundColor).opacity(0.55)
     }
@@ -200,6 +200,6 @@ private struct ToolDockButton: View {
     private var foregroundColor: Color {
         if isHelpHighlighted { return .black }
         if isSelected { return .white }
-        return tool.isAvailableInMilestone0 ? .primary : .secondary
+        return tool.isImplemented ? .primary : .secondary
     }
 }

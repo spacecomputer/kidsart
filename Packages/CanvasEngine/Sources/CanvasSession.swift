@@ -1,23 +1,27 @@
 import Foundation
 import KidsArtCore
 import Observation
+import ProceduralBrushes
+import StampKit
 
-/// Central @MainActor canvas controller managing drawing tools, live shape preview,
-/// tile-diff Undo Guy history, color palettes, and audio event emission.
+/// Central @MainActor canvas controller managing drawing tools, procedural Wacky Brushes,
+/// Electric Mixer, Moving Van, Rubber Stamps, Hidden Pictures, theatrical Big Erasers,
+/// and 64x64 LZ4 tile-diff Undo Guy history.
 @Observable
 @MainActor
 public final class CanvasSession {
-    public private(set) var committedBuffer: PixelBuffer
-    public private(set) var previewBuffer: PixelBuffer
-    public private(set) var manifest: KidsArtManifest
+    public internal(set) var committedBuffer: PixelBuffer
+    public internal(set) var previewBuffer: PixelBuffer
+    public internal(set) var manifest: KidsArtManifest
     public let undoStack: TileDeltaUndoStack
+    public let stampLibrary: StampLibrary
 
     /// Incremented whenever GPU textures need re-upload.
-    public private(set) var canvasRevision: UInt64 = 0
-    public private(set) var previewRevision: UInt64 = 0
-    public private(set) var hasPreviewContent: Bool = false
+    public internal(set) var canvasRevision: UInt64 = 0
+    public internal(set) var previewRevision: UInt64 = 0
+    public internal(set) var hasPreviewContent: Bool = false
 
-    // Active Tool & Sub-Options
+    // Active Tool & Sub-Options (Milestone 0)
     public var activeTool: ToolID = .wackyPencil
     public var eyedropperActive: Bool = false
     public var helpModeActive: Bool = false
@@ -35,34 +39,76 @@ public final class CanvasSession {
     public var eraserSize: EraserSizePreset = .medium
     public var useCrispNearestSampling: Bool = false
 
+    // Milestone 1 Options
+    public var activeWackyBrush: WackyBrushID = .soapBubbles
+    public var activeMixerScope: ElectricMixerScope = .megaMixer
+    public var activeMixerMode: ElectricMixerMode = .scrambleTiles
+
+    public var hiddenPictureModeActive: Bool = false
+    public var activeHiddenPicture: HiddenPictureID = .butterfly
+    public var activeBigEraserAnimation: BigEraserType?
+
+    public var movingVanSelectionMode: MovingVanSelectionMode = .rectangle
+    public var movingVanCopyMode: Bool = false
+    public internal(set) var floatingSelection: MovingVanFloatingSelection?
+
+    public var activeStampCategory: StampCategory = .animals
+    public var activeStampID: String = "cat"
+    public var activeStampSize: StampSizeTier = .normal
+
     // Interactive feedback state
     public var currentIdeaPrompt: String?
     public var lastStatusBanner: String?
-    public private(set) var undoGuyMoodCounter: UInt64 = 0
-    public private(set) var lastUndoWasUndo: Bool = true
+    public internal(set) var undoGuyMoodCounter: UInt64 = 0
+    public internal(set) var lastUndoWasUndo: Bool = true
 
     /// Hook called by CanvasSession whenever a tool emits a sound cue.
     public var onAudioCue: ((AudioCueID, Double) -> Void)?
 
-    // Transient stroke tracking
-    private var snapshotBeforeStroke: PixelBuffer?
-    private var strokeStartPoint: (x: Double, y: Double)?
-    private var lastPointerPoint: (x: Double, y: Double)?
-    private var activeStrokeDirtyRect = DirtyRect(minX: 0, minY: 0, maxX: 0, maxY: 0)
-    private var strokeArcDistance: Double = 0
+    // Transient stroke tracking (shared with internal extensions)
+    var snapshotBeforeStroke: PixelBuffer?
+    var strokeStartPoint: (x: Double, y: Double)?
+    var lastPointerPoint: (x: Double, y: Double)?
+    var activeStrokeDirtyRect = DirtyRect(minX: 0, minY: 0, maxX: 0, maxY: 0)
+    var strokeArcDistance: Double = 0
+    var activeWackyStroke: WackyBrushStroke?
+    var lastStampPoint: (x: Double, y: Double)?
+    var strokeSeedCounter: UInt64 = 1
+
+    // Moving Van transient drag state
+    var isDraggingFloatingSelection: Bool = false
+    var movingVanDragOffset: (dx: Int, dy: Int) = (0, 0)
+    var movingVanSourceRect = DirtyRect(minX: 0, minY: 0, maxX: 0, maxY: 0)
+    var lassoPoints: [(x: Double, y: Double)] = []
+    var snapshotBeforeMovingVan: PixelBuffer?
+
+    // Hidden Picture cached backing layer
+    var cachedHiddenPictureID: HiddenPictureID?
+    var cachedHiddenPictureBuffer: PixelBuffer?
 
     public init(
         width: Int = CanvasConstants.defaultWidth,
-        height: Int = CanvasConstants.defaultHeight
+        height: Int = CanvasConstants.defaultHeight,
+        stampLibrary: StampLibrary = StampLibrary()
     ) {
         self.committedBuffer = PixelBuffer(width: width, height: height, fillColor: .white)
         self.previewBuffer = PixelBuffer(width: width, height: height, fillColor: .clear)
         self.manifest = KidsArtManifest(width: width, height: height)
         self.undoStack = TileDeltaUndoStack()
+        self.stampLibrary = stampLibrary
+        if let firstStamp = stampLibrary.stamps(in: .animals).first {
+            self.activeStampID = firstStamp.id
+        }
     }
 
     public var activePalette: ColorPalette {
         ColorPalette.allPalettes[activePaletteIndex % ColorPalette.allPalettes.count]
+    }
+
+    public var activeStamp: StampItem? {
+        stampLibrary.stamp(withID: activeStampID)
+            ?? stampLibrary.stamps(in: activeStampCategory).first
+            ?? stampLibrary.stamps.first
     }
 
     public var canUndo: Bool { undoStack.canUndo }
@@ -71,6 +117,10 @@ public final class CanvasSession {
     // MARK: - Tool & Color Selection
 
     public func selectTool(_ tool: ToolID) {
+        if activeTool == .movingVan && tool != .movingVan {
+            commitFloatingSelectionIfNeeded()
+        }
+
         if tool == .help {
             helpModeActive.toggle()
             eyedropperActive = false
@@ -96,8 +146,8 @@ public final class CanvasSession {
         eyedropperActive = false
         activeTool = tool
         onAudioCue?(.toolSelect, 1.0)
-        if !tool.isAvailableInMilestone0 {
-            lastStatusBanner = "\(tool.displayName) arrives in Milestone 1/2!"
+        if !tool.isImplemented {
+            lastStatusBanner = "\(tool.displayName) arrives in Milestone 2!"
         } else {
             lastStatusBanner = nil
         }
@@ -171,11 +221,19 @@ public final class CanvasSession {
 
         guard activeTool.isCanvasDrawingTool else { return }
 
+        if activeTool == .movingVan {
+            beginMovingVan(at: sample)
+            return
+        }
+
+        commitFloatingSelectionIfNeeded()
+
         snapshotBeforeStroke = PixelBuffer(copying: committedBuffer)
         strokeStartPoint = (sample.x, sample.y)
         lastPointerPoint = (sample.x, sample.y)
         activeStrokeDirtyRect = DirtyRect(minX: 0, minY: 0, maxX: 0, maxY: 0)
         strokeArcDistance = 0
+        strokeSeedCounter &+= 1
 
         switch activeTool {
         case .wackyPencil:
@@ -190,24 +248,80 @@ public final class CanvasSession {
             canvasRevision &+= 1
             onAudioCue?(.pencilScratch, 1.0)
 
-        case .eraser:
-            let dirty: DirtyRect = switch eraserShape {
-            case .square:
-                committedBuffer.drawSquareBrush(
-                    cx: px,
-                    cy: py,
-                    size: eraserSize.pixelDiameter,
-                    color: .white
-                )
-            case .circle:
-                committedBuffer.drawDisc(
-                    cx: px,
-                    cy: py,
-                    radius: eraserSize.pixelDiameter / 2,
-                    color: .white
-                )
-            }
+        case .wackyBrush:
+            var brush = WackyBrushStroke(
+                brushID: activeWackyBrush,
+                baseColor: activeColor,
+                palette: activePalette,
+                baseSize: max(8, strokeWidth.pixelWidth * 2),
+                seed: strokeSeedCounter &* 0x9E37_79B9
+            )
+            let dirty = brush.stamp(at: sample, into: committedBuffer)
+            activeWackyStroke = brush
             activeStrokeDirtyRect.formUnion(dirty)
+            canvasRevision &+= 1
+            onAudioCue?(.wackyBrushPop, 1.0)
+
+        case .electricMixer:
+            if activeMixerScope == .megaMixer {
+                let dirty = ElectricMixerEngine.apply(
+                    mode: activeMixerMode,
+                    to: committedBuffer,
+                    seed: strokeSeedCounter &* 0xBF58_476D
+                )
+                activeStrokeDirtyRect.formUnion(dirty)
+                if let before = snapshotBeforeStroke, !activeStrokeDirtyRect.isEmpty {
+                    undoStack.recordChange(
+                        label: "Mixer: \(activeMixerMode.displayName)",
+                        dirtyRect: activeStrokeDirtyRect,
+                        before: before,
+                        after: committedBuffer
+                    )
+                }
+                snapshotBeforeStroke = nil
+                strokeStartPoint = nil
+                lastPointerPoint = nil
+                canvasRevision &+= 1
+                onAudioCue?(.mixerWhir, 1.0)
+            } else {
+                let dirty = ElectricMixerEngine.apply(
+                    mode: activeMixerMode,
+                    to: committedBuffer,
+                    center: (px, py),
+                    radius: 64,
+                    seed: strokeSeedCounter &* 0xBF58_476D
+                )
+                activeStrokeDirtyRect.formUnion(dirty)
+                canvasRevision &+= 1
+                onAudioCue?(.mixerWhir, 0.85)
+            }
+
+        case .rubberStamp:
+            stampActiveSticker(at: sample)
+
+        case .eraser:
+            if hiddenPictureModeActive {
+                let dirty = revealHiddenPicture(atX: px, y: py, diameter: eraserSize.pixelDiameter)
+                activeStrokeDirtyRect.formUnion(dirty)
+            } else {
+                let dirty: DirtyRect = switch eraserShape {
+                case .square:
+                    committedBuffer.drawSquareBrush(
+                        cx: px,
+                        cy: py,
+                        size: eraserSize.pixelDiameter,
+                        color: .white
+                    )
+                case .circle:
+                    committedBuffer.drawDisc(
+                        cx: px,
+                        cy: py,
+                        radius: eraserSize.pixelDiameter / 2,
+                        color: .white
+                    )
+                }
+                activeStrokeDirtyRect.formUnion(dirty)
+            }
             canvasRevision &+= 1
             onAudioCue?(.eraserScrub, 1.0)
 
@@ -244,20 +358,18 @@ public final class CanvasSession {
     }
 
     public func movePointer(_ sample: PointerSample) {
+        if activeTool == .movingVan {
+            moveMovingVan(to: sample)
+            return
+        }
+
         guard snapshotBeforeStroke != nil,
               let start = strokeStartPoint,
               let prev = lastPointerPoint else { return }
 
         switch activeTool {
         case .wackyPencil:
-            let targetPoint: (x: Double, y: Double)
-            if sample.modifiers.shift {
-                let dx = abs(sample.x - start.x)
-                let dy = abs(sample.y - start.y)
-                targetPoint = dx >= dy ? (sample.x, start.y) : (start.x, sample.y)
-            } else {
-                targetPoint = (sample.x, sample.y)
-            }
+            let targetPoint = shiftAxisConstrained(start: start, sample: sample)
             let dirty = committedBuffer.drawStrokeSegment(
                 from: prev,
                 to: targetPoint,
@@ -273,26 +385,66 @@ public final class CanvasSession {
             let speedRatio = min(2.0, max(0.6, sample.velocity / 500.0))
             onAudioCue?(.pencilScratch, speedRatio)
 
-        case .eraser:
-            let targetPoint: (x: Double, y: Double)
-            if sample.modifiers.shift {
-                let dx = abs(sample.x - start.x)
-                let dy = abs(sample.y - start.y)
-                targetPoint = dx >= dy ? (sample.x, start.y) : (start.x, sample.y)
-            } else {
-                targetPoint = (sample.x, sample.y)
+        case .wackyBrush:
+            if var brush = activeWackyStroke {
+                let dirty = brush.stamp(at: sample, into: committedBuffer)
+                activeWackyStroke = brush
+                if !dirty.isEmpty {
+                    activeStrokeDirtyRect.formUnion(dirty)
+                    canvasRevision &+= 1
+                    onAudioCue?(.wackyBrushPop, 0.9)
+                }
             }
-            var dummyArc = 0.0
-            let dirty = committedBuffer.drawStrokeSegment(
-                from: prev,
-                to: targetPoint,
-                strokeWidth: eraserSize.pixelDiameter,
-                color: .white,
-                style: .solid,
-                isSquare: eraserShape == .square,
-                arcDistance: &dummyArc
+            lastPointerPoint = (sample.x, sample.y)
+
+        case .electricMixer where activeMixerScope == .miniMixer:
+            let px = Int(sample.x.rounded())
+            let py = Int(sample.y.rounded())
+            strokeSeedCounter &+= 1
+            let dirty = ElectricMixerEngine.apply(
+                mode: activeMixerMode,
+                to: committedBuffer,
+                center: (px, py),
+                radius: 64,
+                seed: strokeSeedCounter &* 0xBF58_476D
             )
             activeStrokeDirtyRect.formUnion(dirty)
+            lastPointerPoint = (sample.x, sample.y)
+            canvasRevision &+= 1
+            onAudioCue?(.mixerWhir, 0.8)
+
+        case .rubberStamp:
+            let tier = StampSizeTier.resolved(base: activeStampSize, modifiers: sample.modifiers)
+            let spacing = Double(tier.pixelSize) * 0.72
+            if let last = lastStampPoint, hypot(sample.x - last.x, sample.y - last.y) >= spacing {
+                stampActiveSticker(at: sample)
+            }
+            lastPointerPoint = (sample.x, sample.y)
+
+        case .eraser:
+            let targetPoint = shiftAxisConstrained(start: start, sample: sample)
+            if hiddenPictureModeActive {
+                let dist = hypot(targetPoint.x - prev.x, targetPoint.y - prev.y)
+                let steps = max(1, Int(ceil(dist / 6.0)))
+                for i in 0...steps {
+                    let t = Double(i) / Double(steps)
+                    let rx = Int((prev.x + (targetPoint.x - prev.x) * t).rounded())
+                    let ry = Int((prev.y + (targetPoint.y - prev.y) * t).rounded())
+                    activeStrokeDirtyRect.formUnion(revealHiddenPicture(atX: rx, y: ry, diameter: eraserSize.pixelDiameter))
+                }
+            } else {
+                var dummyArc = 0.0
+                let dirty = committedBuffer.drawStrokeSegment(
+                    from: prev,
+                    to: targetPoint,
+                    strokeWidth: eraserSize.pixelDiameter,
+                    color: .white,
+                    style: .solid,
+                    isSquare: eraserShape == .square,
+                    arcDistance: &dummyArc
+                )
+                activeStrokeDirtyRect.formUnion(dirty)
+            }
             lastPointerPoint = targetPoint
             canvasRevision &+= 1
             onAudioCue?(.eraserScrub, 1.0)
@@ -307,6 +459,11 @@ public final class CanvasSession {
     }
 
     public func endPointer(_ sample: PointerSample) {
+        if activeTool == .movingVan {
+            endMovingVan(at: sample)
+            return
+        }
+
         guard let before = snapshotBeforeStroke else { return }
 
         if activeTool == .line || activeTool == .rectangle || activeTool == .oval {
@@ -329,105 +486,15 @@ public final class CanvasSession {
         snapshotBeforeStroke = nil
         strokeStartPoint = nil
         lastPointerPoint = nil
+        activeWackyStroke = nil
+        lastStampPoint = nil
         activeStrokeDirtyRect = DirtyRect(minX: 0, minY: 0, maxX: 0, maxY: 0)
-    }
-
-    // MARK: - Shape Helpers
-
-    private func renderShapePreview(to sample: PointerSample) {
-        previewBuffer.fillAll(with: .clear)
-        _ = drawActiveShape(into: previewBuffer, to: sample)
-        hasPreviewContent = true
-        previewRevision &+= 1
-    }
-
-    private func clearPreview() {
-        if hasPreviewContent {
-            previewBuffer.fillAll(with: .clear)
-            hasPreviewContent = false
-            previewRevision &+= 1
-        }
-    }
-
-    private func constrainedEndPoint(
-        start: (x: Double, y: Double),
-        end: (x: Double, y: Double),
-        shiftHeld: Bool,
-        isLine: Bool
-    ) -> (x: Double, y: Double) {
-        guard shiftHeld else { return end }
-        let dx = end.x - start.x
-        let dy = end.y - start.y
-        if isLine {
-            let angle = atan2(dy, dx)
-            let snap = (angle / (Double.pi / 4.0)).rounded() * (Double.pi / 4.0)
-            let len = hypot(dx, dy)
-            return (start.x + cos(snap) * len, start.y + sin(snap) * len)
-        } else {
-            let side = max(abs(dx), abs(dy))
-            let sx = dx >= 0 ? side : -side
-            let sy = dy >= 0 ? side : -side
-            return (start.x + sx, start.y + sy)
-        }
-    }
-
-    private func drawActiveShape(into buffer: PixelBuffer, to sample: PointerSample) -> DirtyRect {
-        guard let start = strokeStartPoint else {
-            return DirtyRect(minX: 0, minY: 0, maxX: 0, maxY: 0)
-        }
-        let end = constrainedEndPoint(
-            start: start,
-            end: (sample.x, sample.y),
-            shiftHeld: sample.modifiers.shift,
-            isLine: activeTool == .line
-        )
-        let pattern: Pattern16x16? = shapeFillMode == .patternFill ? activePattern : nil
-
-        switch activeTool {
-        case .line:
-            var arc = 0.0
-            return buffer.drawStrokeSegment(
-                from: start,
-                to: end,
-                strokeWidth: strokeWidth.pixelWidth,
-                color: activeColor,
-                style: .solid,
-                isSquare: false,
-                arcDistance: &arc
-            )
-
-        case .rectangle:
-            return buffer.drawRectangle(
-                x0: Int(start.x.rounded()),
-                y0: Int(start.y.rounded()),
-                x1: Int(end.x.rounded()),
-                y1: Int(end.y.rounded()),
-                borderWidth: strokeWidth.pixelWidth,
-                strokeColor: activeColor,
-                fillMode: shapeFillMode,
-                pattern: pattern
-            )
-
-        case .oval:
-            return buffer.drawOval(
-                x0: Int(start.x.rounded()),
-                y0: Int(start.y.rounded()),
-                x1: Int(end.x.rounded()),
-                y1: Int(end.y.rounded()),
-                borderWidth: strokeWidth.pixelWidth,
-                strokeColor: activeColor,
-                fillMode: shapeFillMode,
-                pattern: pattern
-            )
-
-        default:
-            return DirtyRect(minX: 0, minY: 0, maxX: 0, maxY: 0)
-        }
     }
 
     // MARK: - Undo Guy & Whole-Canvas Transforms
 
     public func undo() {
+        commitFloatingSelectionIfNeeded()
         guard undoStack.undo(into: committedBuffer) != nil else { return }
         lastUndoWasUndo = true
         undoGuyMoodCounter &+= 1
@@ -436,6 +503,7 @@ public final class CanvasSession {
     }
 
     public func redo() {
+        commitFloatingSelectionIfNeeded()
         guard undoStack.redo(into: committedBuffer) != nil else { return }
         lastUndoWasUndo = false
         undoGuyMoodCounter &+= 1
@@ -444,64 +512,66 @@ public final class CanvasSession {
     }
 
     public func clearCanvas() {
-        let before = PixelBuffer(copying: committedBuffer)
-        committedBuffer.fillAll(with: .white)
-        undoStack.recordChange(
-            label: "Clear Canvas",
-            dirtyRect: committedBuffer.fullRect,
-            before: before,
-            after: committedBuffer
-        )
-        canvasRevision &+= 1
-        onAudioCue?(.clearPop, 1.0)
+        performWholeCanvasTransform(label: "Clear Canvas", cue: .clearPop) {
+            committedBuffer.fillAll(with: .white)
+        }
     }
 
     public func flipHorizontal() {
-        let before = PixelBuffer(copying: committedBuffer)
-        committedBuffer.flipHorizontal()
-        undoStack.recordChange(
-            label: "Flip Horizontal",
-            dirtyRect: committedBuffer.fullRect,
-            before: before,
-            after: committedBuffer
-        )
-        canvasRevision &+= 1
-        onAudioCue?(.toolSelect, 1.0)
+        performWholeCanvasTransform(label: "Flip Horizontal", cue: .toolSelect) {
+            committedBuffer.flipHorizontal()
+        }
     }
 
     public func flipVertical() {
-        let before = PixelBuffer(copying: committedBuffer)
-        committedBuffer.flipVertical()
-        undoStack.recordChange(
-            label: "Flip Vertical",
-            dirtyRect: committedBuffer.fullRect,
-            before: before,
-            after: committedBuffer
-        )
-        canvasRevision &+= 1
-        onAudioCue?(.toolSelect, 1.0)
+        performWholeCanvasTransform(label: "Flip Vertical", cue: .toolSelect) {
+            committedBuffer.flipVertical()
+        }
     }
 
     public func invertColors() {
+        performWholeCanvasTransform(label: "Invert Colors", cue: .clearPop) {
+            committedBuffer.invertColors()
+        }
+    }
+
+    private func performWholeCanvasTransform(
+        label: String,
+        cue: AudioCueID,
+        mutate: () -> Void
+    ) {
+        commitFloatingSelectionIfNeeded()
         let before = PixelBuffer(copying: committedBuffer)
-        committedBuffer.invertColors()
+        mutate()
         undoStack.recordChange(
-            label: "Invert Colors",
+            label: label,
             dirtyRect: committedBuffer.fullRect,
             before: before,
             after: committedBuffer
         )
         canvasRevision &+= 1
-        onAudioCue?(.clearPop, 1.0)
+        onAudioCue?(cue, 1.0)
+    }
+
+    private func shiftAxisConstrained(
+        start: (x: Double, y: Double),
+        sample: PointerSample
+    ) -> (x: Double, y: Double) {
+        guard sample.modifiers.shift else { return (sample.x, sample.y) }
+        let dx = abs(sample.x - start.x)
+        let dy = abs(sample.y - start.y)
+        return dx >= dy ? (sample.x, start.y) : (start.x, sample.y)
     }
 
     // MARK: - Document Load / Save
 
     public func load(buffer: PixelBuffer, manifest: KidsArtManifest) {
+        commitFloatingSelectionIfNeeded()
         self.committedBuffer = buffer
         self.previewBuffer = PixelBuffer(width: buffer.width, height: buffer.height, fillColor: .clear)
         self.manifest = manifest
         self.undoStack.clear()
+        self.cachedHiddenPictureBuffer = nil
         if let idx = ColorPalette.allPalettes.firstIndex(where: { $0.id == manifest.paletteID }) {
             self.activePaletteIndex = idx
         }
@@ -510,6 +580,7 @@ public final class CanvasSession {
     }
 
     public func resetNewDocument() {
+        commitFloatingSelectionIfNeeded()
         self.committedBuffer = PixelBuffer(
             width: CanvasConstants.defaultWidth,
             height: CanvasConstants.defaultHeight,
@@ -522,6 +593,7 @@ public final class CanvasSession {
         )
         self.manifest = KidsArtManifest(paletteID: activePalette.id)
         self.undoStack.clear()
+        self.cachedHiddenPictureBuffer = nil
         self.canvasRevision &+= 1
         self.previewRevision &+= 1
     }

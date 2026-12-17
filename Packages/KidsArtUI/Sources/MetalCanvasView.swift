@@ -194,10 +194,11 @@ public final class CanvasMTKHostView: MTKView, MTKViewDelegate {
             cursor = .crosshair
         } else {
             switch session.activeTool {
-            case .line, .rectangle, .oval, .paintCan:
+            case .line, .rectangle, .oval, .paintCan, .wackyPencil, .eraser,
+                 .wackyBrush, .electricMixer, .rubberStamp:
                 cursor = .crosshair
-            case .wackyPencil, .eraser:
-                cursor = .crosshair
+            case .movingVan:
+                cursor = session.floatingSelection != nil ? .openHand : .crosshair
             default:
                 cursor = .arrow
             }
