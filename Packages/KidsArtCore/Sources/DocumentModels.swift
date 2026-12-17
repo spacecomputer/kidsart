@@ -53,6 +53,10 @@ public enum AudioCueID: String, CaseIterable, Sendable {
     case typewriterClack
     case backgroundChime
     case kioskLock
+    // Milestone 3 Studio SFX
+    case puppetBoing
+    case slideTransition
+    case cameraShutter
 }
 
 /// Whimsical creative prompts for the Idea Machine ("Pick a Draw Me").

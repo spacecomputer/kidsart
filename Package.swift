@@ -11,6 +11,7 @@ let package = Package(
         .library(name: "ProceduralBrushes", targets: ["ProceduralBrushes"]),
         .library(name: "StampKit", targets: ["StampKit"]),
         .library(name: "CanvasEngine", targets: ["CanvasEngine"]),
+        .library(name: "StudioTimeline", targets: ["StudioTimeline"]),
         .library(name: "AudioEngine", targets: ["AudioEngine"]),
         .library(name: "KidsArtUI", targets: ["KidsArtUI"]),
         .executable(name: "KidsArtApp", targets: ["KidsArtApp"])
@@ -39,18 +40,38 @@ let package = Package(
             ]
         ),
         .target(
+            name: "StudioTimeline",
+            dependencies: ["KidsArtCore", "ProceduralBrushes", "StampKit"],
+            path: "Packages/StudioTimeline/Sources"
+        ),
+        .target(
             name: "AudioEngine",
             dependencies: ["KidsArtCore"],
             path: "Packages/AudioEngine/Sources"
         ),
         .target(
             name: "KidsArtUI",
-            dependencies: ["KidsArtCore", "ProceduralBrushes", "StampKit", "CanvasEngine", "AudioEngine"],
+            dependencies: [
+                "KidsArtCore",
+                "ProceduralBrushes",
+                "StampKit",
+                "CanvasEngine",
+                "StudioTimeline",
+                "AudioEngine"
+            ],
             path: "Packages/KidsArtUI/Sources"
         ),
         .executableTarget(
             name: "KidsArtApp",
-            dependencies: ["KidsArtCore", "ProceduralBrushes", "StampKit", "CanvasEngine", "AudioEngine", "KidsArtUI"],
+            dependencies: [
+                "KidsArtCore",
+                "ProceduralBrushes",
+                "StampKit",
+                "CanvasEngine",
+                "StudioTimeline",
+                "AudioEngine",
+                "KidsArtUI"
+            ],
             path: "App"
         ),
         .testTarget(
@@ -72,6 +93,11 @@ let package = Package(
             name: "CanvasEngineTests",
             dependencies: ["KidsArtCore", "ProceduralBrushes", "StampKit", "CanvasEngine"],
             path: "Tests/CanvasEngineTests"
+        ),
+        .testTarget(
+            name: "StudioTimelineTests",
+            dependencies: ["KidsArtCore", "ProceduralBrushes", "StampKit", "StudioTimeline"],
+            path: "Tests/StudioTimelineTests"
         ),
         .testTarget(
             name: "AudioEngineTests",

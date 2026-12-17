@@ -18,7 +18,8 @@ public struct AudioCueDebouncer: Sendable {
         case .toolSelect, .colorPick, .paintSplash, .shapeCommit, .clearPop, .undoGuy,
              .redoPop, .ideaChime, .stampThump, .truckScreech, .explosionBoom,
              .blackHoleWhoosh, .countdownBeep, .broomSweep,
-             .typewriterClack, .backgroundChime, .kioskLock:
+             .typewriterClack, .backgroundChime, .kioskLock,
+             .puppetBoing, .slideTransition, .cameraShutter:
             0.02
         }
     }

@@ -137,6 +137,33 @@ struct KidsArtApp: App {
                 ))
                 .keyboardShortcut("m", modifiers: [.command, .shift])
             }
+
+            CommandMenu("Switcheroo") {
+                Button("Paint Canvas") {
+                    NotificationCenter.default.post(name: .kidsArtSwitchWorkspaceMode, object: WorkspaceMode.paint.rawValue)
+                }
+                .keyboardShortcut("1", modifiers: .command)
+
+                Button("Moopies (Moving Pictures)") {
+                    NotificationCenter.default.post(name: .kidsArtSwitchWorkspaceMode, object: WorkspaceMode.moopies.rawValue)
+                }
+                .keyboardShortcut("2", modifiers: .command)
+
+                Button("Stampimator") {
+                    NotificationCenter.default.post(name: .kidsArtSwitchWorkspaceMode, object: WorkspaceMode.stampimator.rawValue)
+                }
+                .keyboardShortcut("3", modifiers: .command)
+
+                Button("Digital Puppets") {
+                    NotificationCenter.default.post(name: .kidsArtSwitchWorkspaceMode, object: WorkspaceMode.digitalPuppets.rawValue)
+                }
+                .keyboardShortcut("4", modifiers: .command)
+
+                Button("SlideShow & Wacky TV") {
+                    NotificationCenter.default.post(name: .kidsArtSwitchWorkspaceMode, object: WorkspaceMode.slideShow.rawValue)
+                }
+                .keyboardShortcut("5", modifiers: .command)
+            }
         }
     }
 }

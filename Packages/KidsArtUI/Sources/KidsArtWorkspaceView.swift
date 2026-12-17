@@ -3,6 +3,7 @@ import AudioEngine
 import CanvasEngine
 import KidsArtCore
 import StampKit
+import StudioTimeline
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -14,11 +15,17 @@ public extension Notification.Name {
     static let kidsArtOpenStampEditor = Notification.Name("org.kidsart.openStampEditor")
     static let kidsArtOpenPatternEditor = Notification.Name("org.kidsart.openPatternEditor")
     static let kidsArtToggleSmallKidsMode = Notification.Name("org.kidsart.toggleSmallKidsMode")
+    static let kidsArtSwitchWorkspaceMode = Notification.Name("org.kidsart.switchWorkspaceMode")
 }
 
 public struct KidsArtWorkspaceView: View {
     public let session: CanvasSession
     public let audioEngine: KidsArtAudioEngine
+    @State private var workspaceMode: WorkspaceMode = .paint
+    @State private var moopies = MoopiesSession()
+    @State private var stampimator = StampimatorSession()
+    @State private var puppets = DigitalPuppetsSession()
+    @State private var slideShow = SlideShowSession()
     @State private var micMonitor = MicrophoneLevelMonitor()
     @State private var smallKidsMode = SmallKidsModeController()
     @State private var showClearConfirm = false
@@ -39,28 +46,15 @@ public struct KidsArtWorkspaceView: View {
         VStack(spacing: 0) {
             headerBar
             Divider()
-            HStack(spacing: 0) {
-                LeftToolDock(session: session, audioEngine: audioEngine)
-                Divider()
-                canvasStage
-            }
-            Divider()
-            BottomOptionsTray(
-                session: session,
-                onOpenStampEditor: { stampToEdit in
-                    stampBeingEdited = stampToEdit
-                    showStampEditor = true
-                },
-                onOpenPatternEditor: { patternToEdit in
-                    patternBeingEdited = patternToEdit
-                    showPatternEditor = true
-                },
-                onSpeakText: { text, voice in
-                    audioEngine.speak(text, voice: voice)
-                }
-            )
+            activeWorkspaceContent
         }
-        .frame(minWidth: 960, minHeight: 680)
+        .frame(minWidth: 1020, minHeight: 700)
+        .onReceive(NotificationCenter.default.publisher(for: .kidsArtSwitchWorkspaceMode)) { note in
+            if let raw = note.object as? String, let mode = WorkspaceMode(rawValue: raw) {
+                workspaceMode = mode
+                audioEngine.playCue(.toolSelect)
+            }
+        }
         .sheet(isPresented: $showStampEditor) {
             StampEditorSheet(session: session, initialStamp: stampBeingEdited)
         }
@@ -118,20 +112,7 @@ public struct KidsArtWorkspaceView: View {
             smallKidsMode.exit(window: NSApplication.shared.keyWindow)
         }
         .onKeyPress(characters: CharacterSet(charactersIn: "cnrCNR")) { press in
-            guard !session.isTypewriterBoxVisible else { return .ignored }
-            switch press.characters.lowercased() {
-            case "c":
-                session.cyclePalette(forward: true)
-                return .handled
-            case "n":
-                session.nextColor()
-                return .handled
-            case "r":
-                session.randomColor()
-                return .handled
-            default:
-                return .ignored
-            }
+            handleColorShortcut(press)
         }
         .onReceive(NotificationCenter.default.publisher(for: .kidsArtOpenDocument)) { _ in
             openBundle()
@@ -158,13 +139,115 @@ public struct KidsArtWorkspaceView: View {
         }
     }
 
+    @ViewBuilder
+    private var activeWorkspaceContent: some View {
+        switch workspaceMode {
+        case .paint:
+            HStack(spacing: 0) {
+                LeftToolDock(session: session, audioEngine: audioEngine)
+                Divider()
+                canvasStage
+            }
+            Divider()
+            BottomOptionsTray(
+                session: session,
+                onOpenStampEditor: { stampToEdit in
+                    stampBeingEdited = stampToEdit
+                    showStampEditor = true
+                },
+                onOpenPatternEditor: { patternToEdit in
+                    patternBeingEdited = patternToEdit
+                    showPatternEditor = true
+                },
+                onSpeakText: { text, voice in
+                    audioEngine.speak(text, voice: voice)
+                }
+            )
+
+        case .moopies:
+            MoopiesWorkspaceView(
+                moopies: moopies,
+                audioEngine: audioEngine
+            ) { frames, title in
+                slideShow.addAnimatedSlide(frames: frames, title: title, sourceKind: .moopie)
+            }
+
+        case .stampimator:
+            StampimatorWorkspaceView(
+                stampimator: stampimator,
+                paintSession: session,
+                audioEngine: audioEngine
+            ) { frames, title in
+                slideShow.addAnimatedSlide(frames: frames, title: title, sourceKind: .stampimator)
+            }
+
+        case .digitalPuppets:
+            DigitalPuppetsWorkspaceView(
+                puppets: puppets,
+                audioEngine: audioEngine
+            ) { frames, title in
+                slideShow.addAnimatedSlide(frames: frames, title: title, sourceKind: .digitalPuppet)
+            }
+
+        case .slideShow:
+            SlideShowWorkspaceView(
+                slideShow: slideShow,
+                paintSession: session,
+                moopies: moopies,
+                stampimator: stampimator,
+                puppets: puppets,
+                audioEngine: audioEngine
+            )
+        }
+    }
+
+    private func handleColorShortcut(_ press: KeyPress) -> KeyPress.Result {
+        guard workspaceMode == .paint, !session.isTypewriterBoxVisible else { return .ignored }
+        switch press.characters.lowercased() {
+        case "c":
+            session.cyclePalette(forward: true)
+            return .handled
+        case "n":
+            session.nextColor()
+            return .handled
+        case "r":
+            session.randomColor()
+            return .handled
+        default:
+            return .ignored
+        }
+    }
+
     private var headerBar: some View {
         HStack(spacing: 10) {
             HStack(spacing: 6) {
                 Image(systemName: "paintpalette.fill")
                     .foregroundStyle(.orange)
-                Text(currentFileURL?.deletingPathExtension().lastPathComponent ?? "Untitled Drawing")
+                Text(currentFileURL?.deletingPathExtension().lastPathComponent ?? "KidsArt Studio")
                     .font(.headline)
+                    .lineLimit(1)
+            }
+
+            if !smallKidsMode.isActive {
+                HStack(spacing: 3) {
+                    ForEach(WorkspaceMode.allCases) { mode in
+                        Button {
+                            workspaceMode = mode
+                            audioEngine.playCue(.toolSelect)
+                        } label: {
+                            Label(mode.displayName, systemImage: mode.systemSymbolName)
+                                .font(.caption.weight(.semibold))
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 4)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 6)
+                                        .fill(workspaceMode == mode ? Color.accentColor : Color.secondary.opacity(0.12))
+                                )
+                                .foregroundStyle(workspaceMode == mode ? .white : .primary)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
             }
 
             Spacer()

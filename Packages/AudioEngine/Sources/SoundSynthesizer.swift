@@ -37,6 +37,9 @@ public enum SoundSynthesizer {
         case .typewriterClack: duration = 0.04
         case .backgroundChime: duration = 0.42
         case .kioskLock: duration = 0.22
+        case .puppetBoing: duration = 0.26
+        case .slideTransition: duration = 0.28
+        case .cameraShutter: duration = 0.09
         }
 
         let frameCount = AVAudioFrameCount(duration * sampleRate)
@@ -182,6 +185,22 @@ public enum SoundSynthesizer {
                 // Gentle two-tone lock chime
                 let freq = u < 0.5 ? 440.0 : 587.33
                 sample = Float(sin(2.0 * Double.pi * freq * t)) * decay * 0.24
+
+            case .puppetBoing:
+                // Springy cartoon puppet bounce
+                let freq = 220.0 + sin(u * Double.pi * 6.0) * 140.0 + u * 260.0
+                sample = Float(sin(2.0 * Double.pi * freq * t)) * decay * 0.34
+
+            case .slideTransition:
+                // Rising theatrical xylophone swoop
+                let freq = 380.0 + u * u * 640.0
+                sample = Float(sin(2.0 * Double.pi * freq * t)) * env * 0.24
+
+            case .cameraShutter:
+                // Crisp snapshot click
+                let click = nextNoise() * Float(exp(-u * 18.0)) * 0.40
+                let snap = Float(sin(2.0 * Double.pi * 1200.0 * t)) * Float(exp(-u * 12.0)) * 0.18
+                sample = click + snap
             }
 
             channel[i] = max(-0.95, min(0.95, sample))

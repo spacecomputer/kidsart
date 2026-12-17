@@ -1,0 +1,25 @@
+name: KidsArt macOS CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Print Swift & Xcode versions
+        run: |
+          sw_vers
+          swift --version
+
+      - name: Run full Swift test suite
+        run: swift test
+
+      - name: Build native KidsArt.app bundle
+        run: ./Scripts/build_app.sh release
