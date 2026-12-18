@@ -60,42 +60,51 @@ public enum PCM16WavCodec {
         return encode(samples: pcm16, sampleRate: targetSampleRate)
     }
 
-    /// Decodes a 16-bit signed mono PCM WAV buffer into `(samples, sampleRate)`.
+    /// Decodes a 16-bit signed mono (or multi-channel downmixed) PCM WAV buffer into `(samples, sampleRate)`.
+    /// Safely handles `Data` slices and validates that both `"fmt "` and `"data"` chunks are present.
     public static func decode(_ data: Data) -> (samples: [Int16], sampleRate: Int)? {
-        guard data.count >= 44 else { return nil }
-        guard String(decoding: data[0..<4], as: UTF8.self) == "RIFF",
-              String(decoding: data[8..<12], as: UTF8.self) == "WAVE" else {
+        let bytes = Array(data)
+        guard bytes.count >= 44 else { return nil }
+        guard String(decoding: bytes[0..<4], as: UTF8.self) == "RIFF",
+              String(decoding: bytes[8..<12], as: UTF8.self) == "WAVE" else {
             return nil
         }
 
         var offset = 12
-        var sampleRate = standardSampleRate
-        var channels: UInt16 = 1
-        var bitsPerSample: UInt16 = 16
-        var audioFormat: UInt16 = 1
+        var sawFmtChunk = false
+        var sampleRate = 0
+        var channels: UInt16 = 0
+        var bitsPerSample: UInt16 = 0
+        var audioFormat: UInt16 = 0
         var pcmRange: Range<Int>?
 
-        while offset + 8 <= data.count {
-            let chunkID = String(decoding: data[offset..<(offset + 4)], as: UTF8.self)
-            let chunkSize = Int(readUInt32LE(data, at: offset + 4))
+        while offset + 8 <= bytes.count {
+            let chunkID = String(decoding: bytes[offset..<(offset + 4)], as: UTF8.self)
+            let chunkSize = Int(readUInt32LE(bytes, at: offset + 4))
             let bodyStart = offset + 8
-            let bodyEnd = min(data.count, bodyStart + chunkSize)
+            let bodyEnd = min(bytes.count, bodyStart + chunkSize)
 
             if chunkID == "fmt ", bodyStart + 16 <= bodyEnd {
-                audioFormat = readUInt16LE(data, at: bodyStart)
-                channels = readUInt16LE(data, at: bodyStart + 2)
-                sampleRate = Int(readUInt32LE(data, at: bodyStart + 4))
-                bitsPerSample = readUInt16LE(data, at: bodyStart + 14)
+                audioFormat = readUInt16LE(bytes, at: bodyStart)
+                channels = readUInt16LE(bytes, at: bodyStart + 2)
+                sampleRate = Int(readUInt32LE(bytes, at: bodyStart + 4))
+                bitsPerSample = readUInt16LE(bytes, at: bodyStart + 14)
+                sawFmtChunk = true
             } else if chunkID == "data" {
                 pcmRange = bodyStart..<bodyEnd
+            }
+
+            if sawFmtChunk && pcmRange != nil {
                 break
             }
 
             // WAV chunks are word-aligned (padded to even byte boundaries)
-            offset = bodyStart + chunkSize + (chunkSize % 2)
+            let advance = chunkSize + (chunkSize % 2)
+            guard advance >= 0, bodyStart <= bytes.count - advance else { break }
+            offset = bodyStart + advance
         }
 
-        guard audioFormat == 1, bitsPerSample == 16, channels >= 1, sampleRate > 0, let pcmRange else {
+        guard sawFmtChunk, audioFormat == 1, bitsPerSample == 16, channels >= 1, sampleRate > 0, let pcmRange else {
             return nil
         }
 
@@ -107,7 +116,7 @@ public enum PCM16WavCodec {
             // Mix down to mono if multi-channel
             var sum = 0
             for ch in 0..<Int(channels) {
-                let sample = Int16(bitPattern: readUInt16LE(data, at: base + ch * 2))
+                let sample = Int16(bitPattern: readUInt16LE(bytes, at: base + ch * 2))
                 sum += Int(sample)
             }
             out[i] = Int16(max(Int(Int16.min), min(Int(Int16.max), sum / Int(channels))))
@@ -144,14 +153,14 @@ public enum PCM16WavCodec {
         }
     }
 
-    private static func readUInt16LE(_ data: Data, at offset: Int) -> UInt16 {
-        UInt16(data[offset]) | (UInt16(data[offset + 1]) << 8)
+    private static func readUInt16LE(_ bytes: [UInt8], at offset: Int) -> UInt16 {
+        UInt16(bytes[offset]) | (UInt16(bytes[offset + 1]) << 8)
     }
 
-    private static func readUInt32LE(_ data: Data, at offset: Int) -> UInt32 {
-        UInt32(data[offset])
-            | (UInt32(data[offset + 1]) << 8)
-            | (UInt32(data[offset + 2]) << 16)
-            | (UInt32(data[offset + 3]) << 24)
+    private static func readUInt32LE(_ bytes: [UInt8], at offset: Int) -> UInt32 {
+        UInt32(bytes[offset])
+            | (UInt32(bytes[offset + 1]) << 8)
+            | (UInt32(bytes[offset + 2]) << 16)
+            | (UInt32(bytes[offset + 3]) << 24)
     }
 }

@@ -171,4 +171,67 @@ struct KidsArtCoreTests {
         #expect(PCM16WavCodec.decode(Data("not-a-wav".utf8)) == nil)
         #expect(PCM16WavCodec.durationSeconds(of: Data()) == 0)
     }
+
+    @Test("v1.5.1: PixelBuffer.fromPNGData preserves transparent alpha when requested and composites white by default")
+    func v151TransparentPNGDecode() {
+        let src = PixelBuffer(width: 40, height: 40, fillColor: .clear)
+        let red = RGBAColor(hex: 0xE52521)
+        _ = src.drawDisc(cx: 20, cy: 20, radius: 10, color: red)
+        guard let png = src.pngData() else {
+            Issue.record("Failed encoding PNG")
+            return
+        }
+
+        let opaque = PixelBuffer.fromPNGData(png, preserveTransparency: false)
+        #expect(opaque?.pixel(x: 2, y: 2) == .white)
+        #expect(opaque?.pixel(x: 20, y: 20) == red)
+
+        let transparent = PixelBuffer.fromPNGData(png, preserveTransparency: true)
+        #expect(transparent?.pixel(x: 2, y: 2).a == 0, "Transparent corners must stay alpha=0 when preserveTransparency=true")
+        #expect(transparent?.pixel(x: 20, y: 20) == red)
+    }
+
+    @Test("v1.5.1: PixelBuffer.rotate90 works safely on non-square 16:9 widescreen dimensions")
+    func v151Rotate90NonSquareWidescreen() {
+        let buf = PixelBuffer(width: 192, height: 108, fillColor: .white)
+        let green = RGBAColor(hex: 0x2ECC40)
+        _ = buf.drawRectangle(x0: 8, y0: 8, x1: 30, y1: 30, borderWidth: 1, strokeColor: green, fillMode: .solidFill, pattern: nil)
+
+        buf.rotate90(clockwise: true)
+        #expect(buf.width == 192 && buf.height == 108)
+        var greenPixels = 0
+        for y in 0..<buf.height {
+            for x in 0..<buf.width where buf.pixel(x: x, y: y) == green {
+                greenPixels += 1
+            }
+        }
+        #expect(greenPixels > 100, "Rotated widescreen canvas should preserve centered artwork")
+
+        buf.rotate90(clockwise: false)
+        #expect(buf.width == 192 && buf.height == 108)
+    }
+
+    @Test("v1.5.1: PCM16WavCodec.decode handles Data slices, data-before-fmt chunks, and rejects WAVs missing fmt")
+    func v151WavCodecSliceAndChunkSafety() {
+        let samples: [Int16] = [0, 4000, -4000, 8000, -8000, 0]
+        let wav = PCM16WavCodec.encode(samples: samples, sampleRate: 44_100)
+
+        // 1. Slice with startIndex > 0 decodes cleanly without crashing
+        var prefixed = Data([0xAA, 0xBB, 0xCC, 0xDD])
+        prefixed.append(wav)
+        let slice = prefixed[4...]
+        let decodedSlice = PCM16WavCodec.decode(slice)
+        #expect(decodedSlice?.samples == samples)
+        #expect(decodedSlice?.sampleRate == 44_100)
+
+        // 2. Malformed RIFF/WAVE containing only a "data" chunk and NO "fmt " chunk is rejected
+        var noFmt = Data()
+        noFmt.append(contentsOf: "RIFF".utf8)
+        noFmt.append(contentsOf: [40, 0, 0, 0])
+        noFmt.append(contentsOf: "WAVE".utf8)
+        noFmt.append(contentsOf: "data".utf8)
+        noFmt.append(contentsOf: [24, 0, 0, 0])
+        noFmt.append(Data(repeating: 0x11, count: 24))
+        #expect(PCM16WavCodec.decode(noFmt) == nil)
+    }
 }

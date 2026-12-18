@@ -46,7 +46,11 @@ public struct SlideShowWorkspaceView: View {
             // Top SlideShow Add & Play Toolbar
             HStack(spacing: 8) {
                 Button {
-                    slideShow.addPaintingSlide(from: paintSession.committedBuffer, title: "Painting \(slideShow.slides.count + 1)")
+                    slideShow.addPaintingSlide(
+                        from: paintSession.committedBuffer,
+                        title: "Painting \(slideShow.slides.count + 1)",
+                        recordedAudioWAV: paintSession.voiceNoteWAV
+                    )
                     audioEngine.playCue(.cameraShutter)
                 } label: {
                     Label("Add Paint", systemImage: "paintbrush.fill")
@@ -268,7 +272,15 @@ public struct SlideShowWorkspaceView: View {
                     Button {
                         toggleSlideVoiceRecording(for: slideID)
                     } label: {
-                        Image(systemName: isRecThis ? "stop.circle.fill" : "mic.fill")
+                        if isRecThis {
+                            HStack(spacing: 4) {
+                                Image(systemName: "stop.circle.fill")
+                                Text(String(format: "%.1fs", voiceRecorder.elapsedSeconds))
+                                    .font(.caption2.monospacedDigit().bold())
+                            }
+                        } else {
+                            Image(systemName: "mic.fill")
+                        }
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(isRecThis ? .red : .pink)
@@ -298,6 +310,16 @@ public struct SlideShowWorkspaceView: View {
                 .padding(.horizontal, 14)
                 .frame(height: 58)
                 .background(Color(nsColor: .windowBackgroundColor))
+            }
+        }
+        .onChange(of: slideShow.selectedSlideID) { _, newID in
+            if voiceRecorder.isRecording, let recID = recordingSlideID, recID != newID {
+                if let wav = voiceRecorder.stopRecording(),
+                   let idx = slideShow.slides.firstIndex(where: { $0.id == recID }) {
+                    slideShow.slides[idx].recordedAudioWAV = wav
+                    statusMessage = "Saved voiceover for Slide #\(idx + 1)!"
+                }
+                recordingSlideID = nil
             }
         }
         .onChange(of: voiceRecorder.permissionState) { _, state in
@@ -428,23 +450,23 @@ public struct SlideShowWorkspaceView: View {
         isExporting = true
         statusMessage = "Importing slides…"
         Task {
-            let decoded: [(String, PixelBuffer)] = await Task.detached(priority: .userInitiated) {
-                var items: [(String, PixelBuffer)] = []
+            let decoded: [(String, PixelBuffer, Data?)] = await Task.detached(priority: .userInitiated) {
+                var items: [(String, PixelBuffer, Data?)] = []
                 for url in urls {
                     let name = url.deletingPathExtension().lastPathComponent
                     if url.pathExtension.lowercased() == "png" {
                         if let data = try? Data(contentsOf: url), let buf = PixelBuffer.fromPNGData(data) {
-                            items.append((name, buf))
+                            items.append((name, buf, nil))
                         }
-                    } else if let (buf, _) = try? KidsArtBundleCodec.readBundle(from: url) {
-                        items.append((name, buf))
+                    } else if let (buf, _, voiceWAV) = try? KidsArtBundleCodec.readBundleWithAudio(from: url) {
+                        items.append((name, buf, voiceWAV))
                     }
                 }
                 return items
             }.value
 
-            for (name, buf) in decoded {
-                slideShow.addPaintingSlide(from: buf, title: name)
+            for (name, buf, voiceWAV) in decoded {
+                slideShow.addPaintingSlide(from: buf, title: name, recordedAudioWAV: voiceWAV)
             }
             if !decoded.isEmpty {
                 audioEngine.playCue(.cameraShutter)
@@ -466,12 +488,24 @@ public struct SlideShowWorkspaceView: View {
                     .background(Color.white)
                     .clipShape(RoundedRectangle(cornerRadius: 6))
 
-                Text("#\(index + 1) • \(slide.transition.displayName)")
-                    .font(.system(size: 10, weight: .bold))
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(.ultraThickMaterial, in: Capsule())
-                    .padding(6)
+                HStack(spacing: 4) {
+                    Text("#\(index + 1) • \(slide.transition.displayName)")
+                        .font(.system(size: 10, weight: .bold))
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(.ultraThickMaterial, in: Capsule())
+
+                    if slide.recordedAudioWAV != nil {
+                        Image(systemName: "mic.fill")
+                            .font(.system(size: 9, weight: .bold))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 2)
+                            .background(Color.pink, in: Capsule())
+                            .help("Has recorded voiceover")
+                    }
+                }
+                .padding(6)
             }
 
             HStack {

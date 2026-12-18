@@ -31,7 +31,8 @@ kidsart/
 │   ├── AUDIT_AND_MILESTONE2_PLAN.md
 │   ├── MILESTONE2_AUDIT_AND_FIX_PLAN.md
 │   ├── MILESTONE3_AUDIT_AND_FIX_PLAN.md
-│   └── MILESTONE4_AUDIT_AND_FIX_PLAN.md
+│   ├── MILESTONE4_AUDIT_AND_FIX_PLAN.md
+│   └── MILESTONES_4_TO_7_AUDIT_AND_FIX_PLAN.md
 ├── Packaging/
 │   ├── Info.plist                    # App bundle metadata, NSMicrophoneUsageDescription, .kidart & .kidshow UTTypes
 │   └── AppIcon.icns                  # Clean-room generated macOS app icon bundle
@@ -44,13 +45,13 @@ kidsart/
 ├── App/                              # Native macOS @main executable target, Finder open URLs & Switcheroo menus (⌘1–⌘5)
 │   └── KidsArtApp.swift
 ├── Packages/
-│   ├── KidsArtCore/                  # ToolTypes, ColorPalette (lerp/gradients), PatternLibrary, PixelBuffer (Chalk, Gradients, Contiguous Region), Milestone1/2/3 Types
+│   ├── KidsArtCore/                  # ToolTypes (4:3 & 16:9 presets), ColorPalette (5 palettes + lerp/gradients), PatternLibrary, PixelBuffer (Chalk, Gradients, Rotate 90°, PDF, Transparent PNG), PCM16WavCodec, Milestone1/2/3 Types
 │   ├── ProceduralBrushes/            # 16 Wacky Brushes, 12 Electric Mixers, HiddenPictureGenerator, BackgroundGenerator, DeterministicRNG
-│   ├── StampKit/                     # Clean-room 32x32 StampItem, persistent StampLibrary (7 categories + My Stamps)
-│   ├── CanvasEngine/                 # CanvasSession (+MovingVan Box/Lasso/Magic Wand, +SpecialTools, +Milestone2), TextRasterizer, 64x64 LZ4 UndoHistory, BundleCodec, Metal shaders
-│   ├── StudioTimeline/               # MoopiesEngine, StampimatorEngine, DigitalPuppetsEngine, SlideShowEngine, SlideShowBundleCodec (.kidshow), WackyTVFilter, StudioMediaExporter (GIF + H.264/AAC MP4)
-│   ├── AudioEngine/                  # AVAudioEngine SFX mixer, SoundSynthesizer, AVSpeechSynthesizer, MicrophoneLevelMonitor (vDSP Sound Art)
-│   └── KidsArtUI/                    # LeftToolDock, BottomOptionsTray, MetalCanvasView, Stamp/Pattern Editors, SmallKidsModeController, Studio/* views & WackyTVModalView
+│   ├── StampKit/                     # Clean-room 32x32 StampItem (with horizontal flip), persistent StampLibrary (7 categories + My Stamps)
+│   ├── CanvasEngine/                 # CanvasSession (+MovingVan Box/Lasso/Magic Wand/Clipboard, +SpecialTools, +Milestone2), ArtworkGalleryStore, TextRasterizer, 64x64 LZ4 UndoHistory, BundleCodec (+voice_note.wav), Metal shaders
+│   ├── StudioTimeline/               # MoopiesEngine, StampimatorEngine, DigitalPuppetsEngine, SlideShowEngine (8 transitions + voiceovers), SlideShowBundleCodec (.kidshow), WackyTVFilter, StudioMediaExporter (GIF + H.264/AAC mixed MP4)
+│   ├── AudioEngine/                  # AVAudioEngine SFX mixer, SoundSynthesizer, AVSpeechSynthesizer, MicrophoneLevelMonitor (vDSP Sound Art), VoiceRecorder (15s WAV capture)
+│   └── KidsArtUI/                    # LeftToolDock, BottomOptionsTray, MetalCanvasView, Stamp/Pattern Editors, VoiceNoteSheet, ArtworkGallerySheet, SmallKidsModeController, Studio/* views & WackyTVModalView (with Click Mode)
 └── Tests/
     ├── KidsArtCoreTests/
     ├── ProceduralBrushesTests/

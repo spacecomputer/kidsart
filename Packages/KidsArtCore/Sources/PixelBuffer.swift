@@ -837,14 +837,14 @@ public final class PixelBuffer: @unchecked Sendable {
         return pdfData as Data
     }
 
-    public static func fromPNGData(_ data: Data) -> PixelBuffer? {
+    public static func fromPNGData(_ data: Data, preserveTransparency: Bool = false) -> PixelBuffer? {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),
               let cgImage = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
             return nil
         }
         let width = cgImage.width
         let height = cgImage.height
-        let buffer = PixelBuffer(width: width, height: height, fillColor: .white)
+        let buffer = PixelBuffer(width: width, height: height, fillColor: preserveTransparency ? .clear : .white)
         let colorSpace = CGColorSpaceCreateDeviceRGB()
         let bitmapInfo = CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue)
         buffer.bytes.withUnsafeMutableBytes { raw in
@@ -858,6 +858,19 @@ public final class PixelBuffer: @unchecked Sendable {
                 bitmapInfo: bitmapInfo.rawValue
             ) else { return }
             ctx.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+        }
+        if preserveTransparency {
+            // Convert premultiplied RGBA from CGContext back to straight-alpha RGBA8
+            let count = width * height
+            for i in 0..<count {
+                let idx = i * 4
+                let a = Int(buffer.bytes[idx + 3])
+                if a > 0 && a < 255 {
+                    buffer.bytes[idx] = UInt8(min(255, (Int(buffer.bytes[idx]) * 255) / a))
+                    buffer.bytes[idx + 1] = UInt8(min(255, (Int(buffer.bytes[idx + 1]) * 255) / a))
+                    buffer.bytes[idx + 2] = UInt8(min(255, (Int(buffer.bytes[idx + 2]) * 255) / a))
+                }
+            }
         }
         return buffer
     }

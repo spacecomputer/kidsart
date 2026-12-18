@@ -93,11 +93,12 @@ public final class SmallKidsModeController {
             guard !Task.isCancelled, let self, let session else { return }
             let snapshot = PixelBuffer(copying: session.committedBuffer)
             let manifest = session.manifest
+            let voiceWAV = session.voiceNoteWAV
             let saved = await Task.detached(priority: .utility) { () -> Bool in
                 do {
                     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
                     let target = directory.appendingPathComponent("Autosave.kidart")
-                    try KidsArtBundleCodec.writeBundle(to: target, buffer: snapshot, manifest: manifest)
+                    try KidsArtBundleCodec.writeBundle(to: target, buffer: snapshot, manifest: manifest, voiceNoteWAV: voiceWAV)
                     return true
                 } catch {
                     return false

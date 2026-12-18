@@ -69,9 +69,9 @@ struct ProceduralBrushesTests {
         }
     }
 
-    @Test("All 4 Hidden Pictures generate distinct mystery drawings")
+    @Test("All 6 Hidden Pictures generate distinct mystery drawings")
     func hiddenPictureGeneration() {
-        #expect(HiddenPictureID.allCases.count == 4)
+        #expect(HiddenPictureID.allCases.count == 6)
         var seen: Set<Int> = []
         for id in HiddenPictureID.allCases {
             let pic = HiddenPictureGenerator.generate(id, width: 200, height: 150)
@@ -81,13 +81,13 @@ struct ProceduralBrushesTests {
             #expect(nonPaperPixels > 50, "Hidden picture \(id) should contain line art")
             seen.insert(nonPaperPixels)
         }
-        #expect(seen.count >= 3)
+        #expect(seen.count >= 5)
     }
 
     @Test("Coloring Book pages and Stampscapes generate cleanly and Coloring Pages hold Paint Can fills")
     func backgroundsAndColoringPageFloodFill() {
-        #expect(BackgroundSceneID.scenes(in: .coloringPages).count == 5)
-        #expect(BackgroundSceneID.scenes(in: .stampscapes).count == 4)
+        #expect(BackgroundSceneID.scenes(in: .coloringPages).count == 7)
+        #expect(BackgroundSceneID.scenes(in: .stampscapes).count == 6)
 
         for scene in BackgroundSceneID.allCases {
             let bg = BackgroundGenerator.generate(scene, width: 400, height: 300)
@@ -95,13 +95,15 @@ struct ProceduralBrushesTests {
             #expect(bg.bytes != blank.bytes, "Background \(scene) should draw scene artwork")
         }
 
-        // Verify all 5 Coloring Book pages hold Paint Can fills inside enclosed shapes without leaking!
+        // Verify all 7 Coloring Book pages hold Paint Can fills inside enclosed shapes without leaking!
         let floodTestCases: [(BackgroundSceneID, Int, Int)] = [
             (.castle, 200, 195),        // Castle gate door
             (.underwaterReef, 180, 130), // Fish body
             (.spaceStation, 56, 54),    // Moon
             (.friendlyFarm, 152, 190),  // Barn door
-            (.jungleDino, 52, 200)      // Dino egg
+            (.jungleDino, 52, 200),     // Dino egg
+            (.pirateShip, 160, 205),    // Ship hull
+            (.robotWorkshop, 200, 150)  // Robot belly screen
         ]
         let fillRed = RGBAColor(hex: 0xE52521)
         for (scene, sx, sy) in floodTestCases {
@@ -110,5 +112,24 @@ struct ProceduralBrushesTests {
             #expect(page.pixel(x: sx, y: sy) == fillRed, "Scene \(scene) interior should accept Paint Can fill")
             #expect(page.pixel(x: 5, y: 5) == .white, "Scene \(scene) should not leak fill to outer canvas corner")
         }
+    }
+
+    @Test("v1.6.0: Holding Option engages rainbow alternate variation on Wacky Brushes")
+    func v160OptionRainbowWackyBrush() {
+        let normalBuf = PixelBuffer(width: 200, height: 200, fillColor: .white)
+        let optionBuf = PixelBuffer(width: 200, height: 200, fillColor: .white)
+        let ink = RGBAColor(hex: 0x000000)
+
+        var sNormal = WackyBrushStroke(brushID: .leakyPen, baseColor: ink, palette: .classic16, baseSize: 12, seed: 42)
+        var sOption = WackyBrushStroke(brushID: .leakyPen, baseColor: ink, palette: .classic16, baseSize: 12, seed: 42)
+
+        for step in 0..<4 {
+            let x = Double(30 + step * 40)
+            _ = sNormal.stamp(at: PointerSample(x: x, y: 80), into: normalBuf)
+            _ = sOption.stamp(at: PointerSample(x: x, y: 80, modifiers: ModifierState(option: true)), into: optionBuf)
+        }
+        #expect(normalBuf.bytes != optionBuf.bytes)
+        // baseColor stays preserved after Option stamp
+        #expect(sOption.baseColor == ink)
     }
 }

@@ -43,7 +43,7 @@
   * `4 × 4` grid of vivid swatches (`20 × 20 pt` each).
   * Palette cycle arrows (`◀` / `▶`) + shortcut hint (`C` / `N` / `R`).
 * **Bottom Dynamic Options Tray:** `90 pt` height.
-  * Left anchor (`102 pt` wide): **Undo Guy** button (`102 × 74 pt` animated character tile + corner Redo mini-button when redo is available).
+  * Left anchor (`102 pt` wide): **Undo Guy** button (`102 × 74 pt` animated character tile; `Shift`-click or click the corner Redo mini-button to Redo).
   * Right area (flexible width): Horizontal scrollable strip of `62 × 62 pt` visual preview tiles.
 
 ---
@@ -92,7 +92,7 @@ Selecting any tool in the Left Dock immediately swaps the Bottom Tray content:
    * Fill Mode: *Solid Paint*, *Pattern Paint* (with 16×16 pattern picker strip + `"Edit 16×16"` button), **Linear Gradient**, **Radial Gradient**
 6. **Eraser:**
    * Small Erasers: `Square` / `Round` × `Small`, `Medium`, `Big`
-   * **Hidden Picture (Mystery Reveal)** 🔍: toggle + 4 mystery illustrations (*Butterfly*, *Rocket*, *Dino*, *Sailboat*)
+   * **Hidden Picture (Mystery Reveal)** 🔍: toggle + 6 mystery illustrations (*Butterfly*, *Rocket*, *Dino*, *Sailboat*, *Pirate Ship*, *Giant Squid*)
    * **Big Screen-Clearing Erasers** (visually separated by a divider):
      * **Dynamite** 🧨, **Black Hole** 🕳️, **3-2-1 Blast** 🚀, **Giant Broom** 🧹, **Curtains** 🎭
 7. **Moving Van:**
@@ -100,14 +100,14 @@ Selecting any tool in the Left Dock immediately swaps the Bottom Tray content:
    * Quick action pill: *Copy Mode (`⌥`)* toggle + `"Drop Here"` button when a selection is floating
 8. **Rubber Stamp:**
    * Category pills: `Animals`, `Space`, `Dinos`, `Vehicles`, `Food`, `Nature`, `Monsters`, `My Stamps`
-   * Scrollable 32×32 stamp grid + `Edit` / `New` buttons (32×32 Stamp Editor sheet) + visible size pills (`1×`, `2×`, `3×`, `5×`)
+   * Scrollable 32×32 stamp grid + `Edit` / `New` buttons (32×32 Stamp Editor sheet) + **`Flip ↔ (F)`** horizontal mirror toggle (mirrors both tray previews and live ghost cursor) + visible size pills (`1×`, `2×`, `3×`, `5×`)
 9. **Talking Text (`ABC`):**
    * Mode Toggle: **ABC Stamps** vs. **Typewriter**
    * Voice Preset Selector (`Classic`, `Robot`, `Squeaky`, `Monster`) & Font Selector (`Rounded`, `Playful`, `Retro Pixel`, `Poster`) + **Pattern Fill** toggle
    * In ABC Stamps Mode: clickable `A–Z`, `0–9`, `! ? ★ ♥` tiles + size pills (`1×`, `2×`, `3×`, `5×`)
    * In Typewriter Mode: Size slider (`28–160 pt`), floating on-canvas text box with **"Speak!"** and **"Stamp Text"** buttons
 10. **Backgrounds / Stampscapes:**
-    * Category toggle: **Coloring Pages** (5 Paint-Can-ready line art pages) vs. **Stampscapes** (4 full-color scenic backdrops)
+    * Category toggle: **Coloring Pages** (7 Paint-Can-ready line art pages) vs. **Stampscapes** (6 full-color scenic backdrops)
 
 ---
 
@@ -126,7 +126,8 @@ Every sound must feel snappy (`< 20 ms` latency), non-fatiguing, and individuall
 | **Moving Van Drag** | Engine *vroom* loop while moving + *screech* brake on drop | Volume/pitch modulates slightly with movement speed. |
 | **Big Erasers** | Full 1.5s theatrical SFX (fuse hiss → BOOM; descending Black Hole whoosh; spoken 3-2-1) | Synced tightly to animation progress `t ∈ [0, 1]`. |
 | **Undo Guy Click** | Randomized humorous voice line (*"Uh-oh!"*, *"I made a boo-boo!"*, *"Oops!"*) | Cycle without repeating the exact same clip twice in a row. |
-| **Talking Alphabet** | Speaks letter/number or full typed sentence | `AVSpeechSynthesizer` with fun pitch multiplier presets. |
+| **Talking Alphabet & `Spacebar`** | Speaks letter/number, active Rubber Stamp name (`Spacebar`), or full typed sentence | `AVSpeechSynthesizer` with fun pitch multiplier presets. |
+| **Voice Notes & Slide Voiceovers** | Up to 15s live microphone WAV recording (`⌥⌘R` for `.kidart` drawings or per-slide mic button in SlideShow) | Stored as 44.1 kHz mono PCM16 WAV inside `.kidart` / `.kidshow`, played back in Wacky TV, and mixed over ducked AAC soundtracks in MP4 exports. |
 
 ---
 
@@ -150,7 +151,7 @@ Toggled via **Goodies → Small Kids Mode** (or `⌥⌘K`):
 
 ---
 
-## 7. Studio Suite & `Switcheroo` Mode Switcher (`v1.0.0`)
+## 7. Studio Suite & `Switcheroo` Mode Switcher (`v1.5.x`)
 
 The slim header bar (hidden in Small Kids Mode) and the classic **`Switcheroo`** macOS menu let kids switch seamlessly across all 5 creative workspaces:
 

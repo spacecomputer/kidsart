@@ -38,6 +38,12 @@ public struct WackyTVModalView: View {
         slideStartFrames.isEmpty ? (frames.isEmpty ? [] : [0]) : slideStartFrames
     }
 
+    private var currentSlideNumber: Int {
+        let starts = effectiveSlideStarts
+        guard !starts.isEmpty else { return 1 }
+        return (starts.lastIndex(where: { $0 <= frameIndex }) ?? 0) + 1
+    }
+
     public var body: some View {
         VStack(spacing: 16) {
             // Retro rabbit-ear antennas header
@@ -46,13 +52,17 @@ public struct WackyTVModalView: View {
                     .font(.title2.weight(.black))
                 Spacer()
                 if waitForClickMode {
-                    Text("Click TV screen to turn page")
+                    Text("Click TV or press → / Space to turn page")
                         .font(.caption.bold())
                         .foregroundStyle(.orange)
+                    Text("Slide \(currentSlideNumber) / \(max(1, effectiveSlideStarts.count))")
+                        .font(.caption.monospacedDigit().bold())
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text("Frame \(min(frames.count, frameIndex + 1)) / \(max(1, frames.count))")
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(.secondary)
                 }
-                Text("Frame \(min(frames.count, frameIndex + 1)) / \(max(1, frames.count))")
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
                 Button("Close") {
                     dismiss()
                 }
@@ -158,14 +168,27 @@ public struct WackyTVModalView: View {
         }
         .padding(20)
         .frame(width: 860, height: 650)
+        .focusable()
+        .onKeyPress(.rightArrow) {
+            if waitForClickMode { stepSlide(delta: 1); return .handled }
+            return .ignored
+        }
+        .onKeyPress(.leftArrow) {
+            if waitForClickMode { stepSlide(delta: -1); return .handled }
+            return .ignored
+        }
+        .onKeyPress(.space) {
+            if waitForClickMode { stepSlide(delta: 1); return .handled }
+            isPlaying.toggle()
+            return .handled
+        }
         .onChange(of: waitForClickMode) { _, clickMode in
             if clickMode {
                 isPlaying = false
-                if let first = effectiveSlideStarts.first {
-                    frameIndex = first
-                    lastSpokenFrame = nil
-                    triggerAudioForCurrentFrame()
-                }
+                let currentStart = effectiveSlideStarts.last(where: { $0 <= frameIndex }) ?? effectiveSlideStarts.first ?? 0
+                frameIndex = currentStart
+                lastSpokenFrame = nil
+                triggerAudioForCurrentFrame()
             } else {
                 isPlaying = true
             }

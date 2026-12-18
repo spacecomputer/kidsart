@@ -105,20 +105,24 @@ public enum BackgroundSceneID: String, CaseIterable, Identifiable, Sendable, Cod
     case spaceStation
     case friendlyFarm
     case jungleDino
+    case pirateShip
+    case robotWorkshop
 
     // Full-color Stampscape backdrops
     case starryNight
     case sunnyMeadow
     case deepOcean
     case desertSunset
+    case winterWonderland
+    case rainbowSky
 
     public var id: String { rawValue }
 
     public var category: BackgroundCategory {
         switch self {
-        case .castle, .underwaterReef, .spaceStation, .friendlyFarm, .jungleDino:
+        case .castle, .underwaterReef, .spaceStation, .friendlyFarm, .jungleDino, .pirateShip, .robotWorkshop:
             .coloringPages
-        case .starryNight, .sunnyMeadow, .deepOcean, .desertSunset:
+        case .starryNight, .sunnyMeadow, .deepOcean, .desertSunset, .winterWonderland, .rainbowSky:
             .stampscapes
         }
     }
@@ -130,10 +134,14 @@ public enum BackgroundSceneID: String, CaseIterable, Identifiable, Sendable, Cod
         case .spaceStation: "Space Base"
         case .friendlyFarm: "Sunny Farm"
         case .jungleDino: "Dino Valley"
+        case .pirateShip: "Pirate Ship"
+        case .robotWorkshop: "Robot Lab"
         case .starryNight: "Starry Night"
         case .sunnyMeadow: "Meadow"
         case .deepOcean: "Deep Sea"
         case .desertSunset: "Desert Sun"
+        case .winterWonderland: "Snowy Hills"
+        case .rainbowSky: "Rainbow Sky"
         }
     }
 
@@ -144,10 +152,14 @@ public enum BackgroundSceneID: String, CaseIterable, Identifiable, Sendable, Cod
         case .spaceStation: "sparkles"
         case .friendlyFarm: "house.fill"
         case .jungleDino: "leaf.fill"
+        case .pirateShip: "sailboat.fill"
+        case .robotWorkshop: "gearshape.2.fill"
         case .starryNight: "moon.stars.fill"
         case .sunnyMeadow: "sun.max.fill"
         case .deepOcean: "water.waves"
         case .desertSunset: "sun.horizon.fill"
+        case .winterWonderland: "snowflake"
+        case .rainbowSky: "rainbow"
         }
     }
 

@@ -8,7 +8,9 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 public extension Notification.Name {
+    static let kidsArtNewDocument = Notification.Name("org.kidsart.newDocument")
     static let kidsArtOpenDocument = Notification.Name("org.kidsart.openDocument")
+    static let kidsArtOpenGallery = Notification.Name("org.kidsart.openGallery")
     static let kidsArtOpenURL = Notification.Name("org.kidsart.openURL")
     static let kidsArtSaveDocument = Notification.Name("org.kidsart.saveDocument")
     static let kidsArtSaveSlideShow = Notification.Name("org.kidsart.saveSlideShow")
@@ -42,6 +44,8 @@ public struct KidsArtWorkspaceView: View {
     @State private var showPatternEditor = false
     @State private var patternBeingEdited: Pattern16x16?
     @State private var showVoiceNoteSheet = false
+    @State private var showArtworkGallery = false
+    @State private var isDropTargeted = false
     @FocusState private var isTypewriterFocused: Bool
     @State private var typewriterDragStartAnchor: (x: Double, y: Double)?
 
@@ -55,8 +59,28 @@ public struct KidsArtWorkspaceView: View {
             .onKeyPress(characters: CharacterSet(charactersIn: "cnrCNR")) { press in
                 handleColorShortcut(press)
             }
+            .onReceive(NotificationCenter.default.publisher(for: .kidsArtNewDocument)) { note in
+                let preset = (note.object as? String).flatMap(CanvasAspectPreset.init(rawValue:)) ?? .classic4x3
+                session.resetNewDocument(preset: preset)
+                currentFileURL = nil
+                workspaceMode = .paint
+            }
             .onReceive(NotificationCenter.default.publisher(for: .kidsArtOpenDocument)) { _ in
                 openBundle()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .kidsArtOpenGallery)) { _ in
+                showArtworkGallery = true
+            }
+            .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
+                handleDroppedFileProviders(providers)
+            }
+            .overlay {
+                if isDropTargeted {
+                    RoundedRectangle(cornerRadius: 10)
+                        .strokeBorder(Color.accentColor, style: StrokeStyle(lineWidth: 4, dash: [10, 6]))
+                        .padding(6)
+                        .allowsHitTesting(false)
+                }
             }
             .onReceive(NotificationCenter.default.publisher(for: .kidsArtOpenURL)) { note in
                 if let url = note.object as? URL {
@@ -121,6 +145,18 @@ public struct KidsArtWorkspaceView: View {
         }
         .sheet(isPresented: $showVoiceNoteSheet) {
             VoiceNoteSheet(session: session, audioEngine: audioEngine)
+        }
+        .sheet(isPresented: $showArtworkGallery) {
+            ArtworkGallerySheet(
+                session: session,
+                audioEngine: audioEngine,
+                onOpenArtwork: { url in
+                    openDocumentURL(url)
+                },
+                onSendToSlideShow: { buffer, title, voiceWAV in
+                    slideShow.addPaintingSlide(from: buffer, title: title, recordedAudioWAV: voiceWAV)
+                }
+            )
         }
         .onReceive(NotificationCenter.default.publisher(for: .kidsArtOpenStampEditor)) { _ in
             stampBeingEdited = session.activeStamp
@@ -360,6 +396,15 @@ public struct KidsArtWorkspaceView: View {
                 .help("Enter Small Kids Mode (⌥⌘K)")
 
                 Divider().frame(height: 18)
+
+                Button {
+                    showArtworkGallery = true
+                } label: {
+                    Label("Gallery", systemImage: "photo.on.rectangle.angled")
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .help("Browse saved & autosaved drawings (⇧⌘G)")
 
                 Button {
                     openBundle()
@@ -638,22 +683,37 @@ public struct KidsArtWorkspaceView: View {
             return
         }
 
-        do {
+        Task {
             if ext == "png" {
-                let data = try Data(contentsOf: url)
-                if let buf = PixelBuffer.fromPNGData(data) {
+                let result: Result<PixelBuffer?, Error> = await Task.detached(priority: .userInitiated) {
+                    Result {
+                        let data = try Data(contentsOf: url)
+                        return PixelBuffer.fromPNGData(data)
+                    }
+                }.value
+                switch result {
+                case .success(let buf?):
                     session.load(buffer: buf, manifest: KidsArtManifest(width: buf.width, height: buf.height))
                     currentFileURL = nil
                     workspaceMode = .paint
+                case .success(nil):
+                    session.lastStatusBanner = "Could not decode PNG image."
+                case .failure(let error):
+                    session.lastStatusBanner = "Could not open file: \(error.localizedDescription)"
                 }
             } else {
-                let (buf, manifest, voiceWAV) = try KidsArtBundleCodec.readBundleWithAudio(from: url)
-                session.load(buffer: buf, manifest: manifest, voiceNoteWAV: voiceWAV)
-                currentFileURL = url
-                workspaceMode = .paint
+                let result: Result<(PixelBuffer, KidsArtManifest, Data?), Error> = await Task.detached(priority: .userInitiated) {
+                    Result { try KidsArtBundleCodec.readBundleWithAudio(from: url) }
+                }.value
+                switch result {
+                case .success(let (buf, manifest, voiceWAV)):
+                    session.load(buffer: buf, manifest: manifest, voiceNoteWAV: voiceWAV)
+                    currentFileURL = url
+                    workspaceMode = .paint
+                case .failure(let error):
+                    session.lastStatusBanner = "Could not open file: \(error.localizedDescription)"
+                }
             }
-        } catch {
-            session.lastStatusBanner = "Could not open file: \(error.localizedDescription)"
         }
     }
 
@@ -723,18 +783,68 @@ public struct KidsArtWorkspaceView: View {
         }
         guard workspaceMode == .paint, !session.isTypewriterBoxVisible else { return }
         let pb = NSPasteboard.general
-        if let png = pb.data(forType: .png), let buf = PixelBuffer.fromPNGData(png) {
+        if let png = pb.data(forType: .png), let buf = PixelBuffer.fromPNGData(png, preserveTransparency: true) {
             session.pasteImage(buf)
             return
         }
         if let tiff = pb.data(forType: .tiff),
            let rep = NSBitmapImageRep(data: tiff),
            let png = rep.representation(using: .png, properties: [:]),
-           let buf = PixelBuffer.fromPNGData(png) {
+           let buf = PixelBuffer.fromPNGData(png, preserveTransparency: true) {
             session.pasteImage(buf)
             return
         }
         session.lastStatusBanner = "Clipboard has no image to paste."
+    }
+
+    // MARK: - Finder Drag-and-Drop (.kidart / .kidshow / Images)
+
+    private func handleDroppedFileProviders(_ providers: [NSItemProvider]) -> Bool {
+        guard let provider = providers.first(where: { $0.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) }) else {
+            return false
+        }
+        provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier, options: nil) { item, _ in
+            let resolvedURL: URL?
+            if let data = item as? Data {
+                resolvedURL = URL(dataRepresentation: data, relativeTo: nil)
+            } else if let url = item as? URL {
+                resolvedURL = url
+            } else {
+                resolvedURL = nil
+            }
+            guard let fileURL = resolvedURL else { return }
+            Task { @MainActor in
+                handleDroppedFileURL(fileURL)
+            }
+        }
+        return true
+    }
+
+    private func handleDroppedFileURL(_ url: URL) {
+        let ext = url.pathExtension.lowercased()
+        if ext == KidsArtBundleCodec.fileExtension || ext == SlideShowBundleCodec.fileExtension {
+            openDocumentURL(url)
+            return
+        }
+        // Drop an image file directly onto the Paint canvas as a movable Moving Van sticker!
+        Task {
+            let decoded: PixelBuffer? = await Task.detached(priority: .userInitiated) {
+                guard let nsImg = NSImage(contentsOf: url),
+                      let tiff = nsImg.tiffRepresentation,
+                      let rep = NSBitmapImageRep(data: tiff),
+                      let png = rep.representation(using: .png, properties: [:]) else {
+                    return nil
+                }
+                return PixelBuffer.fromPNGData(png, preserveTransparency: true)
+            }.value
+
+            if let buf = decoded {
+                workspaceMode = .paint
+                session.pasteImage(buf)
+            } else {
+                session.lastStatusBanner = "Drop a .kidart, .kidshow, PNG, or JPEG file onto KidsArt!"
+            }
+        }
     }
 
     private func printCanvas() {

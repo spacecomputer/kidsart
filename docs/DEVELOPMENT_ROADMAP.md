@@ -82,7 +82,15 @@
 **Goal:** Add widescreen 16:9 canvas creation, iconic *Kid Pix Studio* transitions & interactive storybook playback, and expand the clean-room Rubber Stamp library.
 * [x] **Classic `4:3` (`1600×1200`) & Widescreen `16:9` (`1920×1080`) Presets:** `File → New Canvas (4:3 Classic)` (`⌘N`) and `New Widescreen Canvas (16:9)` (`⇧⌘N`) with dynamic Metal canvas texture resizing.
 * [x] **8 Classic SlideShow Transitions + Wacky TV Storybook Mode:** Added **Star Wipe ★** and **Firecracker 🧨** transitions alongside interactive **Click Mode** ("Wait for Click" page-turning with Prev/Next controls and voiceover triggering).
-* [x] **Horizontal Rubber Stamp Flip (`F`) + 7 Bonus Clean-Room Stamps:** Mirror stamps & live hover ghosts horizontally via the tray toggle or `F` key, plus 7 new 32×32 stamps (*Chilly Penguin*, *Zooming Comet*, *Lava Volcano*, *Sailboat*, *Ice Cream Cone*, *Desert Cactus*, *Green Dragon*). **64 automated tests** across all 6 Swift packages.
+* [x] **Horizontal Rubber Stamp Flip (`F`) + 7 Bonus Clean-Room Stamps:** Mirror stamps & live hover ghosts horizontally via the tray toggle or `F` key, plus 7 new 32×32 stamps (*Chilly Penguin*, *Zooming Comet*, *Lava Volcano*, *Sailboat*, *Ice Cream Cone*, *Desert Cactus*, *Green Dragon*).
+* [x] **Milestones 4–7 Hardening (`v1.5.1`):** Transparent PNG clipboard paste for Magic Wand/Lasso shapes, Paint-to-SlideShow voiceover carryover, strict `PCM16WavCodec` chunk & slice safety, `⌘N`/`⇧⌘N` document URL reset, SlideShow recording slide-switch safety + `🎤` badges, keyboard Wacky TV Click Mode (`←`/`→`/`Space`), and **71 automated tests** across all 6 Swift packages.
+
+### Milestone 8 — Artwork Gallery, Finder Drag-and-Drop & Toybox Expansion (`v1.6.0`) — *Implemented*
+**Goal:** Add one-click visual artwork browsing & autosave recovery, Finder drag-and-drop, classic 1-click Undo Guy toggle, `Option`-rainbow Wacky Brushes, and expand the Coloring Book, Stampscape, and Hidden Picture collections.
+* [x] **My Artwork Gallery & Autosave Recovery (`⇧⌘G`):** `ArtworkGalleryStore` + `ArtworkGallerySheet` lets kids save to `~/Pictures/KidsArt Gallery/` with one click, recover Small Kids Mode autosaves, see `🎤` voice-note badges, and open or send artworks straight to SlideShow.
+* [x] **Finder Drag-and-Drop:** Drag `.kidart` / `.kidshow` files onto the window to open them, or drag PNG/JPEG images directly onto the canvas as movable **Moving Van** stickers.
+* [x] **Classic 1-Click Undo Guy Mode & `Option`-Rainbow Wacky Brushes:** `Goodies → Classic 1-Click Undo Guy` restores the 1991 Mac 1-click Undo↔Redo toggle (while `⌘Z`/`⇧⌘Z` remain 40-step), and holding `⌥` turns all 16 Wacky Brushes into vibrant rainbow variants.
+* [x] **Expanded Creative Library:** Added 2 Coloring Pages (*Pirate Ship*, *Robot Lab* — 7 total), 2 Stampscapes (*Snowy Hills*, *Rainbow Sky* — 6 total), and 2 Hidden Pictures (*Pirate Ship*, *Giant Squid* — 6 total). **74 automated tests** across all 6 Swift packages.
 
 ---
 

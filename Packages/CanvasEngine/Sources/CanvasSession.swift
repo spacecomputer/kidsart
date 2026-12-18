@@ -84,6 +84,8 @@ public final class CanvasSession {
     public var lastStatusBanner: String?
     public internal(set) var undoGuyMoodCounter: UInt64 = 0
     public internal(set) var lastUndoWasUndo: Bool = true
+    /// Optional classic 1991 Kid Pix 1-click Undo Guy toggle mode (click alternates Undo/Redo; ⌘Z always multi-step).
+    public var classicUndoGuyToggleMode: Bool = false
 
     /// Hook called by CanvasSession whenever a tool emits a sound cue.
     public var onAudioCue: ((AudioCueID, Double) -> Void)?
@@ -591,6 +593,32 @@ public final class CanvasSession {
         undoGuyMoodCounter &+= 1
         canvasRevision &+= 1
         onAudioCue?(.redoPop, 1.0)
+    }
+
+    /// Handles clicking the Undo Guy dock character:
+    /// - Shift-click always Redoes when available.
+    /// - In Classic 1-Click Toggle Mode, repeated clicks alternate Undo ↔ Redo (1991 Kid Pix safety net).
+    /// - In Modern Multi-Step Mode (default), clicks step backward through all 40 Undo levels.
+    public func handleUndoGuyClick(shiftHeld: Bool) {
+        if shiftHeld, canRedo {
+            redo()
+            return
+        }
+        if classicUndoGuyToggleMode {
+            if lastUndoWasUndo && canRedo {
+                redo()
+            } else if canUndo {
+                undo()
+            } else if canRedo {
+                redo()
+            }
+            return
+        }
+        if canUndo {
+            undo()
+        } else if canRedo {
+            redo()
+        }
     }
 
     public func clearCanvas() {

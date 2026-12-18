@@ -490,4 +490,40 @@ struct StudioTimelineTests {
         #expect(timeline.slideStartFrames[0] == 0)
         #expect(timeline.slideStartFrames[1] > 10)
     }
+
+    @MainActor
+    @Test("v1.5.1: addPaintingSlide carries Paint voiceNoteWAV and duplicateSlide preserves recordedAudioWAV")
+    func v151PaintVoiceCarryoverAndDuplicatePreservesAudio() {
+        let wav = PCM16WavCodec.encode(samples: [0, 5000, -5000, 5000, 0], sampleRate: 44_100)
+        let canvas = PixelBuffer(width: 160, height: 120, fillColor: RGBAColor(hex: 0xFF7B00))
+
+        let show = SlideShowSession()
+        show.addPaintingSlide(from: canvas, title: "Orange Tiger", recordedAudioWAV: wav)
+        #expect(show.slides.count == 1)
+        #expect(show.slides[0].recordedAudioWAV == wav)
+
+        let timeline = show.buildFlattenedTimeline(fps: 10)
+        #expect(timeline.audioClipsByFrame[0] == wav)
+
+        show.duplicateSlide(id: show.slides[0].id)
+        #expect(show.slides.count == 2)
+        #expect(show.slides[1].recordedAudioWAV == wav)
+    }
+
+    @Test("v1.5.1: All 8 SlideTransition modes match exact src at t=0 and exact dst at t=1")
+    func v151AllTransitionBoundaries() {
+        let src = PixelBuffer(width: 120, height: 90, fillColor: RGBAColor(hex: 0xE52521))
+        let dst = PixelBuffer(width: 120, height: 90, fillColor: RGBAColor(hex: 0x0066FF))
+
+        for tr in SlideTransition.allCases {
+            let start = SlideTransitionRenderer.blend(from: src, to: dst, transition: tr, progress: 0.0)
+            let end = SlideTransitionRenderer.blend(from: src, to: dst, transition: tr, progress: 1.0)
+            if tr == .cut {
+                #expect(start.bytes == dst.bytes)
+            } else {
+                #expect(start.bytes == src.bytes, "Transition \(tr) at t=0 should match src")
+            }
+            #expect(end.bytes == dst.bytes, "Transition \(tr) at t=1 should match dst")
+        }
+    }
 }

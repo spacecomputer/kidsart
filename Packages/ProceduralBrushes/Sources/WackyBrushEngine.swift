@@ -4,7 +4,7 @@ import KidsArtCore
 /// Stateful procedural brush runner supporting all 16 classic Wacky Brushes.
 public struct WackyBrushStroke: Sendable {
     public let brushID: WackyBrushID
-    public let baseColor: RGBAColor
+    public private(set) var baseColor: RGBAColor
     public let palette: ColorPalette
     public let baseSize: Int
     private var rng: DeterministicRNG
@@ -29,7 +29,7 @@ public struct WackyBrushStroke: Sendable {
 
     @discardableResult
     public mutating func stamp(at sample: PointerSample, into buffer: PixelBuffer) -> DirtyRect {
-        let scale = sample.modifiers.shift ? 1.85 : 1.0
+        let scale = sample.modifiers.shift ? 1.85 : (sample.modifiers.option ? 1.45 : 1.0)
         let size = max(4, Int((Double(baseSize) * scale).rounded()))
         let prev = lastPoint ?? (sample.x, sample.y)
         let dx = sample.x - prev.x
@@ -37,7 +37,16 @@ public struct WackyBrushStroke: Sendable {
         let dist = hypot(dx, dy)
         arcDistance += dist
         stepCount += 1
-        defer { lastPoint = (sample.x, sample.y) }
+
+        // Holding Option (⌥) activates classic alternate rainbow variation across all 16 Wacky Brushes!
+        let savedBaseColor = baseColor
+        if sample.modifiers.option {
+            baseColor = RGBAColor.fromHue(arcDistance / 160.0 + Double(stepCount % 12) / 12.0)
+        }
+        defer {
+            baseColor = savedBaseColor
+            lastPoint = (sample.x, sample.y)
+        }
 
         let ix = Int(sample.x.rounded())
         let iy = Int(sample.y.rounded())

@@ -219,14 +219,19 @@ public final class SlideShowSession {
 
     public init() {}
 
-    public func addPaintingSlide(from buffer: PixelBuffer, title: String = "My Painting") {
+    public func addPaintingSlide(
+        from buffer: PixelBuffer,
+        title: String = "My Painting",
+        recordedAudioWAV: Data? = nil
+    ) {
         let scaled = Self.resize(buffer, width: Self.exportWidth, height: Self.exportHeight)
         let item = SlideShowItem(
             title: title,
             sourceKind: .painting,
             frames: [scaled],
             durationSeconds: 2.5,
-            transition: .crossDissolve
+            transition: .crossDissolve,
+            recordedAudioWAV: recordedAudioWAV
         )
         slides.append(item)
         selectedSlideID = item.id

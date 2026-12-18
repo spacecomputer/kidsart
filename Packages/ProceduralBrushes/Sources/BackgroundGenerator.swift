@@ -307,6 +307,137 @@ public enum BackgroundGenerator {
                 x0: w * 32 / 100, y0: h * 70 / 100, x1: w * 120 / 100, y1: h * 135 / 100,
                 borderWidth: 0, strokeColor: RGBAColor(hex: 0xA8431B), fillMode: .solidFill, pattern: nil
             )
+
+        case .pirateShip:
+            // Closed sea horizon
+            var arc = 0.0
+            let seaY = h * 76 / 100
+            _ = buffer.drawStrokeSegment(
+                from: (0, Double(seaY)), to: (Double(w - 1), Double(seaY)),
+                strokeWidth: stroke, color: ink, arcDistance: &arc
+            )
+            // Ship hull (closed box + cabin)
+            _ = buffer.drawRectangle(
+                x0: w * 22 / 100, y0: h * 58 / 100, x1: w * 78 / 100, y1: seaY,
+                borderWidth: stroke, strokeColor: ink, fillMode: .outline, pattern: nil
+            )
+            _ = buffer.drawRectangle(
+                x0: w * 60 / 100, y0: h * 46 / 100, x1: w * 78 / 100, y1: h * 58 / 100,
+                borderWidth: stroke, strokeColor: ink, fillMode: .outline, pattern: nil
+            )
+            // Portholes
+            for px in [w * 34 / 100, w * 46 / 100, w * 58 / 100] {
+                _ = buffer.drawOval(
+                    x0: px - w * 3 / 100, y0: h * 64 / 100, x1: px + w * 3 / 100, y1: h * 71 / 100,
+                    borderWidth: stroke, strokeColor: ink, fillMode: .outline, pattern: nil
+                )
+            }
+            // Mast & big billowing rectangular sail + pirate pennant flag
+            _ = buffer.drawRectangle(
+                x0: w * 46 / 100, y0: h * 14 / 100, x1: w * 49 / 100, y1: h * 58 / 100,
+                borderWidth: stroke, strokeColor: ink, fillMode: .outline, pattern: nil
+            )
+            _ = buffer.drawRectangle(
+                x0: w * 26 / 100, y0: h * 24 / 100, x1: w * 64 / 100, y1: h * 48 / 100,
+                borderWidth: stroke, strokeColor: ink, fillMode: .outline, pattern: nil
+            )
+            drawTriangleOutline(
+                buffer,
+                x0: w * 49 / 100, y0: h * 14 / 100,
+                x1: w * 66 / 100, y1: h * 18 / 100,
+                x2: w * 49 / 100, y2: h * 22 / 100,
+                stroke: stroke, color: ink
+            )
+            // Sun
+            _ = buffer.drawOval(
+                x0: w * 80 / 100, y0: h * 8 / 100, x1: w * 92 / 100, y1: h * 24 / 100,
+                borderWidth: stroke, strokeColor: ink, fillMode: .outline, pattern: nil
+            )
+
+        case .robotWorkshop:
+            // Closed floor line
+            var arc = 0.0
+            let floorY = h * 80 / 100
+            _ = buffer.drawStrokeSegment(
+                from: (0, Double(floorY)), to: (Double(w - 1), Double(floorY)),
+                strokeWidth: stroke, color: ink, arcDistance: &arc
+            )
+            // Giant friendly robot torso, head, belly screen, arms & legs
+            _ = buffer.drawRectangle(
+                x0: w * 34 / 100, y0: h * 36 / 100, x1: w * 66 / 100, y1: h * 68 / 100,
+                borderWidth: stroke, strokeColor: ink, fillMode: .outline, pattern: nil
+            )
+            _ = buffer.drawRectangle(
+                x0: w * 40 / 100, y0: h * 42 / 100, x1: w * 60 / 100, y1: h * 58 / 100,
+                borderWidth: stroke, strokeColor: ink, fillMode: .outline, pattern: nil
+            )
+            _ = buffer.drawRectangle(
+                x0: w * 38 / 100, y0: h * 16 / 100, x1: w * 62 / 100, y1: h * 36 / 100,
+                borderWidth: stroke, strokeColor: ink, fillMode: .outline, pattern: nil
+            )
+            // Eyes & antenna bulb
+            _ = buffer.drawOval(x0: w * 43 / 100, y0: h * 22 / 100, x1: w * 49 / 100, y1: h * 29 / 100, borderWidth: stroke, strokeColor: ink, fillMode: .outline, pattern: nil)
+            _ = buffer.drawOval(x0: w * 51 / 100, y0: h * 22 / 100, x1: w * 57 / 100, y1: h * 29 / 100, borderWidth: stroke, strokeColor: ink, fillMode: .outline, pattern: nil)
+            _ = buffer.drawOval(x0: w * 47 / 100, y0: h * 6 / 100, x1: w * 53 / 100, y1: h * 14 / 100, borderWidth: stroke, strokeColor: ink, fillMode: .outline, pattern: nil)
+            // Arms & legs
+            _ = buffer.drawRectangle(x0: w * 20 / 100, y0: h * 40 / 100, x1: w * 34 / 100, y1: h * 48 / 100, borderWidth: stroke, strokeColor: ink, fillMode: .outline, pattern: nil)
+            _ = buffer.drawRectangle(x0: w * 66 / 100, y0: h * 40 / 100, x1: w * 80 / 100, y1: h * 48 / 100, borderWidth: stroke, strokeColor: ink, fillMode: .outline, pattern: nil)
+            _ = buffer.drawRectangle(x0: w * 38 / 100, y0: h * 68 / 100, x1: w * 47 / 100, y1: floorY, borderWidth: stroke, strokeColor: ink, fillMode: .outline, pattern: nil)
+            _ = buffer.drawRectangle(x0: w * 53 / 100, y0: h * 68 / 100, x1: w * 62 / 100, y1: floorY, borderWidth: stroke, strokeColor: ink, fillMode: .outline, pattern: nil)
+
+        case .winterWonderland:
+            fillVerticalGradient(buffer, top: RGBAColor(hex: 0x3B82F6), bottom: RGBAColor(hex: 0xE0F2FE))
+            // Snowy rolling hills
+            _ = buffer.drawOval(
+                x0: -w / 6, y0: h * 62 / 100, x1: w * 68 / 100, y1: h * 130 / 100,
+                borderWidth: 0, strokeColor: RGBAColor(hex: 0xF8FAFC), fillMode: .solidFill, pattern: nil
+            )
+            _ = buffer.drawOval(
+                x0: w * 35 / 100, y0: h * 66 / 100, x1: w * 115 / 100, y1: h * 135 / 100,
+                borderWidth: 0, strokeColor: RGBAColor(hex: 0xE2E8F0), fillMode: .solidFill, pattern: nil
+            )
+            // Falling snow dots
+            var rng = DeterministicRNG(seed: 0x5A0F_2027)
+            for _ in 0..<85 {
+                let sx = rng.nextInt(0...(w - 1))
+                let sy = rng.nextInt(0...(h * 70 / 100))
+                let r = rng.nextInt(2...max(4, min(w, h) / 140))
+                _ = buffer.drawDisc(cx: sx, cy: sy, radius: r, color: .white)
+            }
+
+        case .rainbowSky:
+            fillVerticalGradient(buffer, top: RGBAColor(hex: 0x7DD3FC), bottom: RGBAColor(hex: 0xFEF9C3))
+            // Giant pastel rainbow arc across sky
+            let bands: [RGBAColor] = [
+                RGBAColor(hex: 0xFF6B6B),
+                RGBAColor(hex: 0xFFA94D),
+                RGBAColor(hex: 0xFFE066),
+                RGBAColor(hex: 0x69DB7C),
+                RGBAColor(hex: 0x4DABF7),
+                RGBAColor(hex: 0xB197FC)
+            ]
+            let cx = Double(w) * 0.5
+            let cy = Double(h) * 0.85
+            let maxR = Double(min(w, h)) * 0.72
+            let bandThick = Double(min(w, h)) * 0.055
+            for y in 0..<h {
+                let dy = Double(y) - cy
+                for x in 0..<w {
+                    let dx = Double(x) - cx
+                    let dist = hypot(dx, dy)
+                    let idx = Int((maxR - dist) / bandThick)
+                    if idx >= 0 && idx < bands.count && y < h * 80 / 100 {
+                        buffer.setPixel(x: x, y: y, color: bands[idx])
+                    }
+                }
+            }
+            // Fluffy clouds anchoring both ends of the rainbow
+            for (cloudX, cloudY) in [(w * 16 / 100, h * 76 / 100), (w * 84 / 100, h * 76 / 100)] {
+                let cr = min(w, h) / 11
+                _ = buffer.drawDisc(cx: cloudX - cr, cy: cloudY, radius: cr, color: .white)
+                _ = buffer.drawDisc(cx: cloudX, cy: cloudY - cr / 2, radius: cr + cr / 5, color: .white)
+                _ = buffer.drawDisc(cx: cloudX + cr, cy: cloudY, radius: cr, color: .white)
+            }
         }
 
         return buffer

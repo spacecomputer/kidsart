@@ -373,6 +373,7 @@ public struct BottomOptionsTray: View {
                     ) {
                         StampPreviewView(stamp: stamp)
                             .frame(width: 34, height: 34)
+                            .scaleEffect(x: session.flipStampHorizontally ? -1 : 1, y: 1)
                     } action: {
                         session.activeStampID = stamp.id
                     }
@@ -872,13 +873,7 @@ public struct UndoGuyView: View {
                 withAnimation(.spring(response: 0.28, dampingFraction: 0.5)) {
                     isPressed = true
                 }
-                if NSEvent.modifierFlags.contains(.shift), session.canRedo {
-                    session.redo()
-                } else if session.canUndo {
-                    session.undo()
-                } else if session.canRedo {
-                    session.redo()
-                }
+                session.handleUndoGuyClick(shiftHeld: NSEvent.modifierFlags.contains(.shift))
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.22) {
                     isPressed = false
                 }

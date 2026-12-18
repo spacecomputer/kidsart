@@ -51,12 +51,18 @@ struct KidsArtApp: App {
         .commands {
             CommandGroup(replacing: .newItem) {
                 Button("New Canvas (4:3 Classic)") {
-                    session.resetNewDocument(preset: .classic4x3)
+                    NotificationCenter.default.post(
+                        name: .kidsArtNewDocument,
+                        object: CanvasAspectPreset.classic4x3.rawValue
+                    )
                 }
                 .keyboardShortcut("n", modifiers: .command)
 
                 Button("New Widescreen Canvas (16:9)") {
-                    session.resetNewDocument(preset: .widescreen16x9)
+                    NotificationCenter.default.post(
+                        name: .kidsArtNewDocument,
+                        object: CanvasAspectPreset.widescreen16x9.rawValue
+                    )
                 }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
 
@@ -64,6 +70,11 @@ struct KidsArtApp: App {
                     NotificationCenter.default.post(name: .kidsArtOpenDocument, object: nil)
                 }
                 .keyboardShortcut("o", modifiers: .command)
+
+                Button("My Artwork Gallery…") {
+                    NotificationCenter.default.post(name: .kidsArtOpenGallery, object: nil)
+                }
+                .keyboardShortcut("g", modifiers: [.command, .shift])
             }
 
             CommandGroup(replacing: .saveItem) {
@@ -175,6 +186,11 @@ struct KidsArtApp: App {
                 Button("Next Color Palette") {
                     session.cyclePalette(forward: true)
                 }
+
+                Toggle("Classic 1-Click Undo Guy", isOn: Binding(
+                    get: { session.classicUndoGuyToggleMode },
+                    set: { session.classicUndoGuyToggleMode = $0 }
+                ))
 
                 Toggle("Mute Sound Effects", isOn: Binding(
                     get: { audioEngine.isMuted },

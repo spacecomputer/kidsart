@@ -166,6 +166,8 @@ public enum HiddenPictureID: String, CaseIterable, Identifiable, Sendable, Codab
     case rocketShip
     case dinosaur
     case sailboat
+    case pirateShip
+    case friendlySquid
 
     public var id: String { rawValue }
 
@@ -175,6 +177,8 @@ public enum HiddenPictureID: String, CaseIterable, Identifiable, Sendable, Codab
         case .rocketShip: "Rocket"
         case .dinosaur: "Dino"
         case .sailboat: "Sailboat"
+        case .pirateShip: "Pirate Ship"
+        case .friendlySquid: "Giant Squid"
         }
     }
 }

@@ -895,4 +895,138 @@ struct CanvasEngineTests {
 
         #expect(s1.committedBuffer.bytes != s2.committedBuffer.bytes)
     }
+
+    @MainActor
+    @Test("v1.5.1: Magic Wand copy -> PNG -> transparent paste preserves shape mask without white box corners")
+    func v151MagicWandTransparentClipboardPaste() {
+        let session = CanvasSession(width: 200, height: 160)
+        let red = RGBAColor(hex: 0xE52521)
+        let blue = RGBAColor(hex: 0x0066FF)
+
+        // Draw a small red circle on the left and a large blue backdrop box at the center
+        session.selectTool(.oval)
+        session.shapeFillMode = .solidFill
+        session.activeColor = red
+        session.beginPointer(PointerSample(x: 10, y: 50))
+        session.endPointer(PointerSample(x: 50, y: 90))
+
+        session.selectTool(.rectangle)
+        session.shapeFillMode = .solidFill
+        session.activeColor = blue
+        session.beginPointer(PointerSample(x: 65, y: 45))
+        session.endPointer(PointerSample(x: 135, y: 115))
+
+        // Lift red circle with Magic Wand, copy to PNG, cancel lift, decode with preserveTransparency: true, and paste!
+        session.selectTool(.movingVan)
+        session.movingVanSelectionMode = .magicWand
+        session.beginPointer(PointerSample(x: 30, y: 70))
+        session.endPointer(PointerSample(x: 30, y: 70))
+        let copied = session.copySelectionOrCanvas()
+        session.cancelFloatingSelection()
+
+        guard let png = copied.pngData(),
+              let pastedBuf = PixelBuffer.fromPNGData(png, preserveTransparency: true) else {
+            Issue.record("PNG clipboard round-trip failed")
+            return
+        }
+
+        session.pasteImage(pastedBuf)
+        session.commitFloatingSelectionIfNeeded()
+
+        // Center of pasted red circle at (100, 80) is red, while bounding corner at (82, 62) stays BLUE (not white!)
+        #expect(session.committedBuffer.pixel(x: 100, y: 80) == red)
+        #expect(session.committedBuffer.pixel(x: 82, y: 62) == blue)
+    }
+
+    @MainActor
+    @Test("v1.5.1: resetNewDocument(preset: .widescreen16x9) clears voiceNoteWAV and Undo history")
+    func v151ResetNewDocumentClearsVoiceAndUndo() {
+        let session = CanvasSession(width: 200, height: 150)
+        session.voiceNoteWAV = PCM16WavCodec.encode(samples: [100, -100, 200], sampleRate: 44_100)
+        session.selectTool(.wackyPencil)
+        session.beginPointer(PointerSample(x: 20, y: 20))
+        session.endPointer(PointerSample(x: 40, y: 40))
+        #expect(session.canUndo)
+        #expect(session.voiceNoteWAV != nil)
+
+        session.resetNewDocument(preset: .widescreen16x9)
+        #expect(session.committedBuffer.width == 1920 && session.committedBuffer.height == 1080)
+        #expect(session.voiceNoteWAV == nil)
+        #expect(!session.canUndo)
+    }
+
+    @Test("v1.6.0: ArtworkGalleryStore saves, lists Gallery + Autosave entries with voice badges, and deletes cleanly")
+    func v160ArtworkGalleryStoreLifecycle() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("KidsArtGalleryTest-\(UUID().uuidString)", isDirectory: true)
+        let galleryDir = root.appendingPathComponent("Gallery", isDirectory: true)
+        let autosaveDir = root.appendingPathComponent("Autosave", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let buf = PixelBuffer(width: 120, height: 90, fillColor: RGBAColor(hex: 0xFFD500))
+        let wav = PCM16WavCodec.encode(samples: [0, 3000, -3000, 0], sampleRate: 44_100)
+
+        let savedURL = try ArtworkGalleryStore.saveToGallery(
+            buffer: buf,
+            manifest: KidsArtManifest(width: 120, height: 90),
+            voiceNoteWAV: wav,
+            title: "Space Cat",
+            galleryDirectory: galleryDir
+        )
+
+        try FileManager.default.createDirectory(at: autosaveDir, withIntermediateDirectories: true)
+        let autoURL = autosaveDir.appendingPathComponent("Autosave.kidart", isDirectory: true)
+        try KidsArtBundleCodec.writeBundle(to: autoURL, buffer: buf, manifest: KidsArtManifest(width: 120, height: 90))
+
+        let entries = ArtworkGalleryStore.loadEntries(galleryDirectory: galleryDir, autosaveDirectory: autosaveDir)
+        #expect(entries.count == 2)
+        let galleryItem = entries.first { $0.url.resolvingSymlinksInPath() == savedURL.resolvingSymlinksInPath() }
+        let autoItem = entries.first { $0.url.resolvingSymlinksInPath() == autoURL.resolvingSymlinksInPath() }
+        #expect(galleryItem != nil && galleryItem?.hasVoiceNote == true && galleryItem?.isAutosave == false)
+        #expect(galleryItem?.thumbnailPNGData != nil)
+        #expect(autoItem != nil && autoItem?.isAutosave == true && autoItem?.hasVoiceNote == false)
+
+        try ArtworkGalleryStore.deleteEntry(at: savedURL)
+        let afterDelete = ArtworkGalleryStore.loadEntries(galleryDirectory: galleryDir, autosaveDirectory: autosaveDir)
+        #expect(afterDelete.count == 1)
+    }
+
+    @MainActor
+    @Test("v1.6.0: Classic 1-Click Undo Guy mode toggles Undo/Redo while Shift-click always Redoes")
+    func v160ClassicUndoGuyToggleMode() {
+        let session = CanvasSession(width: 120, height: 120)
+        let red = RGBAColor(hex: 0xE52521)
+        let blue = RGBAColor(hex: 0x0066FF)
+
+        session.selectTool(.rectangle)
+        session.shapeFillMode = .solidFill
+        session.activeColor = red
+        session.beginPointer(PointerSample(x: 10, y: 10))
+        session.endPointer(PointerSample(x: 40, y: 40))
+
+        session.activeColor = blue
+        session.beginPointer(PointerSample(x: 60, y: 60))
+        session.endPointer(PointerSample(x: 90, y: 90))
+
+        // Classic 1-Click Toggle Mode: click 1 undoes blue, click 2 redoes blue, click 3 undoes blue again
+        session.classicUndoGuyToggleMode = true
+        session.handleUndoGuyClick(shiftHeld: false)
+        #expect(session.committedBuffer.pixel(x: 75, y: 75) == .white)
+        #expect(session.committedBuffer.pixel(x: 25, y: 25) == red)
+
+        session.handleUndoGuyClick(shiftHeld: false)
+        #expect(session.committedBuffer.pixel(x: 75, y: 75) == blue)
+
+        session.handleUndoGuyClick(shiftHeld: false)
+        #expect(session.committedBuffer.pixel(x: 75, y: 75) == .white)
+
+        // Modern Multi-Step Mode: Shift-click Redoes, normal clicks step back all the way to blank!
+        session.classicUndoGuyToggleMode = false
+        session.handleUndoGuyClick(shiftHeld: true)
+        #expect(session.committedBuffer.pixel(x: 75, y: 75) == blue)
+
+        session.handleUndoGuyClick(shiftHeld: false)
+        session.handleUndoGuyClick(shiftHeld: false)
+        #expect(session.committedBuffer.pixel(x: 25, y: 25) == .white)
+    }
 }
