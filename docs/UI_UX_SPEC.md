@@ -107,7 +107,10 @@ Selecting any tool in the Left Dock immediately swaps the Bottom Tray content:
    * In ABC Stamps Mode: clickable `A–Z`, `0–9`, `! ? ★ ♥` tiles + size pills (`1×`, `2×`, `3×`, `5×`)
    * In Typewriter Mode: Size slider (`28–160 pt`), floating on-canvas text box with **"Speak!"** and **"Stamp Text"** buttons
 10. **Backgrounds / Stampscapes:**
-    * Category toggle: **Coloring Pages** (7 Paint-Can-ready line art pages) vs. **Stampscapes** (6 full-color scenic backdrops)
+    * Category toggle: **Coloring Pages** (9 Paint-Can-ready line art pages: *Castle*, *Ocean Reef*, *Space Base*, *Sunny Farm*, *Dino Valley*, *Pirate Ship*, *Robot Lab*, *Treehouse*, *Butterflies* — exportable as a 10-page printable activity booklet via **File → Export Coloring Book Pack (PDF)…**) vs. **Stampscapes** (8 full-color scenic backdrops including *Coral Reef* and *Candy Land*)
+11. **Undo Guy & History Peek:**
+    * Bottom-left animated Undo Guy button (`⌘Z` / `Shift`-click Redo / optional Classic 1-Click Undo↔Redo toggle) plus a top-left **History Peek** clock popover for 1-click jump-to-step across all 40 LZ4 Undo/Redo steps.
+    * Custom 32×32 Stamps & 16×16 Patterns can be shared offline across Macs via **Goodies → Export / Import Stamps & Patterns (`.kidstamp`)** or Finder drag-and-drop.
 
 ---
 

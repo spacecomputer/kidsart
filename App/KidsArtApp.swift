@@ -94,6 +94,10 @@ struct KidsArtApp: App {
                     NotificationCenter.default.post(name: .kidsArtExportPDF, object: nil)
                 }
                 .keyboardShortcut("e", modifiers: [.option, .command])
+
+                Button("Export Coloring Book Pack (PDF)…") {
+                    NotificationCenter.default.post(name: .kidsArtExportColoringBookPDF, object: nil)
+                }
             }
 
             CommandGroup(replacing: .printItem) {
@@ -149,6 +153,14 @@ struct KidsArtApp: App {
 
                 Button("16×16 Pattern Editor…") {
                     NotificationCenter.default.post(name: .kidsArtOpenPatternEditor, object: nil)
+                }
+
+                Button("Export My Stamps & Patterns (.kidstamp)…") {
+                    NotificationCenter.default.post(name: .kidsArtExportStampPack, object: nil)
+                }
+
+                Button("Import Stamps & Patterns (.kidstamp)…") {
+                    NotificationCenter.default.post(name: .kidsArtImportStampPack, object: nil)
                 }
 
                 Button("Record Voice Note…") {

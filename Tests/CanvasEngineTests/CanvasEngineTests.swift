@@ -1,4 +1,5 @@
 @testable import CanvasEngine
+import CoreGraphics
 import Foundation
 import KidsArtCore
 import Metal
@@ -1138,5 +1139,117 @@ struct CanvasEngineTests {
         let stamp = StampItem.fromPixelBuffer(masked, name: "Purple Dot")
         #expect(stamp.pixel(x: 16, y: 16) == purple)
         #expect(stamp.pixel(x: 1, y: 1).a == 0, "Masked circle corners stay transparent in the resulting 32x32 stamp")
+    }
+
+    @Test("v1.8.0: KidsArtBundleCodec.exportColoringBookPackPDF generates valid multi-page PDF with cover + all coloring pages")
+    func v180ColoringBookPackPDFExport() throws {
+        let pdfURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("KidsArtColoringBook-\(UUID().uuidString).pdf")
+        defer { try? FileManager.default.removeItem(at: pdfURL) }
+
+        let coloringPages = BackgroundSceneID.scenes(in: .coloringPages)
+        #expect(coloringPages.count == 9)
+
+        try KidsArtBundleCodec.exportColoringBookPackPDF(scenes: coloringPages, to: pdfURL)
+        guard let provider = CGDataProvider(url: pdfURL as CFURL),
+              let doc = CGPDFDocument(provider) else {
+            Issue.record("Expected readable multi-page CGPDFDocument")
+            return
+        }
+        // Cover page + 9 coloring pages = 10 pages total!
+        #expect(doc.numberOfPages == coloringPages.count + 1)
+    }
+
+    @MainActor
+    @Test("v1.8.0: CustomAssetPackCodec (.kidstamp) round-trips custom stamps/patterns and protects built-in IDs on import")
+    func v180CustomAssetPackRoundTripAndImport() throws {
+        let packURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("ClassroomPack-\(UUID().uuidString).kidstamp")
+        defer { try? FileManager.default.removeItem(at: packURL) }
+
+        let sourceSession = CanvasSession(
+            width: 120,
+            height: 90,
+            stampLibrary: StampLibrary(storageURL: nil),
+            patternLibrary: PatternLibrary(storageURL: nil)
+        )
+        var customStamp = StampItem.makeBlank(name: "Star Sticker")
+        customStamp.setPixel(x: 16, y: 16, color: RGBAColor(hex: 0xFFD500))
+        sourceSession.stampLibrary.saveCustomStamp(customStamp)
+
+        let customPattern = Pattern16x16(id: "custom-pat-stripes", name: "My Stripes", rows: [UInt16](repeating: 0xF0F0, count: 16))
+        sourceSession.patternLibrary.saveCustomPattern(customPattern)
+
+        let pack = sourceSession.buildCustomAssetPack(title: "Room 4B Pack")
+        #expect(pack.stamps.count == 1)
+        #expect(pack.patterns.count == 1)
+        try CustomAssetPackCodec.write(pack, to: packURL)
+
+        let decoded = try CustomAssetPackCodec.read(from: packURL)
+        #expect(decoded.stamps.count == 1 && decoded.patterns.count == 1)
+
+        // Importing into a fresh session preserves both assets and refuses overwriting built-in IDs!
+        let targetSession = CanvasSession(
+            width: 120,
+            height: 90,
+            stampLibrary: StampLibrary(storageURL: nil),
+            patternLibrary: PatternLibrary(storageURL: nil)
+        )
+        let result = targetSession.importCustomAssetPack(decoded)
+        #expect(result.stampsImported == 1 && result.patternsImported == 1)
+        #expect(targetSession.stampLibrary.stamp(withID: customStamp.id) != nil)
+        #expect(targetSession.patternLibrary.patterns.contains(where: { $0.id == customPattern.id }))
+
+        // Attempting to import a stamp/pattern using a built-in ID ("cat") remaps it safely without clobbering "cat"
+        let collidingStamp = StampItem(id: "cat", name: "Impostor Cat", category: .myStamps, pixels: customStamp.pixels, isCustom: true)
+        let collidingPack = CustomAssetPack(title: "Collision Test", stamps: [collidingStamp], patterns: [])
+        _ = targetSession.importCustomAssetPack(collidingPack)
+        #expect(targetSession.stampLibrary.stamp(withID: "cat")?.isCustom == false)
+    }
+
+    @MainActor
+    @Test("v1.8.0: Undo Guy History Peek lists steps and jumpToUndoStep restores exact pixels backward and forward")
+    func v180UndoHistoryPeekAndJumpToStep() {
+        let session = CanvasSession(width: 120, height: 120)
+        let red = RGBAColor(hex: 0xE52521)
+        let green = RGBAColor(hex: 0x2ECC40)
+        let blue = RGBAColor(hex: 0x0066FF)
+
+        session.selectTool(.rectangle)
+        session.shapeFillMode = .solidFill
+
+        session.activeColor = red
+        session.beginPointer(PointerSample(x: 10, y: 10))
+        session.endPointer(PointerSample(x: 35, y: 35))
+
+        session.activeColor = green
+        session.beginPointer(PointerSample(x: 45, y: 45))
+        session.endPointer(PointerSample(x: 70, y: 70))
+
+        session.activeColor = blue
+        session.beginPointer(PointerSample(x: 80, y: 80))
+        session.endPointer(PointerSample(x: 105, y: 105))
+
+        let entries = session.undoHistoryEntries
+        #expect(entries.count == 4) // step 0 (Starting Canvas) + 3 shapes
+        #expect(entries.last?.isCurrent == true && entries.last?.stepIndex == 3)
+
+        // Jump straight back from step 3 -> step 1 (only red box remains!)
+        session.jumpToUndoStep(1)
+        #expect(session.committedBuffer.pixel(x: 22, y: 22) == red)
+        #expect(session.committedBuffer.pixel(x: 55, y: 55) == .white)
+        #expect(session.committedBuffer.pixel(x: 92, y: 92) == .white)
+        #expect(session.undoHistoryEntries[1].isCurrent == true)
+        #expect(session.undoHistoryEntries[2].isRedo == true && session.undoHistoryEntries[3].isRedo == true)
+
+        // Jump forward to step 3 (all 3 boxes restored!) and clamp out-of-range safely
+        session.jumpToUndoStep(999)
+        #expect(session.committedBuffer.pixel(x: 22, y: 22) == red)
+        #expect(session.committedBuffer.pixel(x: 55, y: 55) == green)
+        #expect(session.committedBuffer.pixel(x: 92, y: 92) == blue)
+
+        // Jump to step 0 (clean blank white canvas)
+        session.jumpToUndoStep(-5)
+        #expect(session.committedBuffer.pixel(x: 22, y: 22) == .white)
     }
 }

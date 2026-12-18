@@ -875,6 +875,7 @@ private struct TrayTileButton<Content: View>: View {
 public struct UndoGuyView: View {
     public let session: CanvasSession
     @State private var isPressed = false
+    @State private var showHistoryPopover = false
 
     public init(session: CanvasSession) {
         self.session = session
@@ -931,6 +932,60 @@ public struct UndoGuyView: View {
                 .padding(4)
                 .help("Redo (⇧⌘Z)")
                 .accessibilityLabel("Redo")
+            }
+
+            if session.canUndo || session.canRedo {
+                Button {
+                    showHistoryPopover.toggle()
+                } label: {
+                    Image(systemName: "clock.arrow.circlepath")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(.orange)
+                        .padding(3)
+                        .background(Circle().fill(.white.opacity(0.92)))
+                }
+                .buttonStyle(.plain)
+                .padding(4)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .help("Peek Undo History and jump to any step")
+                .accessibilityLabel("Undo History")
+                .popover(isPresented: $showHistoryPopover, arrowEdge: .top) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Undo Guy History")
+                            .font(.headline)
+                        Text("Click any step to jump back or forward:")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        ScrollView {
+                            VStack(alignment: .leading, spacing: 4) {
+                                ForEach(session.undoHistoryEntries.reversed()) { entry in
+                                    Button {
+                                        session.jumpToUndoStep(entry.stepIndex)
+                                        showHistoryPopover = false
+                                    } label: {
+                                        HStack(spacing: 8) {
+                                            Image(systemName: entry.isCurrent ? "checkmark.circle.fill" : (entry.isRedo ? "arrow.uturn.forward" : "clock"))
+                                                .foregroundStyle(entry.isCurrent ? Color.accentColor : (entry.isRedo ? .secondary : .orange))
+                                            Text("\(entry.stepIndex). \(entry.label)")
+                                                .font(.caption.weight(entry.isCurrent ? .bold : .regular))
+                                                .foregroundStyle(entry.isRedo ? .secondary : .primary)
+                                            Spacer()
+                                        }
+                                        .padding(.horizontal, 8)
+                                        .padding(.vertical, 5)
+                                        .background(
+                                            RoundedRectangle(cornerRadius: 6)
+                                                .fill(entry.isCurrent ? Color.accentColor.opacity(0.15) : Color.clear)
+                                        )
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                        }
+                        .frame(width: 240, height: 220)
+                    }
+                    .padding(12)
+                }
             }
         }
     }

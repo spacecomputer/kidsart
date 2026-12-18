@@ -602,6 +602,35 @@ public final class CanvasSession {
         onAudioCue?(.redoPop, 1.0)
     }
 
+    public var undoHistoryEntries: [UndoHistoryEntry] {
+        undoStack.historyEntries
+    }
+
+    /// Jumps directly to any step in the 40-step LZ4 Undo/Redo history timeline (0 = starting canvas).
+    public func jumpToUndoStep(_ targetStep: Int) {
+        commitFloatingSelectionIfNeeded()
+        let maxStep = undoStack.undoCount + undoStack.redoCount
+        let clamped = max(0, min(maxStep, targetStep))
+        let current = undoStack.undoCount
+        guard clamped != current else { return }
+
+        if clamped < current {
+            for _ in 0..<(current - clamped) {
+                _ = undoStack.undo(into: committedBuffer)
+            }
+            lastUndoWasUndo = true
+            onAudioCue?(.undoGuy, 1.0)
+        } else {
+            for _ in 0..<(clamped - current) {
+                _ = undoStack.redo(into: committedBuffer)
+            }
+            lastUndoWasUndo = false
+            onAudioCue?(.redoPop, 1.0)
+        }
+        undoGuyMoodCounter &+= 1
+        canvasRevision &+= 1
+    }
+
     /// Handles clicking the Undo Guy dock character:
     /// - Shift-click always Redoes when available.
     /// - In Classic 1-Click Toggle Mode, repeated clicks alternate Undo ↔ Redo (1991 Kid Pix safety net).

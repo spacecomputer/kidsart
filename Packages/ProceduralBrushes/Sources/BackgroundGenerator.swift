@@ -438,6 +438,134 @@ public enum BackgroundGenerator {
                 _ = buffer.drawDisc(cx: cloudX, cy: cloudY - cr / 2, radius: cr + cr / 5, color: .white)
                 _ = buffer.drawDisc(cx: cloudX + cr, cy: cloudY, radius: cr, color: .white)
             }
+
+        case .treehouseFort:
+            // Closed grass ground line
+            var arc = 0.0
+            let groundY = h * 82 / 100
+            _ = buffer.drawStrokeSegment(
+                from: (0, Double(groundY)), to: (Double(w - 1), Double(groundY)),
+                strokeWidth: stroke, color: ink, arcDistance: &arc
+            )
+            // Sturdy tree trunk
+            _ = buffer.drawRectangle(
+                x0: w * 40 / 100, y0: h * 50 / 100, x1: w * 60 / 100, y1: groundY,
+                borderWidth: stroke, strokeColor: ink, fillMode: .outline, pattern: nil
+            )
+            // Big fluffy leafy canopy behind the wooden fort
+            _ = buffer.drawOval(
+                x0: w * 18 / 100, y0: h * 10 / 100, x1: w * 82 / 100, y1: h * 56 / 100,
+                borderWidth: stroke, strokeColor: ink, fillMode: .outline, pattern: nil
+            )
+            // Wooden treehouse fort cabin (filled white first so Paint Can fills cabin separately from leaves!)
+            _ = buffer.drawRectangle(
+                x0: w * 32 / 100, y0: h * 30 / 100, x1: w * 68 / 100, y1: h * 54 / 100,
+                borderWidth: 1, strokeColor: .white, fillMode: .solidFill, pattern: nil
+            )
+            _ = buffer.drawRectangle(
+                x0: w * 32 / 100, y0: h * 30 / 100, x1: w * 68 / 100, y1: h * 54 / 100,
+                borderWidth: stroke, strokeColor: ink, fillMode: .outline, pattern: nil
+            )
+            // Fort roof triangle + window + door
+            drawTriangleOutline(
+                buffer,
+                x0: w * 28 / 100, y0: h * 30 / 100,
+                x1: w * 50 / 100, y1: h * 15 / 100,
+                x2: w * 72 / 100, y2: h * 30 / 100,
+                stroke: stroke, color: ink
+            )
+            _ = buffer.drawRectangle(
+                x0: w * 38 / 100, y0: h * 36 / 100, x1: w * 48 / 100, y1: h * 46 / 100,
+                borderWidth: stroke, strokeColor: ink, fillMode: .outline, pattern: nil
+            )
+            _ = buffer.drawRectangle(
+                x0: w * 54 / 100, y0: h * 38 / 100, x1: w * 63 / 100, y1: h * 54 / 100,
+                borderWidth: stroke, strokeColor: ink, fillMode: .outline, pattern: nil
+            )
+            // Sun
+            _ = buffer.drawOval(
+                x0: w * 82 / 100, y0: h * 8 / 100, x1: w * 94 / 100, y1: h * 24 / 100,
+                borderWidth: stroke, strokeColor: ink, fillMode: .outline, pattern: nil
+            )
+
+        case .butterflyGarden:
+            // Closed meadow line
+            var arc = 0.0
+            let meadowY = h * 80 / 100
+            _ = buffer.drawStrokeSegment(
+                from: (0, Double(meadowY)), to: (Double(w - 1), Double(meadowY)),
+                strokeWidth: stroke, color: ink, arcDistance: &arc
+            )
+            // Giant Paint-Can-ready butterfly: 4 large closed wings + center body + head
+            _ = buffer.drawOval(x0: w * 18 / 100, y0: h * 14 / 100, x1: w * 46 / 100, y1: h * 46 / 100, borderWidth: stroke, strokeColor: ink, fillMode: .outline, pattern: nil)
+            _ = buffer.drawOval(x0: w * 54 / 100, y0: h * 14 / 100, x1: w * 82 / 100, y1: h * 46 / 100, borderWidth: stroke, strokeColor: ink, fillMode: .outline, pattern: nil)
+            _ = buffer.drawOval(x0: w * 24 / 100, y0: h * 44 / 100, x1: w * 46 / 100, y1: h * 68 / 100, borderWidth: stroke, strokeColor: ink, fillMode: .outline, pattern: nil)
+            _ = buffer.drawOval(x0: w * 54 / 100, y0: h * 44 / 100, x1: w * 76 / 100, y1: h * 68 / 100, borderWidth: stroke, strokeColor: ink, fillMode: .outline, pattern: nil)
+            // Wing spots
+            _ = buffer.drawOval(x0: w * 26 / 100, y0: h * 22 / 100, x1: w * 38 / 100, y1: h * 36 / 100, borderWidth: stroke, strokeColor: ink, fillMode: .outline, pattern: nil)
+            _ = buffer.drawOval(x0: w * 62 / 100, y0: h * 22 / 100, x1: w * 74 / 100, y1: h * 36 / 100, borderWidth: stroke, strokeColor: ink, fillMode: .outline, pattern: nil)
+            // Butterfly torso & head (white fill first for crisp Paint Can separation)
+            _ = buffer.drawOval(x0: w * 46 / 100, y0: h * 26 / 100, x1: w * 54 / 100, y1: h * 66 / 100, borderWidth: 1, strokeColor: .white, fillMode: .solidFill, pattern: nil)
+            _ = buffer.drawOval(x0: w * 46 / 100, y0: h * 26 / 100, x1: w * 54 / 100, y1: h * 66 / 100, borderWidth: stroke, strokeColor: ink, fillMode: .outline, pattern: nil)
+            _ = buffer.drawOval(x0: w * 45 / 100, y0: h * 14 / 100, x1: w * 55 / 100, y1: h * 27 / 100, borderWidth: stroke, strokeColor: ink, fillMode: .outline, pattern: nil)
+            // Two big garden flowers on the left and right
+            for fx in [w * 14 / 100, w * 86 / 100] {
+                _ = buffer.drawRectangle(x0: fx - stroke, y0: h * 64 / 100, x1: fx + stroke, y1: meadowY, borderWidth: stroke, strokeColor: ink, fillMode: .outline, pattern: nil)
+                _ = buffer.drawOval(x0: fx - w * 6 / 100, y0: h * 54 / 100, x1: fx + w * 6 / 100, y1: h * 68 / 100, borderWidth: stroke, strokeColor: ink, fillMode: .outline, pattern: nil)
+            }
+
+        case .coralReef:
+            fillVerticalGradient(buffer, top: RGBAColor(hex: 0x06B6D4), bottom: RGBAColor(hex: 0x0C4A6E))
+            // Sandy ocean floor
+            _ = buffer.drawOval(
+                x0: -w / 8, y0: h * 76 / 100, x1: w * 112 / 100, y1: h * 130 / 100,
+                borderWidth: 0, strokeColor: RGBAColor(hex: 0xFDE68A), fillMode: .solidFill, pattern: nil
+            )
+            // Vibrant coral mounds
+            let corals: [(Int, Int, Int, RGBAColor)] = [
+                (w * 16 / 100, h * 76 / 100, min(w, h) / 7, RGBAColor(hex: 0xFF6B6B)),
+                (w * 32 / 100, h * 80 / 100, min(w, h) / 9, RGBAColor(hex: 0xF472B6)),
+                (w * 72 / 100, h * 78 / 100, min(w, h) / 8, RGBAColor(hex: 0xFB923C)),
+                (w * 86 / 100, h * 75 / 100, min(w, h) / 7, RGBAColor(hex: 0xC084FC))
+            ]
+            for (cx, cy, r, col) in corals {
+                _ = buffer.drawDisc(cx: cx, cy: cy, radius: r, color: col)
+                _ = buffer.drawDisc(cx: cx - r / 2, cy: cy - r / 2, radius: r / 2, color: col)
+                _ = buffer.drawDisc(cx: cx + r / 2, cy: cy - r / 2, radius: r / 2, color: col)
+            }
+            // Shimmering bubbles rising to the surface
+            var rng = DeterministicRNG(seed: 0xC02A_1EEF)
+            for _ in 0..<45 {
+                let bx = rng.nextInt(0...(w - 1))
+                let by = rng.nextInt((h * 8 / 100)...(h * 72 / 100))
+                let br = rng.nextInt(4...max(8, min(w, h) / 70))
+                _ = buffer.drawOval(x0: bx - br, y0: by - br, x1: bx + br, y1: by + br, borderWidth: 2, strokeColor: RGBAColor(r: 224, g: 247, b: 250, a: 180), fillMode: .outline, pattern: nil)
+            }
+
+        case .candyLand:
+            fillVerticalGradient(buffer, top: RGBAColor(hex: 0xFBCFE8), bottom: RGBAColor(hex: 0xFEF08A))
+            // Pastel frosting hills
+            _ = buffer.drawOval(
+                x0: -w / 6, y0: h * 64 / 100, x1: w * 65 / 100, y1: h * 130 / 100,
+                borderWidth: 0, strokeColor: RGBAColor(hex: 0xA7F3D0), fillMode: .solidFill, pattern: nil
+            )
+            _ = buffer.drawOval(
+                x0: w * 38 / 100, y0: h * 62 / 100, x1: w * 116 / 100, y1: h * 132 / 100,
+                borderWidth: 0, strokeColor: RGBAColor(hex: 0xF9A8D4), fillMode: .solidFill, pattern: nil
+            )
+            // Giant colorful lollipops dotting the candy hills
+            let lollies: [(Int, Int, RGBAColor)] = [
+                (w * 18 / 100, h * 50 / 100, RGBAColor(hex: 0xEF4444)),
+                (w * 46 / 100, h * 54 / 100, RGBAColor(hex: 0x3B82F6)),
+                (w * 78 / 100, h * 48 / 100, RGBAColor(hex: 0xA855F7))
+            ]
+            for (lx, ly, col) in lollies {
+                let r = min(w, h) / 13
+                _ = buffer.drawRectangle(x0: lx - 4, y0: ly, x1: lx + 4, y1: h * 74 / 100, borderWidth: 1, strokeColor: .white, fillMode: .solidFill, pattern: nil)
+                _ = buffer.drawDisc(cx: lx, cy: ly, radius: r, color: col)
+                _ = buffer.drawDisc(cx: lx, cy: ly, radius: r * 2 / 3, color: .white)
+                _ = buffer.drawDisc(cx: lx, cy: ly, radius: r / 3, color: col)
+            }
         }
 
         return buffer

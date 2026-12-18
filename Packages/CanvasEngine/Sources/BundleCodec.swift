@@ -1,5 +1,8 @@
+import CoreGraphics
+import CoreText
 import Foundation
 import KidsArtCore
+import ProceduralBrushes
 
 public enum KidsArtBundleError: Error, LocalizedError {
     case invalidBundleStructure
@@ -107,5 +110,130 @@ public enum KidsArtBundleCodec {
             : nil
 
         return (buffer, manifest, voiceNoteWAV)
+    }
+
+    /// Exports a multi-page US Letter Landscape printable Coloring Book Pack PDF (cover + all coloring pages).
+    public static func exportColoringBookPackPDF(
+        scenes: [BackgroundSceneID] = BackgroundSceneID.scenes(in: .coloringPages),
+        bookTitle: String = "KidsArt Coloring Book",
+        to url: URL,
+        pageSize: CGSize = CGSize(width: 792, height: 612)
+    ) throws {
+        guard !scenes.isEmpty else {
+            throw KidsArtBundleError.encodingFailed
+        }
+
+        var mediaBox = CGRect(origin: .zero, size: pageSize)
+        guard let ctx = CGContext(url as CFURL, mediaBox: &mediaBox, nil) else {
+            throw KidsArtBundleError.encodingFailed
+        }
+
+        let margin: CGFloat = 36
+
+        // Page 1: Classroom Cover Page
+        ctx.beginPDFPage(nil)
+        ctx.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
+        ctx.fill(mediaBox)
+
+        // Playful double border frame
+        ctx.setStrokeColor(CGColor(red: 0.12, green: 0.12, blue: 0.16, alpha: 1))
+        ctx.setLineWidth(4)
+        ctx.stroke(mediaBox.insetBy(dx: margin, dy: margin))
+        ctx.setLineWidth(1.5)
+        ctx.stroke(mediaBox.insetBy(dx: margin + 10, dy: margin + 10))
+
+        drawCenteredPDFText(
+            bookTitle,
+            fontName: "MarkerFelt-Wide",
+            fontSize: 48,
+            y: pageSize.height * 0.62,
+            pageWidth: pageSize.width,
+            in: ctx
+        )
+        drawCenteredPDFText(
+            "\(scenes.count) Printable Coloring Pages • Made with KidsArt",
+            fontName: "Helvetica-Bold",
+            fontSize: 18,
+            y: pageSize.height * 0.50,
+            pageWidth: pageSize.width,
+            in: ctx
+        )
+        drawCenteredPDFText(
+            "Artist Name: ______________________________________",
+            fontName: "Helvetica",
+            fontSize: 20,
+            y: pageSize.height * 0.28,
+            pageWidth: pageSize.width,
+            in: ctx
+        )
+        ctx.endPDFPage()
+
+        // Pages 2..N: Crisp 1200x900 coloring pages fitted neatly inside printable margins
+        for (idx, scene) in scenes.enumerated() {
+            let buf = BackgroundGenerator.generate(scene, width: 1200, height: 900)
+            guard let cgImage = buf.makeCGImage() else {
+                throw KidsArtBundleError.encodingFailed
+            }
+
+            ctx.beginPDFPage(nil)
+            ctx.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
+            ctx.fill(mediaBox)
+
+            let headerY = pageSize.height - margin - 18
+            drawCenteredPDFText(
+                "\(idx + 1). \(scene.displayName)",
+                fontName: "Helvetica-Bold",
+                fontSize: 16,
+                y: headerY,
+                pageWidth: pageSize.width,
+                in: ctx
+            )
+
+            let availRect = CGRect(
+                x: margin,
+                y: margin,
+                width: pageSize.width - margin * 2,
+                height: pageSize.height - margin * 2 - 28
+            )
+            let aspect = CGFloat(buf.width) / CGFloat(buf.height)
+            let fitW = min(availRect.width, availRect.height * aspect)
+            let fitH = fitW / aspect
+            let drawRect = CGRect(
+                x: availRect.midX - fitW / 2,
+                y: availRect.midY - fitH / 2,
+                width: fitW,
+                height: fitH
+            )
+            ctx.draw(cgImage, in: drawRect)
+            ctx.setStrokeColor(CGColor(red: 0, green: 0, blue: 0, alpha: 1))
+            ctx.setLineWidth(2)
+            ctx.stroke(drawRect)
+            ctx.endPDFPage()
+        }
+
+        ctx.closePDF()
+    }
+
+    private static func drawCenteredPDFText(
+        _ text: String,
+        fontName: String,
+        fontSize: CGFloat,
+        y: CGFloat,
+        pageWidth: CGFloat,
+        in ctx: CGContext
+    ) {
+        let font = CTFontCreateWithName(fontName as CFString, fontSize, nil)
+        let attrs: [CFString: Any] = [
+            kCTFontAttributeName: font,
+            kCTForegroundColorAttributeName: CGColor(red: 0.08, green: 0.08, blue: 0.12, alpha: 1)
+        ]
+        let attrStr = CFAttributedStringCreate(kCFAllocatorDefault, text as CFString, attrs as CFDictionary)!
+        let line = CTLineCreateWithAttributedString(attrStr)
+        let lineBounds = CTLineGetBoundsWithOptions(line, [])
+        ctx.saveGState()
+        ctx.textMatrix = .identity
+        ctx.textPosition = CGPoint(x: (pageWidth - lineBounds.width) / 2, y: y)
+        CTLineDraw(line, ctx)
+        ctx.restoreGState()
     }
 }

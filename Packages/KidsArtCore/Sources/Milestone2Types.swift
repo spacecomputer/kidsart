@@ -107,6 +107,8 @@ public enum BackgroundSceneID: String, CaseIterable, Identifiable, Sendable, Cod
     case jungleDino
     case pirateShip
     case robotWorkshop
+    case treehouseFort
+    case butterflyGarden
 
     // Full-color Stampscape backdrops
     case starryNight
@@ -115,14 +117,18 @@ public enum BackgroundSceneID: String, CaseIterable, Identifiable, Sendable, Cod
     case desertSunset
     case winterWonderland
     case rainbowSky
+    case coralReef
+    case candyLand
 
     public var id: String { rawValue }
 
     public var category: BackgroundCategory {
         switch self {
-        case .castle, .underwaterReef, .spaceStation, .friendlyFarm, .jungleDino, .pirateShip, .robotWorkshop:
+        case .castle, .underwaterReef, .spaceStation, .friendlyFarm, .jungleDino,
+             .pirateShip, .robotWorkshop, .treehouseFort, .butterflyGarden:
             .coloringPages
-        case .starryNight, .sunnyMeadow, .deepOcean, .desertSunset, .winterWonderland, .rainbowSky:
+        case .starryNight, .sunnyMeadow, .deepOcean, .desertSunset,
+             .winterWonderland, .rainbowSky, .coralReef, .candyLand:
             .stampscapes
         }
     }
@@ -136,12 +142,16 @@ public enum BackgroundSceneID: String, CaseIterable, Identifiable, Sendable, Cod
         case .jungleDino: "Dino Valley"
         case .pirateShip: "Pirate Ship"
         case .robotWorkshop: "Robot Lab"
+        case .treehouseFort: "Treehouse"
+        case .butterflyGarden: "Butterflies"
         case .starryNight: "Starry Night"
         case .sunnyMeadow: "Meadow"
         case .deepOcean: "Deep Sea"
         case .desertSunset: "Desert Sun"
         case .winterWonderland: "Snowy Hills"
         case .rainbowSky: "Rainbow Sky"
+        case .coralReef: "Coral Reef"
+        case .candyLand: "Candy Land"
         }
     }
 
@@ -154,12 +164,16 @@ public enum BackgroundSceneID: String, CaseIterable, Identifiable, Sendable, Cod
         case .jungleDino: "leaf.fill"
         case .pirateShip: "sailboat.fill"
         case .robotWorkshop: "gearshape.2.fill"
+        case .treehouseFort: "tree.fill"
+        case .butterflyGarden: "ladybug.fill"
         case .starryNight: "moon.stars.fill"
         case .sunnyMeadow: "sun.max.fill"
         case .deepOcean: "water.waves"
         case .desertSunset: "sun.horizon.fill"
         case .winterWonderland: "snowflake"
         case .rainbowSky: "rainbow"
+        case .coralReef: "tortoise.fill"
+        case .candyLand: "birthday.cake.fill"
         }
     }
 

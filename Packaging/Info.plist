@@ -19,9 +19,9 @@
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.7.1</string>
+    <string>1.8.0</string>
     <key>CFBundleVersion</key>
-    <string>171</string>
+    <string>180</string>
     <key>LSApplicationCategoryType</key>
     <string>public.app-category.graphics-design</string>
     <key>LSMinimumSystemVersion</key>
@@ -64,6 +64,20 @@
             <key>LSTypeIsPackage</key>
             <true/>
         </dict>
+        <dict>
+            <key>CFBundleTypeExtensions</key>
+            <array>
+                <string>kidstamp</string>
+            </array>
+            <key>CFBundleTypeName</key>
+            <string>KidsArt Stamp &amp; Pattern Pack</string>
+            <key>CFBundleTypeRole</key>
+            <string>Viewer</string>
+            <key>LSItemContentTypes</key>
+            <array>
+                <string>org.kidsart.stamppack</string>
+            </array>
+        </dict>
     </array>
     <key>UTExportedTypeDeclarations</key>
     <array>
@@ -98,6 +112,23 @@
                 <key>public.filename-extension</key>
                 <array>
                     <string>kidshow</string>
+                </array>
+            </dict>
+        </dict>
+        <dict>
+            <key>UTTypeConformsTo</key>
+            <array>
+                <string>public.json</string>
+            </array>
+            <key>UTTypeDescription</key>
+            <string>KidsArt Custom Stamp &amp; Pattern Pack</string>
+            <key>UTTypeIdentifier</key>
+            <string>org.kidsart.stamppack</string>
+            <key>UTTypeTagSpecification</key>
+            <dict>
+                <key>public.filename-extension</key>
+                <array>
+                    <string>kidstamp</string>
                 </array>
             </dict>
         </dict>

@@ -102,6 +102,13 @@
 * [x] **Expanded Toybox (+7 Bonus Stamps & +6 Idea Machine Prompts):** Added *Friendly Owl*, *Crescent Moon*, *Triceratops*, *School Bus*, *Party Cupcake*, *Treasure Chest*, and *Friendly Yeti* (42 built-in stamps total) plus 6 new Idea Machine prompts (16 total).
 * [x] **Milestone 9 Hardening (`v1.7.1`):** Upgraded `Alt + Invert` to high-contrast Neon Chalkboard Solarize and normalized `Alt + Kaleidoscope Fold` for widescreen/clipped bounds, added tight auto-cropping to `StampItem.fromPixelBuffer`, added delete confirmation dialogs in Stamp & Pattern editors, fixed Wacky TV Click Mode/mute soundtrack sync + WAV caching + screen-clamped Theater size, refined Digital Puppets Trio spacing + Duet/Trio SlideShow titles, and reached **90 automated tests** across all 6 Swift packages.
 
+### Milestone 10 — Classroom Activity Packs, `.kidstamp` Sharing & Undo History Peek (`v1.8.0`) — *Implemented*
+**Goal:** Empower teachers, parents, and kids with printable multi-page crayon activity booklets, offline `.kidstamp` asset pack sharing between Macs, and 1-click Undo Guy history jumping.
+* [x] **Printable Coloring Book Pack PDF (`File → Export Coloring Book Pack (PDF)…`):** Generates a ready-to-print multi-page US Letter Landscape PDF featuring a clean-room Cover Page (`Artist Name: _____`) plus all **9 Coloring Pages** rendered off-main-thread via CoreGraphics/CoreText.
+* [x] **Shareable `.kidstamp` Custom Asset Packs (`CustomAssetPackCodec`):** Export and import custom 32×32 Rubber Stamps and 16×16 Patterns offline via `Goodies`, Finder double-click (`UTExportedTypeDeclarations`), or drag-and-drop onto the window—with strict dimension validation and built-in ID protection.
+* [x] **Undo Guy History Peek (`jumpToUndoStep`):** Discreet clock badge on Undo Guy opens a labeled history popover listing every action in the 40-step LZ4 stack so kids or teachers can jump backward or forward to any step in one click.
+* [x] **Expanded Creative Library (+4 New Scenes):** Added 2 new Coloring Pages (*Treehouse*, *Butterflies* — **9 total**) and 2 new Stampscapes (*Coral Reef*, *Candy Land* — **8 total**), verified by **94 automated tests** across all 6 Swift packages.
+
 ---
 
 ## 3. Testing & Quality Strategy

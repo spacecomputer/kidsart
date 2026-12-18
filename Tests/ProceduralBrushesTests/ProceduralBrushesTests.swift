@@ -86,8 +86,8 @@ struct ProceduralBrushesTests {
 
     @Test("Coloring Book pages and Stampscapes generate cleanly and Coloring Pages hold Paint Can fills")
     func backgroundsAndColoringPageFloodFill() {
-        #expect(BackgroundSceneID.scenes(in: .coloringPages).count == 7)
-        #expect(BackgroundSceneID.scenes(in: .stampscapes).count == 6)
+        #expect(BackgroundSceneID.scenes(in: .coloringPages).count == 9)
+        #expect(BackgroundSceneID.scenes(in: .stampscapes).count == 8)
 
         for scene in BackgroundSceneID.allCases {
             let bg = BackgroundGenerator.generate(scene, width: 400, height: 300)
@@ -234,5 +234,38 @@ struct ProceduralBrushesTests {
             alternateVariant: true
         )
         #expect(!edgeDirty.isEmpty)
+    }
+
+    @Test("v1.8.0: Treehouse Fort & Butterfly Garden hold Paint Can fills and Coral Reef & Candy Land render richly")
+    func v180NewColoringPagesAndStampscapes() {
+        let teal = RGBAColor(hex: 0x00C2D1)
+        let magenta = RGBAColor(hex: 0xFF4F9A)
+
+        // 1. Treehouse Fort: cabin window, trunk, and sun all stay enclosed
+        let tree = BackgroundGenerator.generate(.treehouseFort, width: 400, height: 300)
+        _ = tree.floodFill(startX: 172, startY: 123, fillColor: teal) // Fort window
+        #expect(tree.pixel(x: 172, y: 123) == teal)
+        #expect(tree.pixel(x: 10, y: 10) == .white, "Fort window fill must not leak into sky")
+
+        _ = tree.floodFill(startX: 200, startY: 200, fillColor: magenta) // Tree trunk
+        #expect(tree.pixel(x: 200, y: 200) == magenta)
+        #expect(tree.pixel(x: 10, y: 10) == .white, "Tree trunk fill must not leak into sky")
+
+        // 2. Butterfly Garden: upper-left wing spot and center torso stay enclosed
+        let butterfly = BackgroundGenerator.generate(.butterflyGarden, width: 400, height: 300)
+        _ = butterfly.floodFill(startX: 128, startY: 87, fillColor: magenta) // Left wing spot
+        #expect(butterfly.pixel(x: 128, y: 87) == magenta)
+        #expect(butterfly.pixel(x: 10, y: 10) == .white, "Wing spot fill must not leak into sky")
+
+        _ = butterfly.floodFill(startX: 200, startY: 140, fillColor: teal) // Butterfly torso
+        #expect(butterfly.pixel(x: 200, y: 140) == teal)
+        #expect(butterfly.pixel(x: 10, y: 10) == .white, "Torso fill must not leak into sky")
+
+        // 3. Coral Reef & Candy Land Stampscapes render distinct full-color scenes
+        let reef = BackgroundGenerator.generate(.coralReef, width: 320, height: 240)
+        let candy = BackgroundGenerator.generate(.candyLand, width: 320, height: 240)
+        #expect(reef.bytes != candy.bytes)
+        #expect(reef.pixel(x: 10, y: 10) != .white)
+        #expect(candy.pixel(x: 10, y: 10) != .white)
     }
 }

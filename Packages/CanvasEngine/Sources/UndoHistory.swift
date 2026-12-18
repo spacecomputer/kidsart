@@ -22,6 +22,23 @@ private struct TileDiff: Sendable {
     let afterCompressed: Data
 }
 
+public struct UndoHistoryEntry: Identifiable, Equatable, Sendable {
+    /// 0 = initial state before recorded frames; 1...N = after step N.
+    public let stepIndex: Int
+    public let label: String
+    public let isCurrent: Bool
+    public let isRedo: Bool
+
+    public var id: Int { stepIndex }
+
+    public init(stepIndex: Int, label: String, isCurrent: Bool, isRedo: Bool) {
+        self.stepIndex = stepIndex
+        self.label = label
+        self.isCurrent = isCurrent
+        self.isRedo = isRedo
+    }
+}
+
 private struct UndoFrame: Sendable {
     let label: String
     let tileDiffs: [TileDiff]
@@ -46,6 +63,39 @@ public final class TileDeltaUndoStack {
     public var canRedo: Bool { !redoFrames.isEmpty }
     public var undoCount: Int { undoFrames.count }
     public var redoCount: Int { redoFrames.count }
+
+    /// Ordered history timeline from step 0 ("Start") through all undoable and redoable actions.
+    public var historyEntries: [UndoHistoryEntry] {
+        var list: [UndoHistoryEntry] = [
+            UndoHistoryEntry(
+                stepIndex: 0,
+                label: "Starting Canvas",
+                isCurrent: undoFrames.isEmpty,
+                isRedo: false
+            )
+        ]
+        for (idx, frame) in undoFrames.enumerated() {
+            list.append(
+                UndoHistoryEntry(
+                    stepIndex: idx + 1,
+                    label: frame.label,
+                    isCurrent: idx == undoFrames.count - 1,
+                    isRedo: false
+                )
+            )
+        }
+        for (offset, frame) in redoFrames.reversed().enumerated() {
+            list.append(
+                UndoHistoryEntry(
+                    stepIndex: undoFrames.count + offset + 1,
+                    label: frame.label,
+                    isCurrent: false,
+                    isRedo: true
+                )
+            )
+        }
+        return list
+    }
 
     public func clear() {
         undoFrames.removeAll()

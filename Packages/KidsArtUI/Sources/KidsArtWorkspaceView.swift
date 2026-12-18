@@ -16,6 +16,9 @@ public extension Notification.Name {
     static let kidsArtSaveSlideShow = Notification.Name("org.kidsart.saveSlideShow")
     static let kidsArtExportPNG = Notification.Name("org.kidsart.exportPNG")
     static let kidsArtExportPDF = Notification.Name("org.kidsart.exportPDF")
+    static let kidsArtExportColoringBookPDF = Notification.Name("org.kidsart.exportColoringBookPDF")
+    static let kidsArtExportStampPack = Notification.Name("org.kidsart.exportStampPack")
+    static let kidsArtImportStampPack = Notification.Name("org.kidsart.importStampPack")
     static let kidsArtPrintCanvas = Notification.Name("org.kidsart.printCanvas")
     static let kidsArtCut = Notification.Name("org.kidsart.cut")
     static let kidsArtCopy = Notification.Name("org.kidsart.copy")
@@ -55,6 +58,21 @@ public struct KidsArtWorkspaceView: View {
     }
 
     public var body: some View {
+        workspaceWithExportAndClipboardBindings
+            .confirmationDialog(
+                "Start a Fresh White Canvas?",
+                isPresented: $showClearConfirm
+            ) {
+                Button("Clear Canvas", role: .destructive) {
+                    session.clearCanvas()
+                }
+                Button("Keep Drawing", role: .cancel) {}
+            } message: {
+                Text("Don't worry—Undo Guy can still bring your drawing back!")
+            }
+    }
+
+    private var workspaceWithDocumentBindings: some View {
         workspaceWithLifecycleBindings
             .onKeyPress(characters: CharacterSet(charactersIn: "cnrCNR")) { press in
                 handleColorShortcut(press)
@@ -91,6 +109,10 @@ public struct KidsArtWorkspaceView: View {
             .onOpenURL { url in
                 openDocumentURL(url)
             }
+    }
+
+    private var workspaceWithExportAndClipboardBindings: some View {
+        workspaceWithDocumentBindings
             .onReceive(NotificationCenter.default.publisher(for: .kidsArtSaveDocument)) { _ in
                 handleSaveCommand()
             }
@@ -99,6 +121,18 @@ public struct KidsArtWorkspaceView: View {
             }
             .onReceive(NotificationCenter.default.publisher(for: .kidsArtExportPDF)) { _ in
                 exportPDF()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .kidsArtExportColoringBookPDF)) { _ in
+                guard !smallKidsMode.isActive else { return }
+                exportColoringBookPackPDF()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .kidsArtExportStampPack)) { _ in
+                guard !smallKidsMode.isActive else { return }
+                exportCustomAssetPack()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .kidsArtImportStampPack)) { _ in
+                guard !smallKidsMode.isActive else { return }
+                importCustomAssetPack()
             }
             .onReceive(NotificationCenter.default.publisher(for: .kidsArtPrintCanvas)) { _ in
                 printCanvas()
@@ -111,17 +145,6 @@ public struct KidsArtWorkspaceView: View {
             }
             .onReceive(NotificationCenter.default.publisher(for: .kidsArtPaste)) { _ in
                 handlePasteFromPasteboard()
-            }
-            .confirmationDialog(
-                "Start a Fresh White Canvas?",
-                isPresented: $showClearConfirm
-            ) {
-                Button("Clear Canvas", role: .destructive) {
-                    session.clearCanvas()
-                }
-                Button("Keep Drawing", role: .cancel) {}
-            } message: {
-                Text("Don't worry—Undo Guy can still bring your drawing back!")
             }
     }
 
@@ -667,6 +690,11 @@ public struct KidsArtWorkspaceView: View {
 
     private func openDocumentURL(_ url: URL) {
         let ext = url.pathExtension.lowercased()
+        if ext == CustomAssetPackCodec.fileExtension {
+            guard !smallKidsMode.isActive else { return }
+            importCustomAssetPackURL(url)
+            return
+        }
         if ext == SlideShowBundleCodec.fileExtension {
             Task {
                 let result: Result<[SlideShowItem], Error> = await Task.detached(priority: .userInitiated) {
@@ -744,6 +772,74 @@ public struct KidsArtWorkspaceView: View {
             session.lastStatusBanner = "Exported Printable PDF to \(url.lastPathComponent)!"
         } catch {
             session.lastStatusBanner = "PDF export failed: \(error.localizedDescription)"
+        }
+    }
+
+    private func exportColoringBookPackPDF() {
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.pdf]
+        panel.nameFieldStringValue = "KidsArt-Coloring-Book.pdf"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        session.lastStatusBanner = "Creating Coloring Book Pack PDF…"
+        Task {
+            let result: Result<Int, Error> = await Task.detached(priority: .userInitiated) {
+                Result {
+                    let scenes = BackgroundSceneID.scenes(in: .coloringPages)
+                    try KidsArtBundleCodec.exportColoringBookPackPDF(scenes: scenes, to: url)
+                    return scenes.count
+                }
+            }.value
+            switch result {
+            case .success(let count):
+                session.lastStatusBanner = "Saved \(count)-page Coloring Book Pack to \(url.lastPathComponent)!"
+                audioEngine.playCue(.ideaChime)
+            case .failure(let error):
+                session.lastStatusBanner = "Coloring Book PDF failed: \(error.localizedDescription)"
+            }
+        }
+    }
+
+    private func exportCustomAssetPack() {
+        let pack = session.buildCustomAssetPack()
+        guard !pack.isEmpty else {
+            session.lastStatusBanner = "Create a custom Stamp or 16×16 Pattern first to export a .kidstamp pack!"
+            return
+        }
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [UTType(filenameExtension: CustomAssetPackCodec.fileExtension) ?? .json]
+        panel.nameFieldStringValue = "MyStamps.\(CustomAssetPackCodec.fileExtension)"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            try CustomAssetPackCodec.write(pack, to: url)
+            session.lastStatusBanner = "Exported \(pack.stamps.count) stamps & \(pack.patterns.count) patterns!"
+            audioEngine.playCue(.cameraShutter)
+        } catch {
+            session.lastStatusBanner = "Pack export failed: \(error.localizedDescription)"
+        }
+    }
+
+    private func importCustomAssetPack() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [UTType(filenameExtension: CustomAssetPackCodec.fileExtension) ?? .json]
+        panel.allowsMultipleSelection = false
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        importCustomAssetPackURL(url)
+    }
+
+    private func importCustomAssetPackURL(_ url: URL) {
+        Task {
+            let result: Result<CustomAssetPack, Error> = await Task.detached(priority: .userInitiated) {
+                Result { try CustomAssetPackCodec.read(from: url) }
+            }.value
+            switch result {
+            case .success(let pack):
+                let imported = session.importCustomAssetPack(pack)
+                if imported.stampsImported == 0 && imported.patternsImported == 0 {
+                    session.lastStatusBanner = "No valid stamps or patterns found in \(url.lastPathComponent)."
+                }
+            case .failure(let error):
+                session.lastStatusBanner = "Could not import .kidstamp pack: \(error.localizedDescription)"
+            }
         }
     }
 
@@ -825,7 +921,9 @@ public struct KidsArtWorkspaceView: View {
 
     private func handleDroppedFileURL(_ url: URL) {
         let ext = url.pathExtension.lowercased()
-        if ext == KidsArtBundleCodec.fileExtension || ext == SlideShowBundleCodec.fileExtension {
+        if ext == KidsArtBundleCodec.fileExtension
+            || ext == SlideShowBundleCodec.fileExtension
+            || ext == CustomAssetPackCodec.fileExtension {
             openDocumentURL(url)
             return
         }
