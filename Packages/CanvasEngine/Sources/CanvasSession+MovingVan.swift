@@ -249,6 +249,72 @@ extension CanvasSession {
         onAudioCue?(.eraserScrub, 1.0)
     }
 
+    /// Returns a standalone PixelBuffer containing the active Moving Van selection (masked)
+    /// or the full committed canvas if no selection is floating.
+    public func copySelectionOrCanvas() -> PixelBuffer {
+        if let floating = floatingSelection {
+            let out = PixelBuffer(width: floating.width, height: floating.height, fillColor: .clear)
+            for y in 0..<floating.height {
+                for x in 0..<floating.width {
+                    if let mask = floating.mask, !mask[y * floating.width + x] { continue }
+                    out.setPixel(x: x, y: y, color: floating.pixels.pixel(x: x, y: y))
+                }
+            }
+            onAudioCue?(.cameraShutter, 0.85)
+            return out
+        }
+        onAudioCue?(.cameraShutter, 0.85)
+        return PixelBuffer(copying: committedBuffer)
+    }
+
+    /// Cuts the active Moving Van selection (or full canvas if none floating) and returns its pixels.
+    public func cutSelectionOrCanvas() -> PixelBuffer {
+        let copied = copySelectionOrCanvas()
+        if floatingSelection != nil {
+            deleteFloatingSelection()
+        } else {
+            clearCanvas()
+        }
+        return copied
+    }
+
+    /// Pastes an external or copied PixelBuffer centered onto the canvas as a movable
+    /// Moving Van floating selection (fully undoable on drop or cancellable via Escape).
+    public func pasteImage(_ image: PixelBuffer) {
+        commitFloatingSelectionIfNeeded()
+        activeTool = .movingVan
+        isTypewriterBoxVisible = false
+
+        let fitted = image.scaledToFit(
+            maxWidth: max(32, committedBuffer.width - 24),
+            maxHeight: max(32, committedBuffer.height - 24)
+        )
+        let originX = max(0, (committedBuffer.width - fitted.width) / 2)
+        let originY = max(0, (committedBuffer.height - fitted.height) / 2)
+
+        snapshotBeforeMovingVan = PixelBuffer(copying: committedBuffer)
+        movingVanSourceRect = DirtyRect(
+            minX: originX,
+            minY: originY,
+            maxX: min(committedBuffer.width, originX + fitted.width),
+            maxY: min(committedBuffer.height, originY + fitted.height)
+        )
+        let selection = MovingVanFloatingSelection(
+            pixels: fitted,
+            mask: nil,
+            originX: originX,
+            originY: originY
+        )
+        floatingSelection = selection
+        isDraggingFloatingSelection = false
+        previewBuffer.fillAll(with: .clear)
+        _ = selection.composite(into: previewBuffer, drawBorder: true)
+        hasPreviewContent = true
+        previewRevision &+= 1
+        lastStatusBanner = "Pasted! Drag to move, click outside to drop, or press Esc to cancel."
+        onAudioCue?(.stampThump, 1.0)
+    }
+
     private func renderMovingVanMarqueePreview(to sample: PointerSample) {
         guard let start = strokeStartPoint else { return }
         previewBuffer.fillAll(with: .clear)

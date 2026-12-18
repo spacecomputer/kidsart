@@ -607,6 +607,18 @@ public final class CanvasSession {
         }
     }
 
+    public func rotate90Clockwise() {
+        performWholeCanvasTransform(label: "Rotate 90° CW", cue: .toolSelect) {
+            committedBuffer.rotate90(clockwise: true)
+        }
+    }
+
+    public func rotate90CounterClockwise() {
+        performWholeCanvasTransform(label: "Rotate 90° CCW", cue: .toolSelect) {
+            committedBuffer.rotate90(clockwise: false)
+        }
+    }
+
     public func invertColors() {
         performWholeCanvasTransform(label: "Invert Colors", cue: .clearPop) {
             committedBuffer.invertColors()

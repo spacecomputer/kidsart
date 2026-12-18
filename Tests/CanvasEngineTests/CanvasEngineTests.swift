@@ -792,4 +792,55 @@ struct CanvasEngineTests {
         session.endPointer(PointerSample(x: -25, y: 500))
         #expect(session.committedBuffer.bytes == bytesBefore)
     }
+
+    @MainActor
+    @Test("v1.3.0: Rotate 90° CW/CCW and Cut/Copy/Paste integrate with Moving Van and Undo Guy")
+    func v130RotateAndClipboardFlow() {
+        let session = CanvasSession(width: 160, height: 160)
+        let purple = RGBAColor(hex: 0x8A2BE2)
+
+        // Draw top-left purple box
+        session.selectTool(.rectangle)
+        session.shapeFillMode = .solidFill
+        session.activeColor = purple
+        session.beginPointer(PointerSample(x: 10, y: 10))
+        session.endPointer(PointerSample(x: 40, y: 40))
+        #expect(session.committedBuffer.pixel(x: 25, y: 25) == purple)
+
+        // 1. Rotate 90° CW -> top-right (~134, 25), then Undo Guy restores (25, 25)
+        session.rotate90Clockwise()
+        #expect(session.committedBuffer.pixel(x: 134, y: 25) == purple)
+        #expect(session.committedBuffer.pixel(x: 25, y: 25) == .white)
+        session.undo()
+        #expect(session.committedBuffer.pixel(x: 25, y: 25) == purple)
+
+        // 2. Lift with Magic Wand, Copy, Cancel, then Paste into centered Moving Van selection!
+        session.selectTool(.movingVan)
+        session.movingVanSelectionMode = .magicWand
+        session.beginPointer(PointerSample(x: 25, y: 25))
+        session.endPointer(PointerSample(x: 25, y: 25))
+        let copied = session.copySelectionOrCanvas()
+        #expect(copied.width >= 30 && copied.height >= 30)
+        session.cancelFloatingSelection()
+
+        session.pasteImage(copied)
+        #expect(session.activeTool == .movingVan)
+        #expect(session.floatingSelection != nil)
+        session.commitFloatingSelectionIfNeeded()
+        // Pasted centered at (80, 80) while original stays at (25, 25)
+        #expect(session.committedBuffer.pixel(x: 80, y: 80) == purple)
+        #expect(session.committedBuffer.pixel(x: 25, y: 25) == purple)
+
+        // 3. Undo Guy undoes the Paste cleanly
+        session.undo()
+        #expect(session.committedBuffer.pixel(x: 80, y: 80) == .white)
+        #expect(session.committedBuffer.pixel(x: 25, y: 25) == purple)
+
+        // 4. Cut full canvas clears to white and returns the purple artwork; Undo Guy rescues it!
+        let cutCanvas = session.cutSelectionOrCanvas()
+        #expect(cutCanvas.pixel(x: 25, y: 25) == purple)
+        #expect(session.committedBuffer.pixel(x: 25, y: 25) == .white)
+        session.undo()
+        #expect(session.committedBuffer.pixel(x: 25, y: 25) == purple)
+    }
 }

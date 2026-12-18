@@ -204,11 +204,35 @@ public struct ColorPalette: Identifiable, Equatable, Sendable {
         ]
     )
 
+    public static let monochrome = ColorPalette(
+        id: "monochrome",
+        name: "Ink & Charcoal",
+        colors: [
+            RGBAColor(hex: 0x000000),
+            RGBAColor(hex: 0xFFFFFF),
+            RGBAColor(hex: 0x1A1A1A),
+            RGBAColor(hex: 0x333333),
+            RGBAColor(hex: 0x4D4D4D),
+            RGBAColor(hex: 0x666666),
+            RGBAColor(hex: 0x808080),
+            RGBAColor(hex: 0x999999),
+            RGBAColor(hex: 0xB3B3B3),
+            RGBAColor(hex: 0xCCCCCC),
+            RGBAColor(hex: 0xE6E6E6),
+            RGBAColor(hex: 0x2C3E50), // Blueprint Indigo
+            RGBAColor(hex: 0x5D6D7E), // Graphite Blue
+            RGBAColor(hex: 0x4A3728), // Dark Sepia
+            RGBAColor(hex: 0x8D6E63), // Warm Chalk
+            RGBAColor(hex: 0xD7CCC8)  // Parchment
+        ]
+    )
+
     public static let allPalettes: [ColorPalette] = [
         .classic16,
         .pastelPop,
         .neonLaser,
-        .earthNature
+        .earthNature,
+        .monochrome
     ]
 }
 

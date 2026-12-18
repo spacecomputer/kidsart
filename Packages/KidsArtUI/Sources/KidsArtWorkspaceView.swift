@@ -13,7 +13,11 @@ public extension Notification.Name {
     static let kidsArtSaveDocument = Notification.Name("org.kidsart.saveDocument")
     static let kidsArtSaveSlideShow = Notification.Name("org.kidsart.saveSlideShow")
     static let kidsArtExportPNG = Notification.Name("org.kidsart.exportPNG")
+    static let kidsArtExportPDF = Notification.Name("org.kidsart.exportPDF")
     static let kidsArtPrintCanvas = Notification.Name("org.kidsart.printCanvas")
+    static let kidsArtCut = Notification.Name("org.kidsart.cut")
+    static let kidsArtCopy = Notification.Name("org.kidsart.copy")
+    static let kidsArtPaste = Notification.Name("org.kidsart.paste")
     static let kidsArtOpenStampEditor = Notification.Name("org.kidsart.openStampEditor")
     static let kidsArtOpenPatternEditor = Notification.Name("org.kidsart.openPatternEditor")
     static let kidsArtToggleSmallKidsMode = Notification.Name("org.kidsart.toggleSmallKidsMode")
@@ -66,8 +70,20 @@ public struct KidsArtWorkspaceView: View {
             .onReceive(NotificationCenter.default.publisher(for: .kidsArtExportPNG)) { _ in
                 exportPNG()
             }
+            .onReceive(NotificationCenter.default.publisher(for: .kidsArtExportPDF)) { _ in
+                exportPDF()
+            }
             .onReceive(NotificationCenter.default.publisher(for: .kidsArtPrintCanvas)) { _ in
                 printCanvas()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .kidsArtCut)) { _ in
+                handleCutToPasteboard()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .kidsArtCopy)) { _ in
+                handleCopyToPasteboard()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .kidsArtPaste)) { _ in
+                handlePasteFromPasteboard()
             }
             .confirmationDialog(
                 "Start a Fresh White Canvas?",
@@ -632,6 +648,72 @@ public struct KidsArtWorkspaceView: View {
         } catch {
             session.lastStatusBanner = "Export failed: \(error.localizedDescription)"
         }
+    }
+
+    private func exportPDF() {
+        guard let pdfData = session.committedBuffer.pdfData() else { return }
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.pdf]
+        panel.nameFieldStringValue = "MyPicture.pdf"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            try pdfData.write(to: url, options: .atomic)
+            session.lastStatusBanner = "Exported Printable PDF to \(url.lastPathComponent)!"
+        } catch {
+            session.lastStatusBanner = "PDF export failed: \(error.localizedDescription)"
+        }
+    }
+
+    // MARK: - Native macOS Clipboard (Cut / Copy / Paste)
+
+    private func writeBufferToPasteboard(_ buffer: PixelBuffer) {
+        guard let png = buffer.pngData() else { return }
+        let pb = NSPasteboard.general
+        pb.clearContents()
+        pb.setData(png, forType: .png)
+    }
+
+    private func handleCopyToPasteboard() {
+        if NSApp.keyWindow?.firstResponder is NSTextView {
+            NSApp.sendAction(#selector(NSText.copy(_:)), to: nil, from: nil)
+            return
+        }
+        guard workspaceMode == .paint, !session.isTypewriterBoxVisible else { return }
+        let buf = session.copySelectionOrCanvas()
+        writeBufferToPasteboard(buf)
+        session.lastStatusBanner = "Copied to Clipboard!"
+    }
+
+    private func handleCutToPasteboard() {
+        if NSApp.keyWindow?.firstResponder is NSTextView {
+            NSApp.sendAction(#selector(NSText.cut(_:)), to: nil, from: nil)
+            return
+        }
+        guard workspaceMode == .paint, !session.isTypewriterBoxVisible else { return }
+        let buf = session.cutSelectionOrCanvas()
+        writeBufferToPasteboard(buf)
+        session.lastStatusBanner = "Cut to Clipboard!"
+    }
+
+    private func handlePasteFromPasteboard() {
+        if NSApp.keyWindow?.firstResponder is NSTextView {
+            NSApp.sendAction(#selector(NSText.paste(_:)), to: nil, from: nil)
+            return
+        }
+        guard workspaceMode == .paint, !session.isTypewriterBoxVisible else { return }
+        let pb = NSPasteboard.general
+        if let png = pb.data(forType: .png), let buf = PixelBuffer.fromPNGData(png) {
+            session.pasteImage(buf)
+            return
+        }
+        if let tiff = pb.data(forType: .tiff),
+           let rep = NSBitmapImageRep(data: tiff),
+           let png = rep.representation(using: .png, properties: [:]),
+           let buf = PixelBuffer.fromPNGData(png) {
+            session.pasteImage(buf)
+            return
+        }
+        session.lastStatusBanner = "Clipboard has no image to paste."
     }
 
     private func printCanvas() {

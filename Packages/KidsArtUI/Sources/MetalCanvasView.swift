@@ -338,19 +338,32 @@ public final class CanvasMTKHostView: MTKView, MTKViewDelegate {
         }
         // Ignore modifier chords (e.g. Cmd+C, Cmd+N, Cmd+R) so menu commands pass through.
         let nonShiftModifiers = event.modifierFlags.intersection([.command, .control, .option])
-        if nonShiftModifiers.isEmpty, let chars = event.charactersIgnoringModifiers?.lowercased() {
-            switch chars {
-            case "c":
-                session.cyclePalette(forward: !event.modifierFlags.contains(.shift))
-                return
-            case "n":
-                session.nextColor()
-                return
-            case "r":
-                session.randomColor()
-                return
-            default:
-                break
+        if nonShiftModifiers.isEmpty {
+            // Classic Kid Pix Spacebar: speak active Talking ABC glyph or Rubber Stamp name!
+            if event.keyCode == 49 {
+                if session.activeTool == .talkingText {
+                    session.onSpeakText?(session.activeAlphabetGlyph, session.activeVoicePreset)
+                    return
+                } else if session.activeTool == .rubberStamp, let stamp = session.activeStamp {
+                    session.onAudioCue?(.stampThump, 0.9)
+                    session.onSpeakText?(stamp.name, session.activeVoicePreset)
+                    return
+                }
+            }
+            if let chars = event.charactersIgnoringModifiers?.lowercased() {
+                switch chars {
+                case "c":
+                    session.cyclePalette(forward: !event.modifierFlags.contains(.shift))
+                    return
+                case "n":
+                    session.nextColor()
+                    return
+                case "r":
+                    session.randomColor()
+                    return
+                default:
+                    break
+                }
             }
         }
         super.keyDown(with: event)

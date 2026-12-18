@@ -1,3 +1,4 @@
+import AppKit
 import CanvasEngine
 import KidsArtCore
 import StampKit
@@ -860,7 +861,13 @@ public struct UndoGuyView: View {
                 withAnimation(.spring(response: 0.28, dampingFraction: 0.5)) {
                     isPressed = true
                 }
-                session.undo()
+                if NSEvent.modifierFlags.contains(.shift), session.canRedo {
+                    session.redo()
+                } else if session.canUndo {
+                    session.undo()
+                } else if session.canRedo {
+                    session.redo()
+                }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.22) {
                     isPressed = false
                 }
@@ -871,23 +878,23 @@ public struct UndoGuyView: View {
                         .rotationEffect(.degrees(isPressed ? -8 : 0))
                         .animation(.spring(response: 0.25, dampingFraction: 0.55), value: session.undoGuyMoodCounter)
 
-                    Text(session.canUndo ? "Undo Guy" : "All Good!")
+                    Text(session.canUndo ? "Undo Guy" : (session.canRedo ? "Redo!" : "All Good!"))
                         .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(session.canUndo ? .primary : .secondary)
+                        .foregroundStyle((session.canUndo || session.canRedo) ? .primary : .secondary)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(
                     RoundedRectangle(cornerRadius: 12)
-                        .fill(session.canUndo ? Color.yellow.opacity(0.24) : Color.secondary.opacity(0.08))
+                        .fill((session.canUndo || session.canRedo) ? Color.yellow.opacity(0.24) : Color.secondary.opacity(0.08))
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 12)
-                        .strokeBorder(session.canUndo ? Color.orange : Color.primary.opacity(0.15), lineWidth: 2)
+                        .strokeBorder((session.canUndo || session.canRedo) ? Color.orange : Color.primary.opacity(0.15), lineWidth: 2)
                 )
             }
             .buttonStyle(.plain)
-            .disabled(!session.canUndo)
-            .help("Undo last action (⌘Z)")
+            .disabled(!session.canUndo && !session.canRedo)
+            .help("Undo last action (⌘Z) • Shift-click to Redo (⇧⌘Z)")
             .accessibilityLabel("Undo Guy")
 
             if session.canRedo {

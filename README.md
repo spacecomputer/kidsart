@@ -31,11 +31,11 @@
 
 ## Quick Start for Contributors
 
-1. **Run KidsArt Studio (`v1.2.1` — 100% UI/UX Spec Parity, Full 5-Module Studio Suite, All 14 Classic Tools, `.kidshow` Projects & AAC Soundtracks!) Right Now:**
+1. **Run KidsArt Studio (`v1.3.0` — 100% Spec Parity, Full 5-Module Studio Suite, All 14 Classic Tools, Clipboard, PDF Export, `.kidshow` & AAC Soundtracks!) Right Now:**
    ```bash
-   swift test                       # Runs all 54 tests across Core, ProceduralBrushes, StampKit, CanvasEngine, StudioTimeline, AudioEngine
+   swift test                       # Runs all 56 tests across Core, ProceduralBrushes, StampKit, CanvasEngine, StudioTimeline, AudioEngine
    ./Scripts/build_app.sh release   # Builds optimized native KidsArt.app bundle (with AppIcon.icns, mic Info.plist & .kidart/.kidshow UTTypes)
-   ./Scripts/package_dmg.sh         # Packages drag-to-Applications build/KidsArt-1.2.1.dmg installer
+   ./Scripts/package_dmg.sh         # Packages drag-to-Applications build/KidsArt-1.3.0.dmg installer
    open build/KidsArt.app           # Launches KidsArt Studio as a native macOS app
    ```
    See [CONTRIBUTING.md](CONTRIBUTING.md) and [LICENSE](LICENSE) (MIT) to get involved!

@@ -71,6 +71,11 @@ struct KidsArtApp: App {
                     NotificationCenter.default.post(name: .kidsArtExportPNG, object: nil)
                 }
                 .keyboardShortcut("e", modifiers: [.command, .shift])
+
+                Button("Export Printable PDF…") {
+                    NotificationCenter.default.post(name: .kidsArtExportPDF, object: nil)
+                }
+                .keyboardShortcut("e", modifiers: [.option, .command])
             }
 
             CommandGroup(replacing: .printItem) {
@@ -92,6 +97,23 @@ struct KidsArtApp: App {
                 }
                 .keyboardShortcut("z", modifiers: [.command, .shift])
                 .disabled(!session.canRedo)
+            }
+
+            CommandGroup(replacing: .pasteboard) {
+                Button("Cut") {
+                    NotificationCenter.default.post(name: .kidsArtCut, object: nil)
+                }
+                .keyboardShortcut("x", modifiers: .command)
+
+                Button("Copy") {
+                    NotificationCenter.default.post(name: .kidsArtCopy, object: nil)
+                }
+                .keyboardShortcut("c", modifiers: .command)
+
+                Button("Paste") {
+                    NotificationCenter.default.post(name: .kidsArtPaste, object: nil)
+                }
+                .keyboardShortcut("v", modifiers: .command)
             }
 
             CommandMenu("Goodies") {
@@ -124,6 +146,14 @@ struct KidsArtApp: App {
 
                 Button("Flip Vertical") {
                     session.flipVertical()
+                }
+
+                Button("Rotate 90° Clockwise") {
+                    session.rotate90Clockwise()
+                }
+
+                Button("Rotate 90° Counter-Clockwise") {
+                    session.rotate90CounterClockwise()
                 }
 
                 Button("Invert Colors") {

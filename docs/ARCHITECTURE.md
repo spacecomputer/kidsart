@@ -168,7 +168,7 @@ Audio is **half the magic** of Kid Pix. Never block the main thread with synchro
 3. Both `.kidart` and `.kidshow` are registered in `Packaging/Info.plist` and open directly via Finder double-click (`.onOpenURL` / `application(_:open:)`) or `File → Open…` (`⌘O`), automatically routing to Paint or SlideShow mode.
 
 ### 6.2 Standard Exports
-* **Images:** Lossless PNG and native macOS Print (`NSPrintOperation`) so kids can print coloring pages directly.
+* **Images & Print:** Lossless PNG, **1-page centered printable US Letter Landscape PDF** (`PixelBuffer.pdfData()`), native macOS `NSPasteboard` Cut/Copy/Paste, and native macOS Print (`NSPrintOperation`) so kids can print coloring pages directly.
 * **Animations / SlideShows:**
   * **Animated GIF** via `ImageIO` (`CGImageDestination`) off the main thread.
   * **H.264 `.mp4`** via `AVAssetWriter` + `AVAssetWriterInputPixelBufferAdaptor`, optionally muxing clean-room 44.1 kHz AAC synthesized soundtracks (`No Music`, `Playful Marimba`, `Retro Chiptune`, `Space Synth`) matching exact video duration.

@@ -64,6 +64,14 @@
 * [x] **100% UI/UX Spec Parity:** Added **Wacky Pencil → Chalk** (deterministic porous paper-grain stippling), **Paint Can → Linear & Radial Gradients** (smooth enclosed gradient fills), and **Moving Van → Magic Wand** (contiguous masked region lifting with blank-canvas guard, Copy mode, and `Esc`/`Delete` keyboard controls).
 * [x] **macOS Distribution Polish:** Clean-room `AppIcon.icns` generator (`Scripts/generate_icon.swift`), modern `diskutil image create` DMG packager (`Scripts/package_dmg.sh`), `MIT` `LICENSE`, `CONTRIBUTING.md`, and **54 automated Swift Testing tests** running in CI.
 
+### Milestone 5 — Classic Research Spec 100% Completion & macOS Pro Polish (`v1.3.0`) — *Implemented*
+**Goal:** Close every remaining classic *Kid Pix* interaction & menu delight from `RESEARCH_KID_PIX.md` and `ARCHITECTURE.md`.
+* [x] **Native macOS Clipboard (`⌘X` / `⌘C` / `⌘V`):** Cut, Copy, and Paste Moving Van selections, full canvases, or external PNG/TIFF images directly into a draggable Moving Van floating selection (while forwarding clipboard shortcuts to `NSTextView` inside text fields).
+* [x] **Rotate 90° CW / CCW:** Centered canvas rotation in `Goodies` with full Undo Guy support.
+* [x] **1-Page Printable PDF Export (`⌥⌘E`):** Export crisp US Letter Landscape printable coloring sheets or masterpieces via `CGContext` PDF generation.
+* [x] **5th Classic Palette (`Ink & Charcoal` Monochrome):** Completes the 5-theme `C`-key palette roster (Classic 16, Pastel Pop, Neon Laser, Earth & Critters, Ink & Charcoal).
+* [x] **Classic Undo Guy & `Spacebar` Polish:** `Shift`-click Undo Guy to Redo, plus `Spacebar` in Talking ABC / Rubber Stamp speaks the active glyph or stamp name aloud. **56 automated tests** across all 6 Swift packages.
+
 ---
 
 ## 3. Testing & Quality Strategy

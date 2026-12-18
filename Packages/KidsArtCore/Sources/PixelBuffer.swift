@@ -683,6 +683,58 @@ public final class PixelBuffer: @unchecked Sendable {
         }
     }
 
+    /// Rotates the canvas artwork 90 degrees clockwise (or counter-clockwise), scaling-to-fit
+    /// centered inside the existing canvas dimensions on crisp white paper.
+    public func rotate90(clockwise: Bool = true) {
+        let copy = PixelBuffer(copying: self)
+        fillAll(with: .white)
+
+        // Rotated content dimensions would be (height x width); fit inside (width x height)
+        let rotW = Double(copy.height)
+        let rotH = Double(copy.width)
+        let scale = min(Double(width) / max(1.0, rotW), Double(height) / max(1.0, rotH))
+        let dstW = max(1, Int((rotW * scale).rounded()))
+        let dstH = max(1, Int((rotH * scale).rounded()))
+        let offsetX = (width - dstW) / 2
+        let offsetY = (height - dstH) / 2
+
+        for dy in 0..<dstH {
+            let ry = Double(dy) / Double(max(1, dstH - 1)) * Double(max(0, copy.width - 1))
+            for dx in 0..<dstW {
+                let rx = Double(dx) / Double(max(1, dstW - 1)) * Double(max(0, copy.height - 1))
+                let srcX: Int
+                let srcY: Int
+                if clockwise {
+                    srcX = Int(ry.rounded())
+                    srcY = (copy.height - 1) - Int(rx.rounded())
+                } else {
+                    srcX = (copy.width - 1) - Int(ry.rounded())
+                    srcY = Int(rx.rounded())
+                }
+                setPixel(x: offsetX + dx, y: offsetY + dy, color: copy.pixel(x: srcX, y: srcY))
+            }
+        }
+    }
+
+    /// Returns a resized copy of this buffer using nearest-neighbor/box sampling to fit within max dimensions.
+    public func scaledToFit(maxWidth: Int, maxHeight: Int) -> PixelBuffer {
+        guard width > maxWidth || height > maxHeight else {
+            return PixelBuffer(copying: self)
+        }
+        let scale = min(Double(maxWidth) / Double(max(1, width)), Double(maxHeight) / Double(max(1, height)))
+        let newW = max(1, Int((Double(width) * scale).rounded()))
+        let newH = max(1, Int((Double(height) * scale).rounded()))
+        let out = PixelBuffer(width: newW, height: newH, fillColor: .clear)
+        for y in 0..<newH {
+            let sy = min(height - 1, Int((Double(y) / scale).rounded(.down)))
+            for x in 0..<newW {
+                let sx = min(width - 1, Int((Double(x) / scale).rounded(.down)))
+                out.setPixel(x: x, y: y, color: pixel(x: sx, y: sy))
+            }
+        }
+        return out
+    }
+
     public func invertColors() {
         bytes.withUnsafeMutableBytes { raw in
             let ptr = raw.bindMemory(to: UInt8.self)
@@ -751,6 +803,38 @@ public final class PixelBuffer: @unchecked Sendable {
         CGImageDestinationAddImage(destination, cgImage, nil)
         guard CGImageDestinationFinalize(destination) else { return nil }
         return data as Data
+    }
+
+    /// Exports a crisp 1-page centered printable US Letter Landscape PDF sheet (`792 x 612 pt`).
+    public func pdfData() -> Data? {
+        guard let cgImage = makeCGImage() else { return nil }
+        let pdfData = NSMutableData()
+        var mediaBox = CGRect(x: 0, y: 0, width: 792, height: 612)
+        guard let consumer = CGDataConsumer(data: pdfData as CFMutableData),
+              let ctx = CGContext(consumer: consumer, mediaBox: &mediaBox, nil) else {
+            return nil
+        }
+
+        ctx.beginPDFPage(nil)
+        ctx.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
+        ctx.fill(mediaBox)
+
+        let margin: CGFloat = 36
+        let availW = mediaBox.width - margin * 2
+        let availH = mediaBox.height - margin * 2
+        let aspect = CGFloat(width) / CGFloat(max(1, height))
+        let drawW = min(availW, availH * aspect)
+        let drawH = drawW / aspect
+        let drawRect = CGRect(
+            x: (mediaBox.width - drawW) * 0.5,
+            y: (mediaBox.height - drawH) * 0.5,
+            width: drawW,
+            height: drawH
+        )
+        ctx.draw(cgImage, in: drawRect)
+        ctx.endPDFPage()
+        ctx.closePDF()
+        return pdfData as Data
     }
 
     public static func fromPNGData(_ data: Data) -> PixelBuffer? {

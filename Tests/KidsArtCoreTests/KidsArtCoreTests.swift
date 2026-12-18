@@ -35,9 +35,9 @@ struct KidsArtCoreTests {
         #expect(reloaded.patterns.contains(custom))
     }
 
-    @Test("Palettes contain 16 colors each")
+    @Test("Palettes contain 16 colors each across all 5 themes including Monochrome")
     func palettesHave16Colors() {
-        #expect(ColorPalette.allPalettes.count == 4)
+        #expect(ColorPalette.allPalettes.count == 5)
         for palette in ColorPalette.allPalettes {
             #expect(palette.colors.count == 16)
         }
@@ -109,5 +109,39 @@ struct KidsArtCoreTests {
         let pair = buf.findContiguousRegion(startX: 15, startY: 15, tolerance: 12)
         #expect(pair?.bounds == DirtyRect(minX: 15, minY: 15, maxX: 17, maxY: 16))
         #expect(pair?.mask == [true, true])
+    }
+
+    @Test("v1.3.0: PixelBuffer pdfData writes valid PDF sheet and rotate90 / scaledToFit transform pixels cleanly")
+    func v130PDFRotateAndScale() {
+        let buf = PixelBuffer(width: 100, height: 100, fillColor: .white)
+        let red = RGBAColor(hex: 0xE52521)
+        _ = buf.drawRectangle(
+            x0: 10, y0: 10, x1: 30, y1: 30,
+            borderWidth: 1, strokeColor: red, fillMode: .solidFill, pattern: nil
+        )
+
+        // 1. Valid 1-page printable PDF header
+        let pdf = buf.pdfData()
+        #expect(pdf != nil)
+        if let pdf {
+            let header = String(decoding: pdf.prefix(5), as: UTF8.self)
+            #expect(header == "%PDF-")
+            #expect(pdf.count > 500)
+        }
+
+        // 2. Rotate 90° CW moves top-left red block (20,20) to top-right (~79,20)
+        buf.rotate90(clockwise: true)
+        #expect(buf.pixel(x: 79, y: 20) == red)
+        #expect(buf.pixel(x: 20, y: 20) == .white)
+
+        // 3. Rotate 90° CCW brings it back to top-left (20,20)
+        buf.rotate90(clockwise: false)
+        #expect(buf.pixel(x: 20, y: 20) == red)
+
+        // 4. scaledToFit shrinks oversized buffers while preserving aspect ratio
+        let big = PixelBuffer(width: 400, height: 200, fillColor: red)
+        let small = big.scaledToFit(maxWidth: 100, maxHeight: 100)
+        #expect(small.width == 100 && small.height == 50)
+        #expect(small.pixel(x: 50, y: 25) == red)
     }
 }
