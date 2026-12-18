@@ -42,13 +42,15 @@ public struct StampItem: Identifiable, Equatable, Sendable, Codable {
         pixels[idx + 3] = color.a
     }
 
-    /// Stamps this 32x32 graphic centered at `(cx, cy)` using crisp nearest-neighbor scaling.
+    /// Stamps this 32x32 graphic centered at `(cx, cy)` using crisp nearest-neighbor scaling,
+    /// optionally mirrored horizontally for facing-pair scenes.
     @discardableResult
     public func stamp(
         centeredAt cx: Int,
         cy: Int,
         sizeTier: StampSizeTier,
         opacity: Double = 1.0,
+        flippedHorizontally: Bool = false,
         into buffer: PixelBuffer
     ) -> DirtyRect {
         let targetSize = sizeTier.pixelSize
@@ -66,7 +68,8 @@ public struct StampItem: Identifiable, Equatable, Sendable, Codable {
         for py in minY...maxY {
             let sy = ((py - startY) * Self.gridSize) / targetSize
             for px in minX...maxX {
-                let sx = ((px - startX) * Self.gridSize) / targetSize
+                let rawSX = ((px - startX) * Self.gridSize) / targetSize
+                let sx = flippedHorizontally ? (Self.gridSize - 1 - rawSX) : rawSX
                 let c = pixel(x: sx, y: sy)
                 if c.a > 0 {
                     let outAlpha = clampedOpacity >= 0.999

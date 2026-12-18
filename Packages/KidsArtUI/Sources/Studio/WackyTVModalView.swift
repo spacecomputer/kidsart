@@ -9,11 +9,13 @@ public struct WackyTVModalView: View {
     public let frames: [PixelBuffer]
     public let narrationsByFrame: [Int: String]
     public let audioClipsByFrame: [Int: Data]
+    public let slideStartFrames: [Int]
     public let audioEngine: KidsArtAudioEngine
 
     @Environment(\.dismiss) private var dismiss
     @State private var frameIndex: Int = 0
     @State private var isPlaying: Bool = true
+    @State private var waitForClickMode: Bool = false
     @State private var activeEffect: WackyTVEffect = .normal
     @State private var speedMultiplier: Double = 1.0
     @State private var lastSpokenFrame: Int?
@@ -22,12 +24,18 @@ public struct WackyTVModalView: View {
         frames: [PixelBuffer],
         narrationsByFrame: [Int: String],
         audioClipsByFrame: [Int: Data] = [:],
+        slideStartFrames: [Int] = [],
         audioEngine: KidsArtAudioEngine
     ) {
         self.frames = frames
         self.narrationsByFrame = narrationsByFrame
         self.audioClipsByFrame = audioClipsByFrame
+        self.slideStartFrames = slideStartFrames
         self.audioEngine = audioEngine
+    }
+
+    private var effectiveSlideStarts: [Int] {
+        slideStartFrames.isEmpty ? (frames.isEmpty ? [] : [0]) : slideStartFrames
     }
 
     public var body: some View {
@@ -37,6 +45,11 @@ public struct WackyTVModalView: View {
                 Text("📺 Wacky TV")
                     .font(.title2.weight(.black))
                 Spacer()
+                if waitForClickMode {
+                    Text("Click TV screen to turn page")
+                        .font(.caption.bold())
+                        .foregroundStyle(.orange)
+                }
                 Text("Frame \(min(frames.count, frameIndex + 1)) / \(max(1, frames.count))")
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
@@ -69,21 +82,53 @@ public struct WackyTVModalView: View {
                                     .strokeBorder(Color.black, lineWidth: 5)
                             )
                             .shadow(color: .black.opacity(0.45), radius: 8)
+                            .contentShape(Rectangle())
+                            .onTapGesture {
+                                if waitForClickMode {
+                                    stepSlide(delta: 1)
+                                }
+                            }
                     } else {
                         Text("Add slides to watch them on Wacky TV!")
                             .foregroundStyle(.white)
                     }
 
                     // Retro TV Effect Knobs
-                    HStack(spacing: 8) {
-                        Button {
-                            isPlaying.toggle()
-                        } label: {
-                            Image(systemName: isPlaying ? "pause.fill" : "play.fill")
-                                .frame(width: 28, height: 24)
+                    HStack(spacing: 6) {
+                        if waitForClickMode {
+                            Button {
+                                stepSlide(delta: -1)
+                            } label: {
+                                Image(systemName: "backward.frame.fill")
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .tint(.orange)
+                            .help("Previous slide")
+
+                            Button {
+                                stepSlide(delta: 1)
+                            } label: {
+                                Image(systemName: "forward.frame.fill")
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .tint(.orange)
+                            .help("Next slide")
+                        } else {
+                            Button {
+                                isPlaying.toggle()
+                            } label: {
+                                Image(systemName: isPlaying ? "pause.fill" : "play.fill")
+                                    .frame(width: 26, height: 22)
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .tint(.orange)
                         }
-                        .buttonStyle(.borderedProminent)
-                        .tint(.orange)
+
+                        Toggle("Click Mode", isOn: $waitForClickMode)
+                            .toggleStyle(.button)
+                            .controlSize(.small)
+                            .tint(.yellow)
+                            .help("Storybook mode: wait for a click to advance each slide")
 
                         ForEach(WackyTVEffect.allCases) { effect in
                             Button(effect.displayName) {
@@ -97,35 +142,46 @@ public struct WackyTVModalView: View {
 
                         Spacer()
 
-                        Picker("Speed", selection: $speedMultiplier) {
-                            Text("0.5×").tag(0.5)
-                            Text("1×").tag(1.0)
-                            Text("2×").tag(2.0)
+                        if !waitForClickMode {
+                            Picker("Speed", selection: $speedMultiplier) {
+                                Text("0.5×").tag(0.5)
+                                Text("1×").tag(1.0)
+                                Text("2×").tag(2.0)
+                            }
+                            .pickerStyle(.segmented)
+                            .frame(width: 120)
                         }
-                        .pickerStyle(.segmented)
-                        .frame(width: 130)
                     }
                 }
                 .padding(20)
             }
         }
         .padding(20)
-        .frame(width: 820, height: 640)
-        .task(id: "\(isPlaying)-\(speedMultiplier)-\(activeEffect.rawValue)") {
-            guard isPlaying, !frames.isEmpty else { return }
-            while !Task.isCancelled && isPlaying {
-                if lastSpokenFrame != frameIndex {
-                    if let clip = audioClipsByFrame[frameIndex] {
-                        lastSpokenFrame = frameIndex
-                        audioEngine.playWAVData(clip)
-                    } else if let note = narrationsByFrame[frameIndex] {
-                        lastSpokenFrame = frameIndex
-                        audioEngine.speak(note)
-                    }
+        .frame(width: 860, height: 650)
+        .onChange(of: waitForClickMode) { _, clickMode in
+            if clickMode {
+                isPlaying = false
+                if let first = effectiveSlideStarts.first {
+                    frameIndex = first
+                    lastSpokenFrame = nil
+                    triggerAudioForCurrentFrame()
                 }
+            } else {
+                isPlaying = true
+            }
+        }
+        .task(id: "\(isPlaying)-\(waitForClickMode)-\(speedMultiplier)-\(activeEffect.rawValue)") {
+            guard !frames.isEmpty else { return }
+            if waitForClickMode {
+                triggerAudioForCurrentFrame()
+                return
+            }
+            guard isPlaying else { return }
+            while !Task.isCancelled && isPlaying && !waitForClickMode {
+                triggerAudioForCurrentFrame()
                 let delayMs = max(25, Int((100.0 / max(0.25, speedMultiplier)).rounded()))
                 try? await Task.sleep(for: .milliseconds(delayMs))
-                if !Task.isCancelled && isPlaying {
+                if !Task.isCancelled && isPlaying && !waitForClickMode {
                     let nextIdx: Int
                     if activeEffect == .reverse {
                         nextIdx = (frameIndex - 1 + frames.count) % frames.count
@@ -142,5 +198,27 @@ public struct WackyTVModalView: View {
         .onDisappear {
             audioEngine.stopSpeaking()
         }
+    }
+
+    private func triggerAudioForCurrentFrame() {
+        guard lastSpokenFrame != frameIndex else { return }
+        if let clip = audioClipsByFrame[frameIndex] {
+            lastSpokenFrame = frameIndex
+            audioEngine.playWAVData(clip)
+        } else if let note = narrationsByFrame[frameIndex] {
+            lastSpokenFrame = frameIndex
+            audioEngine.speak(note)
+        }
+    }
+
+    private func stepSlide(delta: Int) {
+        let starts = effectiveSlideStarts
+        guard !starts.isEmpty else { return }
+        let currentSlideIdx = starts.lastIndex(where: { $0 <= frameIndex }) ?? 0
+        let nextSlideIdx = (currentSlideIdx + delta + starts.count) % starts.count
+        frameIndex = starts[nextSlideIdx]
+        lastSpokenFrame = nil
+        audioEngine.playCue(.slideTransition)
+        triggerAudioForCurrentFrame()
     }
 }

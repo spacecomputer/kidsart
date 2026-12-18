@@ -31,11 +31,11 @@
 
 ## Quick Start for Contributors
 
-1. **Run KidsArt Studio (`v1.4.0` — 100% Spec Parity, Full 5-Module Studio Suite, Voice Recorder & MP4 Voiceover Mixing, Clipboard, PDF Export & `.kidshow` Projects!) Right Now:**
+1. **Run KidsArt Studio (`v1.5.0` — 4:3 & 16:9 Canvas, Full 5-Module Studio Suite, Voice Recorder & MP4 Mixing, 8 Transitions, Storybook Mode, Clipboard & PDF Export!) Right Now:**
    ```bash
-   swift test                       # Runs all 61 tests across Core, ProceduralBrushes, StampKit, CanvasEngine, StudioTimeline, AudioEngine
+   swift test                       # Runs all 64 tests across Core, ProceduralBrushes, StampKit, CanvasEngine, StudioTimeline, AudioEngine
    ./Scripts/build_app.sh release   # Builds optimized native KidsArt.app bundle (with AppIcon.icns, mic Info.plist & .kidart/.kidshow UTTypes)
-   ./Scripts/package_dmg.sh         # Packages drag-to-Applications build/KidsArt-1.4.0.dmg installer
+   ./Scripts/package_dmg.sh         # Packages drag-to-Applications build/KidsArt-1.5.0.dmg installer
    open build/KidsArt.app           # Launches KidsArt Studio as a native macOS app
    ```
    See [CONTRIBUTING.md](CONTRIBUTING.md) and [LICENSE](LICENSE) (MIT) to get involved!

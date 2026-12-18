@@ -238,9 +238,37 @@ public struct PointerSample: Equatable, Sendable {
     }
 }
 
+public enum CanvasAspectPreset: String, CaseIterable, Identifiable, Sendable, Codable {
+    case classic4x3
+    case widescreen16x9
+
+    public var id: String { rawValue }
+
+    public var displayName: String {
+        switch self {
+        case .classic4x3: "Classic 4:3 (1600×1200)"
+        case .widescreen16x9: "Widescreen 16:9 (1920×1080)"
+        }
+    }
+
+    public var width: Int {
+        switch self {
+        case .classic4x3: 1600
+        case .widescreen16x9: 1920
+        }
+    }
+
+    public var height: Int {
+        switch self {
+        case .classic4x3: 1200
+        case .widescreen16x9: 1080
+        }
+    }
+}
+
 public enum CanvasConstants {
-    public static let defaultWidth = 1600
-    public static let defaultHeight = 1200
+    public static let defaultWidth = CanvasAspectPreset.classic4x3.width
+    public static let defaultHeight = CanvasAspectPreset.classic4x3.height
     public static let undoTileSize = 64
     public static let maxUndoSteps = 40
 }

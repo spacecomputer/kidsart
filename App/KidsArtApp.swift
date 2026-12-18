@@ -50,10 +50,15 @@ struct KidsArtApp: App {
         .defaultSize(width: 1240, height: 840)
         .commands {
             CommandGroup(replacing: .newItem) {
-                Button("New Canvas") {
-                    session.resetNewDocument()
+                Button("New Canvas (4:3 Classic)") {
+                    session.resetNewDocument(preset: .classic4x3)
                 }
                 .keyboardShortcut("n", modifiers: .command)
+
+                Button("New Widescreen Canvas (16:9)") {
+                    session.resetNewDocument(preset: .widescreen16x9)
+                }
+                .keyboardShortcut("n", modifiers: [.command, .shift])
 
                 Button("Open…") {
                     NotificationCenter.default.post(name: .kidsArtOpenDocument, object: nil)

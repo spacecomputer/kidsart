@@ -322,6 +322,17 @@ public struct BottomOptionsTray: View {
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.mini)
+
+                    Toggle(isOn: Binding(
+                        get: { session.flipStampHorizontally },
+                        set: { session.flipStampHorizontally = $0 }
+                    )) {
+                        Label("Flip", systemImage: "arrow.left.and.right.righttriangle.left.righttriangle.right")
+                            .font(.system(size: 10, weight: .semibold))
+                    }
+                    .toggleStyle(.button)
+                    .controlSize(.mini)
+                    .help("Mirror stamp horizontally (F)")
                 }
             }
 

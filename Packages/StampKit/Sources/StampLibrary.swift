@@ -368,6 +368,96 @@ public final class StampLibrary {
             _ = b.drawDisc(cx: 16, cy: 20, radius: 2, color: RGBAColor(hex: 0xFF4F9A))
         })
 
+        // MARK: v1.5.0 Bonus Clean-Room Stamps (1 per Category)
+        list.append(buildStamp(id: "penguin", name: "Chilly Penguin", category: .animals) { b in
+            let navy = RGBAColor(hex: 0x1D2B53)
+            let orange = RGBAColor(hex: 0xFF7B00)
+            _ = b.drawOval(x0: 7, y0: 4, x1: 25, y1: 28, borderWidth: 1, strokeColor: navy, fillMode: .solidFill, pattern: nil)
+            _ = b.drawOval(x0: 10, y0: 11, x1: 22, y1: 26, borderWidth: 1, strokeColor: .white, fillMode: .solidFill, pattern: nil)
+            _ = b.drawDisc(cx: 13, cy: 10, radius: 2, color: .white)
+            _ = b.drawDisc(cx: 19, cy: 10, radius: 2, color: .white)
+            b.setPixel(x: 13, y: 10, color: .black)
+            b.setPixel(x: 19, y: 10, color: .black)
+            _ = b.drawRectangle(x0: 14, y0: 12, x1: 18, y1: 14, borderWidth: 1, strokeColor: orange, fillMode: .solidFill, pattern: nil)
+            _ = b.drawRectangle(x0: 9, y0: 27, x1: 14, y1: 29, borderWidth: 1, strokeColor: orange, fillMode: .solidFill, pattern: nil)
+            _ = b.drawRectangle(x0: 18, y0: 27, x1: 23, y1: 29, borderWidth: 1, strokeColor: orange, fillMode: .solidFill, pattern: nil)
+        })
+        list.append(buildStamp(id: "comet", name: "Zooming Comet", category: .space) { b in
+            let gold = RGBAColor(hex: 0xFFD500)
+            let cyan = RGBAColor(hex: 0x00C2D1)
+            let orange = RGBAColor(hex: 0xFF7B00)
+            var arc = 0.0
+            _ = b.drawStrokeSegment(from: (4, 24), to: (20, 12), strokeWidth: 6, color: cyan, arcDistance: &arc)
+            _ = b.drawStrokeSegment(from: (7, 26), to: (21, 14), strokeWidth: 4, color: orange, arcDistance: &arc)
+            _ = b.drawDisc(cx: 23, cy: 10, radius: 6, color: gold)
+            _ = b.drawDisc(cx: 24, cy: 9, radius: 3, color: .white)
+        })
+        list.append(buildStamp(id: "volcano", name: "Lava Volcano", category: .dinosaurs) { b in
+            let rock = RGBAColor(hex: 0x6D4C41)
+            let lava = RGBAColor(hex: 0xE52521)
+            let glow = RGBAColor(hex: 0xFFD500)
+            for row in 10...29 {
+                let spread = (row - 8) / 2 + 2
+                _ = b.drawRectangle(
+                    x0: max(2, 16 - spread), y0: row,
+                    x1: min(29, 16 + spread), y1: row,
+                    borderWidth: 1, strokeColor: rock, fillMode: .solidFill, pattern: nil
+                )
+            }
+            _ = b.drawDisc(cx: 16, cy: 9, radius: 5, color: lava)
+            _ = b.drawDisc(cx: 13, cy: 6, radius: 3, color: glow)
+            _ = b.drawDisc(cx: 20, cy: 6, radius: 3, color: lava)
+            _ = b.drawRectangle(x0: 14, y0: 10, x1: 18, y1: 18, borderWidth: 1, strokeColor: lava, fillMode: .solidFill, pattern: nil)
+        })
+        list.append(buildStamp(id: "sailboat", name: "Sailboat", category: .vehicles) { b in
+            let hull = RGBAColor(hex: 0xE52521)
+            let sail = RGBAColor(hex: 0xFFFFFF)
+            let mast = RGBAColor(hex: 0x8B4513)
+            let sea = RGBAColor(hex: 0x0066FF)
+            _ = b.drawRectangle(x0: 15, y0: 4, x1: 16, y1: 21, borderWidth: 1, strokeColor: mast, fillMode: .solidFill, pattern: nil)
+            for y in 6...19 {
+                let w = (y - 5) * 9 / 14
+                _ = b.drawRectangle(x0: 17, y0: y, x1: 17 + w, y1: y, borderWidth: 1, strokeColor: sail, fillMode: .solidFill, pattern: nil)
+            }
+            _ = b.drawRectangle(x0: 5, y0: 21, x1: 27, y1: 26, borderWidth: 1, strokeColor: hull, fillMode: .solidFill, pattern: nil)
+            _ = b.drawRectangle(x0: 2, y0: 26, x1: 29, y1: 29, borderWidth: 1, strokeColor: sea, fillMode: .solidFill, pattern: nil)
+        })
+        list.append(buildStamp(id: "icecream", name: "Ice Cream Cone", category: .food) { b in
+            let cone = RGBAColor(hex: 0xD2B48C)
+            let pink = RGBAColor(hex: 0xFF4F9A)
+            let mint = RGBAColor(hex: 0x2ECC40)
+            let cherry = RGBAColor(hex: 0xE52521)
+            for y in 16...29 {
+                let half = max(1, (30 - y) / 2)
+                _ = b.drawRectangle(x0: 16 - half, y0: y, x1: 16 + half, y1: y, borderWidth: 1, strokeColor: cone, fillMode: .solidFill, pattern: nil)
+            }
+            _ = b.drawDisc(cx: 16, cy: 14, radius: 7, color: mint)
+            _ = b.drawDisc(cx: 16, cy: 9, radius: 6, color: pink)
+            _ = b.drawDisc(cx: 16, cy: 3, radius: 2, color: cherry)
+        })
+        list.append(buildStamp(id: "cactus", name: "Desert Cactus", category: .nature) { b in
+            let green = RGBAColor(hex: 0x009E60)
+            let bloom = RGBAColor(hex: 0xFF4F9A)
+            _ = b.drawRectangle(x0: 13, y0: 6, x1: 19, y1: 29, borderWidth: 1, strokeColor: green, fillMode: .solidFill, pattern: nil)
+            _ = b.drawRectangle(x0: 7, y0: 12, x1: 13, y1: 18, borderWidth: 1, strokeColor: green, fillMode: .solidFill, pattern: nil)
+            _ = b.drawRectangle(x0: 7, y0: 9, x1: 10, y1: 15, borderWidth: 1, strokeColor: green, fillMode: .solidFill, pattern: nil)
+            _ = b.drawRectangle(x0: 19, y0: 15, x1: 25, y1: 21, borderWidth: 1, strokeColor: green, fillMode: .solidFill, pattern: nil)
+            _ = b.drawRectangle(x0: 22, y0: 11, x1: 25, y1: 18, borderWidth: 1, strokeColor: green, fillMode: .solidFill, pattern: nil)
+            _ = b.drawDisc(cx: 16, cy: 5, radius: 2, color: bloom)
+        })
+        list.append(buildStamp(id: "dragon", name: "Green Dragon", category: .monsters) { b in
+            let emerald = RGBAColor(hex: 0x2ECC40)
+            let belly = RGBAColor(hex: 0xFFD500)
+            let flame = RGBAColor(hex: 0xFF5500)
+            _ = b.drawOval(x0: 7, y0: 12, x1: 23, y1: 27, borderWidth: 1, strokeColor: emerald, fillMode: .solidFill, pattern: nil)
+            _ = b.drawOval(x0: 11, y0: 16, x1: 19, y1: 26, borderWidth: 1, strokeColor: belly, fillMode: .solidFill, pattern: nil)
+            _ = b.drawDisc(cx: 19, cy: 10, radius: 6, color: emerald)
+            _ = b.drawDisc(cx: 21, cy: 9, radius: 2, color: .white)
+            b.setPixel(x: 22, y: 9, color: .black)
+            _ = b.drawDisc(cx: 27, cy: 11, radius: 3, color: flame)
+            _ = b.drawDisc(cx: 29, cy: 11, radius: 2, color: belly)
+        })
+
         return list
     }
 }

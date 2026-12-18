@@ -71,4 +71,34 @@ struct StampKitTests {
             #expect(moon.pixel(x: 21, y: 13).a == 0)
         }
     }
+
+    @MainActor
+    @Test("v1.5.0: Horizontal stamp flip mirrors pixels and all 7 bonus stamps load cleanly")
+    func v150StampFlipAndBonusPack() {
+        let library = StampLibrary(storageURL: nil)
+        let bonusIDs = ["penguin", "comet", "volcano", "sailboat", "icecream", "cactus", "dragon"]
+        for id in bonusIDs {
+            #expect(library.stamp(withID: id) != nil, "Bonus stamp \(id) should exist")
+        }
+
+        // Verify flippedHorizontally mirrors an asymmetric stamp (Green Dragon flame faces right vs left)
+        guard let dragon = library.stamp(withID: "dragon") else { return }
+        let normalBuf = PixelBuffer(width: 120, height: 120, fillColor: .white)
+        let flippedBuf = PixelBuffer(width: 120, height: 120, fillColor: .white)
+
+        _ = dragon.stamp(centeredAt: 60, cy: 60, sizeTier: .normal, flippedHorizontally: false, into: normalBuf)
+        _ = dragon.stamp(centeredAt: 60, cy: 60, sizeTier: .normal, flippedHorizontally: true, into: flippedBuf)
+
+        #expect(normalBuf.bytes != flippedBuf.bytes)
+        // Normal dragon flame is on the right half (x > 75); flipped dragon flame is on the left half (x < 45)
+        let flameOrange = RGBAColor(hex: 0xFF5500)
+        var normalRightFlame = false
+        var flippedLeftFlame = false
+        for y in 40...65 {
+            for x in 76...92 where normalBuf.pixel(x: x, y: y) == flameOrange { normalRightFlame = true }
+            for x in 28...44 where flippedBuf.pixel(x: x, y: y) == flameOrange { flippedLeftFlame = true }
+        }
+        #expect(normalRightFlame)
+        #expect(flippedLeftFlame)
+    }
 }

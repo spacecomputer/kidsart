@@ -17,6 +17,7 @@ extension CanvasSession {
                 cy: Int(sample.y.rounded()),
                 sizeTier: tier,
                 opacity: 0.55,
+                flippedHorizontally: flipStampHorizontally,
                 into: previewBuffer
             )
             hasPreviewContent = true
@@ -58,6 +59,7 @@ extension CanvasSession {
             centeredAt: Int(sample.x.rounded()),
             cy: Int(sample.y.rounded()),
             sizeTier: tier,
+            flippedHorizontally: flipStampHorizontally,
             into: committedBuffer
         )
         activeStrokeDirtyRect.formUnion(dirty)

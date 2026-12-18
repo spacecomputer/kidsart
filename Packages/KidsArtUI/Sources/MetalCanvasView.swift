@@ -361,6 +361,17 @@ public final class CanvasMTKHostView: MTKView, MTKViewDelegate {
                 case "r":
                     session.randomColor()
                     return
+                case "f":
+                    if session.activeTool == .rubberStamp {
+                        session.flipStampHorizontally.toggle()
+                        session.onAudioCue?(.toolSelect, 0.9)
+                        if let hoverPos = lastHoverCanvasPos {
+                            let sample = PointerSample(x: hoverPos.x, y: hoverPos.y, timestamp: event.timestamp)
+                            session.updateHoverPreview(at: sample)
+                            syncFromSession()
+                        }
+                        return
+                    }
                 default:
                     break
                 }

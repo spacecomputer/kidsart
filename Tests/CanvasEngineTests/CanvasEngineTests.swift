@@ -868,4 +868,31 @@ struct CanvasEngineTests {
         let (_, _, missingVoice) = try KidsArtBundleCodec.readBundleWithAudio(from: plainURL)
         #expect(missingVoice == nil)
     }
+
+    @MainActor
+    @Test("v1.5.0: Widescreen 16:9 canvas reset and horizontal Rubber Stamp flip work cleanly")
+    func v150WidescreenAndFlippedStamp() {
+        let session = CanvasSession(width: 200, height: 150)
+        session.resetNewDocument(preset: .widescreen16x9)
+        #expect(session.committedBuffer.width == 1920)
+        #expect(session.committedBuffer.height == 1080)
+        #expect(session.manifest.width == 1920 && session.manifest.height == 1080)
+
+        // Compare normal vs flipped rubber stamp output on a compact session
+        let s1 = CanvasSession(width: 140, height: 140)
+        s1.selectTool(.rubberStamp)
+        s1.activeStampID = "sailboat"
+        s1.flipStampHorizontally = false
+        s1.beginPointer(PointerSample(x: 70, y: 70))
+        s1.endPointer(PointerSample(x: 70, y: 70))
+
+        let s2 = CanvasSession(width: 140, height: 140)
+        s2.selectTool(.rubberStamp)
+        s2.activeStampID = "sailboat"
+        s2.flipStampHorizontally = true
+        s2.beginPointer(PointerSample(x: 70, y: 70))
+        s2.endPointer(PointerSample(x: 70, y: 70))
+
+        #expect(s1.committedBuffer.bytes != s2.committedBuffer.bytes)
+    }
 }

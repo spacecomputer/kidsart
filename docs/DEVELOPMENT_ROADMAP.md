@@ -78,6 +78,12 @@
 * [x] **Drawing Voice Notes (`.kidart`):** `Goodies → Record Voice Note…` (`⌥⌘R`) opens `VoiceNoteSheet`; recorded audio persists in `.kidart/audio/voice_note.wav` and surfaces a quick-play `Voice` pill in the window header.
 * [x] **SlideShow Voiceovers, Wacky TV Playback & MP4 Mixing (`.kidshow` / `StudioTimeline`):** Record/play/clear voiceovers per slide, persist in `.kidshow/audio/slide_<n>.wav`, play back automatically in **Wacky TV**, and mix recorded voices over gently ducked AAC soundtracks in exported `.mp4` movies! **61 automated tests** across all 6 Swift packages.
 
+### Milestone 7 — Widescreen 16:9 Canvas, Classic Transitions & Storybook Mode (`v1.5.0`) — *Implemented*
+**Goal:** Add widescreen 16:9 canvas creation, iconic *Kid Pix Studio* transitions & interactive storybook playback, and expand the clean-room Rubber Stamp library.
+* [x] **Classic `4:3` (`1600×1200`) & Widescreen `16:9` (`1920×1080`) Presets:** `File → New Canvas (4:3 Classic)` (`⌘N`) and `New Widescreen Canvas (16:9)` (`⇧⌘N`) with dynamic Metal canvas texture resizing.
+* [x] **8 Classic SlideShow Transitions + Wacky TV Storybook Mode:** Added **Star Wipe ★** and **Firecracker 🧨** transitions alongside interactive **Click Mode** ("Wait for Click" page-turning with Prev/Next controls and voiceover triggering).
+* [x] **Horizontal Rubber Stamp Flip (`F`) + 7 Bonus Clean-Room Stamps:** Mirror stamps & live hover ghosts horizontally via the tray toggle or `F` key, plus 7 new 32×32 stamps (*Chilly Penguin*, *Zooming Comet*, *Lava Volcano*, *Sailboat*, *Ice Cream Cone*, *Desert Cactus*, *Green Dragon*). **64 automated tests** across all 6 Swift packages.
+
 ---
 
 ## 3. Testing & Quality Strategy

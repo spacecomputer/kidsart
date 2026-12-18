@@ -56,6 +56,7 @@ public final class CanvasSession {
     public var activeStampCategory: StampCategory = .animals
     public var activeStampID: String = "cat"
     public var activeStampSize: StampSizeTier = .normal
+    public var flipStampHorizontally: Bool = false
 
     // Milestone 2 Options (Talking ABC, Typewriter, Sound Art, Backgrounds)
     public var textToolMode: TextToolMode = .talkingAlphabet
@@ -673,23 +674,28 @@ public final class CanvasSession {
         self.previewRevision &+= 1
     }
 
-    public func resetNewDocument() {
+    public func resetNewDocument(preset: CanvasAspectPreset = .classic4x3) {
         commitFloatingSelectionIfNeeded()
         self.committedBuffer = PixelBuffer(
-            width: CanvasConstants.defaultWidth,
-            height: CanvasConstants.defaultHeight,
+            width: preset.width,
+            height: preset.height,
             fillColor: .white
         )
         self.previewBuffer = PixelBuffer(
-            width: CanvasConstants.defaultWidth,
-            height: CanvasConstants.defaultHeight,
+            width: preset.width,
+            height: preset.height,
             fillColor: .clear
         )
-        self.manifest = KidsArtManifest(paletteID: activePalette.id)
+        self.manifest = KidsArtManifest(width: preset.width, height: preset.height, paletteID: activePalette.id)
         self.voiceNoteWAV = nil
+        self.typewriterAnchorX = Double(preset.width) * 0.5
+        self.typewriterAnchorY = Double(preset.height) * 0.5
         self.undoStack.clear()
         self.cachedHiddenPictureBuffer = nil
         self.canvasRevision &+= 1
         self.previewRevision &+= 1
+        self.lastStatusBanner = preset == .widescreen16x9
+            ? "New Widescreen 16:9 Canvas (1920×1080)!"
+            : nil
     }
 }

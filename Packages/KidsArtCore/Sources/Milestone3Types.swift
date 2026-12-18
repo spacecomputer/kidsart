@@ -149,6 +149,8 @@ public enum SlideTransition: String, CaseIterable, Identifiable, Sendable, Codab
     case crossDissolve
     case wipeLeft
     case irisCircle
+    case starWipe
+    case firecracker
     case checkerboard
     case curtains
 
@@ -160,6 +162,8 @@ public enum SlideTransition: String, CaseIterable, Identifiable, Sendable, Codab
         case .crossDissolve: "Dissolve"
         case .wipeLeft: "Wipe"
         case .irisCircle: "Iris"
+        case .starWipe: "Star Wipe ★"
+        case .firecracker: "Firecracker 🧨"
         case .checkerboard: "Checker"
         case .curtains: "Curtains"
         }

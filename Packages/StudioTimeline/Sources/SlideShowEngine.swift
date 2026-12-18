@@ -111,6 +111,52 @@ public enum SlideTransitionRenderer {
                 }
             }
 
+        case .starWipe:
+            let cx = Double(w) * 0.5
+            let cy = Double(h) * 0.5
+            let maxR = hypot(cx, cy) * 1.45
+            let curR = maxR * t
+            for y in 0..<h {
+                let dy = Double(y) - cy
+                for x in 0..<w {
+                    let dx = Double(x) - cx
+                    let dist = hypot(dx, dy)
+                    let angle = atan2(dy, dx)
+                    // 5-pointed star boundary modulation
+                    let starFactor = 0.62 + 0.38 * cos(5.0 * (angle + Double.pi * 0.5))
+                    let inside = dist <= curR * starFactor
+                    out.setPixel(x: x, y: y, color: inside ? dst.pixel(x: x, y: y) : src.pixel(x: x, y: y))
+                }
+            }
+
+        case .firecracker:
+            let cx = Double(w) * 0.5
+            let cy = Double(h) * 0.5
+            let maxR = hypot(cx, cy) * 1.35
+            let blastR = maxR * t
+            let ringWidth = max(14.0, Double(min(w, h)) * 0.08)
+            let sparkYellow = RGBAColor(hex: 0xFFD500)
+            let sparkOrange = RGBAColor(hex: 0xFF5500)
+            for y in 0..<h {
+                let dy = Double(y) - cy
+                for x in 0..<w {
+                    let dx = Double(x) - cx
+                    let dist = hypot(dx, dy)
+                    let angle = atan2(dy, dx)
+                    let spike = 0.78 + 0.22 * cos(12.0 * angle)
+                    let edge = blastR * spike
+                    if dist <= edge - ringWidth {
+                        out.setPixel(x: x, y: y, color: dst.pixel(x: x, y: y))
+                    } else if dist <= edge {
+                        // Fiery comic starburst shockwave ring
+                        let band = Int((angle + Double.pi) * 6.0) % 2 == 0
+                        out.setPixel(x: x, y: y, color: band ? sparkYellow : sparkOrange)
+                    } else {
+                        out.setPixel(x: x, y: y, color: src.pixel(x: x, y: y))
+                    }
+                }
+            }
+
         case .checkerboard:
             let tile = max(16, min(w, h) / 12)
             for y in 0..<h {
@@ -236,17 +282,18 @@ public final class SlideShowSession {
     }
 
     /// Expands all slides and inter-slide transitions into a flat sequence of frames at `fps`
-    /// along with optional TTS narrations and recorded WAV voiceovers mapped to frame indices.
+    /// along with optional TTS narrations, recorded WAV voiceovers, and exact slide start frame indices.
     public func buildFlattenedTimeline(
         fps: Int = 10
-    ) -> (frames: [PixelBuffer], narrationsByFrame: [Int: String], audioClipsByFrame: [Int: Data]) {
-        guard !slides.isEmpty else { return ([], [:], [:]) }
+    ) -> (frames: [PixelBuffer], narrationsByFrame: [Int: String], audioClipsByFrame: [Int: Data], slideStartFrames: [Int]) {
+        guard !slides.isEmpty else { return ([], [:], [:], []) }
         let safeFPS = max(4, min(30, fps))
         let transitionFrameCount = max(2, safeFPS / 2) // 0.5s transition
 
         var output: [PixelBuffer] = []
         var narrations: [Int: String] = [:]
         var audioClips: [Int: Data] = [:]
+        var slideStarts: [Int] = []
 
         for (slideIndex, slide) in slides.enumerated() {
             if slideIndex > 0, let prevLast = output.last, slide.transition != .cut {
@@ -265,6 +312,7 @@ public final class SlideShowSession {
             }
 
             let slideStartFrame = output.count
+            slideStarts.append(slideStartFrame)
             let trimmedNote = slide.spokenNarration.trimmingCharacters(in: .whitespacesAndNewlines)
             if !trimmedNote.isEmpty {
                 narrations[slideStartFrame] = trimmedNote
@@ -280,7 +328,7 @@ public final class SlideShowSession {
             }
         }
 
-        return (output, narrations, audioClips)
+        return (output, narrations, audioClips, slideStarts)
     }
 
     public static func resize(_ source: PixelBuffer, width: Int, height: Int) -> PixelBuffer {

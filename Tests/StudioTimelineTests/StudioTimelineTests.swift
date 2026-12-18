@@ -450,4 +450,44 @@ struct StudioTimelineTests {
         #expect(try await mixedAsset.loadTracks(withMediaType: .video).count == 1)
         #expect(try await mixedAsset.loadTracks(withMediaType: .audio).count == 1)
     }
+
+    @MainActor
+    @Test("v1.5.0: Star Wipe & Firecracker transitions render distinct mid-frames and slideStartFrames map accurately")
+    func v150StarWipeFirecrackerAndStorybookStarts() {
+        let src = PixelBuffer(width: 160, height: 120, fillColor: RGBAColor(hex: 0x0066FF))
+        let dst = PixelBuffer(width: 160, height: 120, fillColor: RGBAColor(hex: 0x2ECC40))
+
+        // 1. Star Wipe reveals dst at center while keeping src in outer corners at t = 0.45
+        let starMid = SlideTransitionRenderer.blend(from: src, to: dst, transition: .starWipe, progress: 0.45)
+        #expect(starMid.pixel(x: 80, y: 60) == RGBAColor(hex: 0x2ECC40))
+        #expect(starMid.pixel(x: 2, y: 2) == RGBAColor(hex: 0x0066FF))
+
+        // 2. Firecracker reveals dst at center, src in corners, and paints fiery shockwave sparks in between!
+        let boomMid = SlideTransitionRenderer.blend(from: src, to: dst, transition: .firecracker, progress: 0.5)
+        #expect(boomMid.pixel(x: 80, y: 60) == RGBAColor(hex: 0x2ECC40))
+        #expect(boomMid.pixel(x: 2, y: 2) == RGBAColor(hex: 0x0066FF))
+        let sparkYellow = RGBAColor(hex: 0xFFD500)
+        let sparkOrange = RGBAColor(hex: 0xFF5500)
+        var hasSparks = false
+        for y in 0..<120 {
+            for x in 0..<160 {
+                let p = boomMid.pixel(x: x, y: y)
+                if p == sparkYellow || p == sparkOrange { hasSparks = true }
+            }
+        }
+        #expect(hasSparks, "Firecracker transition should render comic starburst sparks")
+
+        // 3. Flattened timeline tracks exact slideStartFrames for Wacky TV Click-to-Advance Storybook Mode
+        let show = SlideShowSession()
+        show.addPaintingSlide(from: src, title: "Page 1")
+        show.addPaintingSlide(from: dst, title: "Page 2")
+        show.slides[0].durationSeconds = 1.0
+        show.slides[1].durationSeconds = 1.0
+        show.slides[1].transition = .starWipe
+
+        let timeline = show.buildFlattenedTimeline(fps: 10)
+        #expect(timeline.slideStartFrames.count == 2)
+        #expect(timeline.slideStartFrames[0] == 0)
+        #expect(timeline.slideStartFrames[1] > 10)
+    }
 }

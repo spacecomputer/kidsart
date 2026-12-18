@@ -18,6 +18,7 @@ public struct SlideShowWorkspaceView: View {
     @State private var tvFrames: [PixelBuffer] = []
     @State private var tvNarrations: [Int: String] = [:]
     @State private var tvAudioClips: [Int: Data] = [:]
+    @State private var tvSlideStarts: [Int] = []
     @State private var voiceRecorder = VoiceRecorder()
     @State private var recordingSlideID: UUID?
     @State private var statusMessage: String?
@@ -124,6 +125,7 @@ public struct SlideShowWorkspaceView: View {
                     tvFrames = timeline.frames
                     tvNarrations = timeline.narrationsByFrame
                     tvAudioClips = timeline.audioClipsByFrame
+                    tvSlideStarts = timeline.slideStartFrames
                     audioEngine.playCue(.slideTransition)
                     showWackyTV = true
                 } label: {
@@ -331,6 +333,7 @@ public struct SlideShowWorkspaceView: View {
                 frames: tvFrames,
                 narrationsByFrame: tvNarrations,
                 audioClipsByFrame: tvAudioClips,
+                slideStartFrames: tvSlideStarts,
                 audioEngine: audioEngine
             )
         }
