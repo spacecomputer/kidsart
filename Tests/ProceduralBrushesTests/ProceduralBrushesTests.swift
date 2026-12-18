@@ -175,4 +175,33 @@ struct ProceduralBrushesTests {
             #expect(sOption.baseColor == ink)
         }
     }
+
+    @Test("v1.7.0: Option-Alternate Electric Mixer modes produce distinct effects including Confetti and RGB Static")
+    func v170OptionAlternateElectricMixerModes() {
+        let base = PixelBuffer(width: 160, height: 120, fillColor: .white)
+        _ = base.drawRectangle(x0: 20, y0: 20, x1: 140, y1: 100, borderWidth: 1, strokeColor: RGBAColor(hex: 0x0066FF), fillMode: .solidFill, pattern: nil)
+        _ = base.drawDisc(cx: 60, cy: 50, radius: 24, color: RGBAColor(hex: 0xE52521))
+
+        for mode in ElectricMixerMode.allCases {
+            let stdBuf = PixelBuffer(copying: base)
+            let altBuf = PixelBuffer(copying: base)
+            _ = ElectricMixerEngine.apply(mode: mode, to: stdBuf, seed: 1234, alternateVariant: false)
+            _ = ElectricMixerEngine.apply(mode: mode, to: altBuf, seed: 1234, alternateVariant: true)
+            #expect(stdBuf.bytes != altBuf.bytes, "Alternate variant should differ from standard for \(mode)")
+        }
+
+        // Verify Confetti mode (alt Snowstorm) paints colorful non-white confetti squares on a dark canvas
+        let dark = PixelBuffer(width: 120, height: 120, fillColor: .black)
+        _ = ElectricMixerEngine.apply(mode: .snowstorm, to: dark, seed: 55, alternateVariant: true)
+        var colorfulCount = 0
+        for y in 0..<120 {
+            for x in 0..<120 {
+                let p = dark.pixel(x: x, y: y)
+                if p != .black && !(p.r == p.g && p.g == p.b) {
+                    colorfulCount += 1
+                }
+            }
+        }
+        #expect(colorfulCount > 200, "Alt snowstorm should paint colorful confetti")
+    }
 }

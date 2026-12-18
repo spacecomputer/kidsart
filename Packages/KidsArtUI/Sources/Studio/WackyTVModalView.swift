@@ -10,12 +10,15 @@ public struct WackyTVModalView: View {
     public let narrationsByFrame: [Int: String]
     public let audioClipsByFrame: [Int: Data]
     public let slideStartFrames: [Int]
+    public let initialSoundtrack: StudioSoundtrackStyle
     public let audioEngine: KidsArtAudioEngine
 
     @Environment(\.dismiss) private var dismiss
     @State private var frameIndex: Int = 0
     @State private var isPlaying: Bool = true
     @State private var waitForClickMode: Bool = false
+    @State private var isTheaterExpanded: Bool = false
+    @State private var activeSoundtrack: StudioSoundtrackStyle
     @State private var activeEffect: WackyTVEffect = .normal
     @State private var speedMultiplier: Double = 1.0
     @State private var lastSpokenFrame: Int?
@@ -25,13 +28,16 @@ public struct WackyTVModalView: View {
         narrationsByFrame: [Int: String],
         audioClipsByFrame: [Int: Data] = [:],
         slideStartFrames: [Int] = [],
+        initialSoundtrack: StudioSoundtrackStyle = .none,
         audioEngine: KidsArtAudioEngine
     ) {
         self.frames = frames
         self.narrationsByFrame = narrationsByFrame
         self.audioClipsByFrame = audioClipsByFrame
         self.slideStartFrames = slideStartFrames
+        self.initialSoundtrack = initialSoundtrack
         self.audioEngine = audioEngine
+        _activeSoundtrack = State(initialValue: initialSoundtrack)
     }
 
     private var effectiveSlideStarts: [Int] {
@@ -63,6 +69,30 @@ public struct WackyTVModalView: View {
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(.secondary)
                 }
+
+                Picker("Music", selection: $activeSoundtrack) {
+                    ForEach(StudioSoundtrackStyle.allCases) { style in
+                        Text(style.displayName).tag(style)
+                    }
+                }
+                .labelsHidden()
+                .frame(width: 145)
+                .help("Play live synthesized background music while watching Wacky TV")
+
+                Button {
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        isTheaterExpanded.toggle()
+                    }
+                } label: {
+                    Label(
+                        isTheaterExpanded ? "Compact TV" : "Theater",
+                        systemImage: isTheaterExpanded ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right"
+                    )
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .help("Expand Wacky TV to Theater size")
+
                 Button("Close") {
                     dismiss()
                 }
@@ -166,8 +196,8 @@ public struct WackyTVModalView: View {
                 .padding(20)
             }
         }
-        .padding(20)
-        .frame(width: 860, height: 650)
+        .padding(isTheaterExpanded ? 12 : 20)
+        .frame(width: isTheaterExpanded ? 1160 : 860, height: isTheaterExpanded ? 820 : 650)
         .focusable()
         .onKeyPress(.rightArrow) {
             if waitForClickMode { stepSlide(delta: 1); return .handled }
@@ -218,8 +248,27 @@ public struct WackyTVModalView: View {
                 }
             }
         }
+        .onAppear {
+            syncSoundtrackPlayback()
+        }
+        .onChange(of: activeSoundtrack) { _, _ in
+            syncSoundtrackPlayback()
+        }
+        .onChange(of: isPlaying) { _, _ in
+            syncSoundtrackPlayback()
+        }
         .onDisappear {
             audioEngine.stopSpeaking()
+            audioEngine.stopLoopingMusic()
+        }
+    }
+
+    private func syncSoundtrackPlayback() {
+        let shouldPlayMusic = activeSoundtrack != .none && (isPlaying || waitForClickMode)
+        if shouldPlayMusic, let wav = StudioMediaExporter.synthesizeSoundtrackWAV(style: activeSoundtrack) {
+            audioEngine.playLoopingMusicWAV(wav)
+        } else {
+            audioEngine.stopLoopingMusic()
         }
     }
 

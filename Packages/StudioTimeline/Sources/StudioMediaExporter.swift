@@ -338,6 +338,58 @@ public enum StudioMediaExporter {
         return status == noErr ? sampleBuffer : nil
     }
 
+    /// Synthesizes a seamless looping 44.1 kHz mono WAV buffer for live Wacky TV soundtrack playback.
+    public static func synthesizeSoundtrackWAV(
+        style: StudioSoundtrackStyle,
+        durationSeconds: Double? = nil,
+        sampleRate: Double = 44_100.0
+    ) -> Data? {
+        guard style != .none else { return nil }
+        let notes: [Double] = switch style {
+        case .playfulMarimba: [523.25, 659.25, 783.99, 659.25, 880.00, 783.99, 659.25, 587.33]
+        case .retroChiptune:  [523.25, 587.33, 659.25, 783.99, 1046.50, 783.99, 659.25, 783.99]
+        case .spaceSynth:     [261.63, 329.63, 392.00, 523.25, 440.00, 392.00, 329.63, 293.66]
+        case .none:           [440.0]
+        }
+        let beatDuration = style == .spaceSynth ? 0.45 : 0.25
+        let phraseDuration = durationSeconds ?? (beatDuration * Double(notes.count))
+        let sampleCount = max(1, Int((phraseDuration * sampleRate).rounded()))
+        var pcm = [Int16](repeating: 0, count: sampleCount)
+
+        for i in 0..<sampleCount {
+            let t = Double(i) / sampleRate
+            let beatIndex = Int(t / beatDuration)
+            let beatLocal = t.truncatingRemainder(dividingBy: beatDuration) / beatDuration
+            let freq = notes[beatIndex % notes.count]
+
+            let musicVal: Double
+            switch style {
+            case .playfulMarimba:
+                let env = exp(-beatLocal * 6.0)
+                let fundamental = sin(2.0 * Double.pi * freq * t)
+                let overtone = sin(2.0 * Double.pi * freq * 4.0 * t) * 0.22 * exp(-beatLocal * 12.0)
+                musicVal = (fundamental + overtone) * env * 0.35
+            case .retroChiptune:
+                let env = beatLocal < 0.85 ? 1.0 : (1.0 - beatLocal) / 0.15
+                let square = sin(2.0 * Double.pi * freq * t) >= 0 ? 1.0 : -1.0
+                let bass = sin(2.0 * Double.pi * (freq * 0.5) * t)
+                musicVal = (square * 0.14 + bass * 0.18) * env
+            case .spaceSynth:
+                let env = sin(beatLocal * Double.pi)
+                let vibrato = sin(2.0 * Double.pi * 5.0 * t) * 4.0
+                let pad = sin(2.0 * Double.pi * (freq + vibrato) * t)
+                let fifth = sin(2.0 * Double.pi * (freq * 1.5) * t) * 0.4
+                musicVal = (pad + fifth) * env * 0.28
+            case .none:
+                musicVal = 0
+            }
+            let clamped = max(-0.95, min(0.95, musicVal))
+            pcm[i] = Int16((clamped * Double(Int16.max)).rounded())
+        }
+
+        return PCM16WavCodec.encode(samples: pcm, sampleRate: Int(sampleRate))
+    }
+
     private static func copyRGBA(from src: PixelBuffer, intoBGRA dst: CVPixelBuffer, width: Int, height: Int) {
         CVPixelBufferLockBaseAddress(dst, [])
         defer { CVPixelBufferUnlockBaseAddress(dst, []) }

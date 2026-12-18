@@ -526,4 +526,37 @@ struct StudioTimelineTests {
             #expect(end.bytes == dst.bytes, "Transition \(tr) at t=1 should match dst")
         }
     }
+
+    @MainActor
+    @Test("v1.7.0: Digital Puppets Solo/Duet/Trio cast, custom Paint backdrop, and Wacky TV soundtrack WAV synthesis")
+    func v170PuppetsMultiCastBackdropAndSoundtrackWAV() {
+        let puppets = DigitalPuppetsSession()
+        puppets.character = .roboBop
+        puppets.castCount = 1
+        #expect(puppets.activeCast == [.roboBop])
+        let soloFrame = puppets.renderCurrentFrame(width: 320, height: 240)
+
+        puppets.castCount = 3
+        #expect(puppets.activeCast.count == 3)
+        #expect(puppets.activeCast[1] == .roboBop)
+        let trioFrame = puppets.renderCurrentFrame(width: 320, height: 240)
+        #expect(soloFrame.bytes != trioFrame.bytes, "Trio cast should render flanking co-stars")
+
+        // Custom Paint backdrop replaces Stampscape background
+        let brightCanvas = PixelBuffer(width: 160, height: 120, fillColor: RGBAColor(hex: 0xFFD500))
+        puppets.setCustomBackdrop(from: brightCanvas)
+        let customBgFrame = puppets.renderCurrentFrame(width: 320, height: 240)
+        #expect(customBgFrame.pixel(x: 10, y: 10) == RGBAColor(hex: 0xFFD500))
+        puppets.clearCustomBackdrop()
+        #expect(puppets.customBackdrop == nil)
+
+        // Wacky TV live soundtrack WAV synthesis
+        #expect(StudioMediaExporter.synthesizeSoundtrackWAV(style: .none) == nil)
+        for style in [StudioSoundtrackStyle.playfulMarimba, .retroChiptune, .spaceSynth] {
+            let wav = StudioMediaExporter.synthesizeSoundtrackWAV(style: style, durationSeconds: 0.5)
+            #expect(wav != nil)
+            let decoded = wav.flatMap { PCM16WavCodec.decode($0) }
+            #expect(decoded != nil && (decoded?.samples.count ?? 0) > 10_000)
+        }
+    }
 }

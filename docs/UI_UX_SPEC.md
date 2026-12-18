@@ -86,7 +86,7 @@ Selecting any tool in the Left Dock immediately swaps the Bottom Tray content:
    * Visual tiles for all 16 procedural presets:
      * *Leaky Pen*, *Pine Tree*, *Soap Bubbles*, *Concentric Circles*, *Northern Lights*, *Connecting Dots*, *Echo Shapes*, *Rainbow Ribbon*, *Splatter*, *Footprints*, *Spray Can*, *Kaleidoscope*, *Fuzzy*, *Mosaic*, *Stars*, *Zig-Zag*
 4. **Electric Mixer:**
-   * Scope toggle on left edge of tray: **Whole Page (Mega-Mixer)** (+ `"Mix Now!"` trigger) vs. **Mini Brush (Mini-Mixer)**
+   * Scope toggle on left edge of tray: **Whole Page (Mega-Mixer)** (+ `"Mix Now!"` trigger) vs. **Mini Brush (Mini-Mixer)**, plus **`Alt (⌥)`** sparkles toggle (also triggered by holding `Option`!) for alternate variants (*Confetti*, *RGB Static*, *Solarize*, *Melt Up*, *Reverse Swirl*, *8-Way Kaleidoscope*, *3×3 Mirrors*)
    * Preset tiles: *Scramble Tiles*, *Melt/Drip*, *Invert*, *Raindrops*, *Snowstorm*, *Kaleidoscope Fold*, *Swirl*, *Pixelate*, *Color Switcheroo*, *Hall of Mirrors*, *TV Static*, *Ocean Wave*
 5. **Paint Can:**
    * Fill Mode: *Solid Paint*, *Pattern Paint* (with 16×16 pattern picker strip + `"Edit 16×16"` button), **Linear Gradient**, **Radial Gradient**
@@ -151,7 +151,7 @@ Toggled via **Goodies → Small Kids Mode** (or `⌥⌘K`):
 
 ---
 
-## 7. Studio Suite & `Switcheroo` Mode Switcher (`v1.5.x`)
+## 7. Studio Suite & `Switcheroo` Mode Switcher (`v1.7.0`)
 
 The slim header bar (hidden in Small Kids Mode) and the classic **`Switcheroo`** macOS menu let kids switch seamlessly across all 5 creative workspaces:
 
@@ -160,5 +160,5 @@ The slim header bar (hidden in Small Kids Mode) and the classic **`Switcheroo`**
 | **`⌘1`** | **Paint** | Classic 14-tool drawing canvas, Color Swatch Grid, Dynamic Options Tray, and Undo Guy. |
 | **`⌘2`** | **Moopies** | 8-frame looping canvas with 6 phase-shifted animated brushes, Onion Skin, frame stepper (`1..8`), backdrops, SlideShow send, and GIF/MP4 export. |
 | **`⌘3`** | **Stampimator** | Path-recorded animation stage for up to 6 Rubber Stamp actors (`Loop`, `Bounce`, `Hop & Bounce`) over Stampscapes or the active Paint canvas. |
-| **`⌘4`** | **Puppets** | Live keyboard-performed puppet theater (`A/D/W/S/Space/J/K/L`) with 3 articulated characters (*Robo-Bop*, *Barnaby Monster*, *Pip Astro-Cat*), disco lights, and performance recording. |
-| **`⌘5`** | **SlideShow** | Visual storyboard combining Paint, Moopies, Stampimator, and Puppet clips with 8 transitions (`Cut`, `Dissolve`, `Wipe`, `Iris`, `Star Wipe ★`, `Firecracker 🧨`, `Checker`, `Curtains`), spoken narration + recorded voiceovers, **Wacky TV 📺** CRT modal (`Normal`, `Reverse`, `Upside Down`, `Mirror`, `Kaleido`, `0.5×/1×/2×`, and **Click Mode** Storybook page-turning), and Animated GIF / H.264 + AAC `.mp4` export. |
+| **`⌘4`** | **Puppets** | Live keyboard-performed puppet theater (`A/D/W/S/Space/J/K/L` with action-matched SFX) supporting **Solo / Duet / Trio** casts (1–3 articulated puppets: *Robo-Bop*, *Barnaby Monster*, *Pip Astro-Cat*), **My Paint Canvas** or Stampscape backdrops, custom colors, disco lights, and performance recording. |
+| **`⌘5`** | **SlideShow** | Visual storyboard combining Paint, Moopies, Stampimator, and Puppet clips with 8 transitions (`Cut`, `Dissolve`, `Wipe`, `Iris`, `Star Wipe ★`, `Firecracker 🧨`, `Checker`, `Curtains`), spoken narration + recorded voiceovers, **Wacky TV 📺** CRT & **Theater** modal (`Normal`, `Reverse`, `Upside Down`, `Mirror`, `Kaleido`, `0.5×/1×/2×`, **Click Mode** Storybook page-turning, and live synthesized background music), and Animated GIF / H.264 + AAC `.mp4` export. |

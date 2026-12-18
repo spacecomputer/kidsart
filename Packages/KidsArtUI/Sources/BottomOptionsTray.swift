@@ -157,9 +157,22 @@ public struct BottomOptionsTray: View {
                 }
             }
 
+            TrayTileButton(
+                title: "Alt (⌥)",
+                isSelected: session.electricMixerAlternateMode
+            ) {
+                Image(systemName: "sparkles")
+                    .font(.system(size: 19, weight: .semibold))
+                    .foregroundStyle(session.electricMixerAlternateMode ? .orange : .secondary)
+            } action: {
+                session.electricMixerAlternateMode.toggle()
+            }
+            .help("Toggle alternate Mixer variation (Confetti, RGB Static, Solarize, Melt Up, Reverse Swirl) — or hold Option!")
+
             if session.activeMixerScope == .megaMixer {
                 Button {
-                    session.applyMegaMixerNow()
+                    let optionHeld = NSEvent.modifierFlags.contains(.option)
+                    session.applyMegaMixerNow(alternateVariant: session.electricMixerAlternateMode || optionHeld)
                 } label: {
                     VStack(spacing: 3) {
                         Image(systemName: "tornado")

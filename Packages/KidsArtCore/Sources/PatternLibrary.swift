@@ -21,6 +21,10 @@ public final class PatternLibrary {
         self.patterns = combined
     }
 
+    public func isBuiltIn(id: String) -> Bool {
+        Pattern16x16.builtInPatterns.contains(where: { $0.id == id })
+    }
+
     public func saveCustomPattern(_ pattern: Pattern16x16) {
         if let idx = patterns.firstIndex(where: { $0.id == pattern.id }) {
             patterns[idx] = pattern
@@ -28,6 +32,15 @@ public final class PatternLibrary {
             patterns.append(pattern)
         }
         persistCustomPatterns()
+    }
+
+    /// Removes a user-created custom pattern by ID (never deletes built-in patterns).
+    @discardableResult
+    public func deleteCustomPattern(id: String) -> Bool {
+        guard !isBuiltIn(id: id), let idx = patterns.firstIndex(where: { $0.id == id }) else { return false }
+        patterns.remove(at: idx)
+        persistCustomPatterns()
+        return true
     }
 
     private func persistCustomPatterns() {

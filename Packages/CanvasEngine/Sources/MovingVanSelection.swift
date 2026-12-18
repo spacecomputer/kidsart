@@ -23,6 +23,18 @@ public struct MovingVanFloatingSelection: Sendable {
         x >= originX && x < originX + width && y >= originY && y < originY + height
     }
 
+    /// Returns a copy of `pixels` with any lasso/magic-wand masked-out pixels set to `.clear`.
+    public func maskedPixelBuffer() -> PixelBuffer {
+        guard let mask else { return PixelBuffer(copying: pixels) }
+        let out = PixelBuffer(width: width, height: height, fillColor: .clear)
+        for y in 0..<height {
+            for x in 0..<width where mask[y * width + x] {
+                out.setPixel(x: x, y: y, color: pixels.pixel(x: x, y: y))
+            }
+        }
+        return out
+    }
+
     /// Composites the lifted selection onto a target buffer (preview or committed).
     @discardableResult
     public func composite(into target: PixelBuffer, drawBorder: Bool) -> DirtyRect {

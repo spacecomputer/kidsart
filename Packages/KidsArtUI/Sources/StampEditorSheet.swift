@@ -42,6 +42,7 @@ public struct StampEditorSheet: View {
     @State private var stampName: String
     @State private var editorColor: RGBAColor
     @State private var isErasing: Bool = false
+    private let existingCustomID: String?
 
     public init(session: CanvasSession, initialStamp: StampItem?) {
         self.session = session
@@ -56,10 +57,14 @@ public struct StampEditorSheet: View {
                     pixels: existing.pixels,
                     isCustom: true
                 )
+                self.existingCustomID = nil
+            } else {
+                self.existingCustomID = existing.id
             }
             base = copy
         } else {
             base = StampItem.makeBlank(name: "My Stamp")
+            self.existingCustomID = nil
         }
         _draftStamp = State(initialValue: base)
         _stampName = State(initialValue: base.name)
@@ -170,16 +175,52 @@ public struct StampEditorSheet: View {
                         }
                     }
 
+                    HStack(spacing: 6) {
+                        Button {
+                            draftStamp = draftStamp.flippedHorizontally()
+                        } label: {
+                            Label("Flip", systemImage: "arrow.left.and.right.righttriangle.left.righttriangle.right")
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                        .help("Flip stamp horizontally")
+
+                        Button {
+                            draftStamp = draftStamp.rotated90CW()
+                        } label: {
+                            Label("90°", systemImage: "rotate.right")
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                        .help("Rotate stamp 90° clockwise")
+                    }
+
+                    if let floating = session.floatingSelection {
+                        Button {
+                            let converted = StampItem.fromPixelBuffer(
+                                floating.maskedPixelBuffer(),
+                                name: stampName.isEmpty ? "My Sticker" : stampName
+                            )
+                            draftStamp.pixels = converted.pixels
+                        } label: {
+                            Label("From Moving Van", systemImage: "box.truck.fill")
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.small)
+                        .tint(.teal)
+                    }
+
                     Button(role: .destructive) {
                         draftStamp.pixels = [UInt8](repeating: 0, count: StampItem.gridSize * StampItem.gridSize * 4)
                     } label: {
-                        Label("Clear Grid", systemImage: "trash")
+                        Label("Clear Grid", systemImage: "eraser.line.dashed")
                     }
                     .buttonStyle(.bordered)
+                    .controlSize(.small)
 
                     Spacer()
                 }
-                .frame(width: 150)
+                .frame(width: 168)
             }
 
             HStack {
@@ -187,6 +228,20 @@ public struct StampEditorSheet: View {
                     dismiss()
                 }
                 .keyboardShortcut(.cancelAction)
+
+                if let customID = existingCustomID {
+                    Button(role: .destructive) {
+                        session.stampLibrary.deleteCustomStamp(id: customID)
+                        if session.activeStampID == customID, let first = session.stampLibrary.stamps.first {
+                            session.activeStampID = first.id
+                            session.activeStampCategory = first.category
+                        }
+                        dismiss()
+                    } label: {
+                        Label("Delete Stamp", systemImage: "trash")
+                    }
+                    .buttonStyle(.bordered)
+                }
 
                 Spacer()
 
@@ -204,6 +259,6 @@ public struct StampEditorSheet: View {
             }
         }
         .padding(20)
-        .frame(width: 590, height: 500)
+        .frame(width: 610, height: 530)
     }
 }

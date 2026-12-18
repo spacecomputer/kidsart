@@ -71,7 +71,13 @@ public enum IdeaPrompts {
         "Draw a treehouse with a rocket booster attached to the roof!",
         "Draw an astronaut penguin playing a saxophone on Mars!",
         "Draw a submarine shaped like a banana exploring a coral reef!",
-        "Draw a wizard cat turning broccoli into glowing ice cream cones!"
+        "Draw a wizard cat turning broccoli into glowing ice cream cones!",
+        "Draw a friendly yeti hosting a snowball pancake breakfast!",
+        "Draw a yellow school bus flying past Saturn's sparkling rings!",
+        "Draw a triceratops wearing sunglasses at a tropical beach!",
+        "Draw a glowing treasure chest guarded by three disco robots!",
+        "Draw a giant cupcake house with cotton-candy clouds overhead!",
+        "Draw a superhero owl rescuing a runaway kite in a rainbow storm!"
     ]
 
     public static func randomPrompt(excluding previous: String? = nil) -> String {

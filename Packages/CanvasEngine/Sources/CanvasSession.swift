@@ -86,6 +86,8 @@ public final class CanvasSession {
     public internal(set) var lastUndoWasUndo: Bool = true
     /// Optional classic 1991 Kid Pix 1-click Undo Guy toggle mode (click alternates Undo/Redo; ⌘Z always multi-step).
     public var classicUndoGuyToggleMode: Bool = false
+    /// When enabled (or while holding Option), Electric Mixer runs alternate variations (Confetti, RGB Static, Solarize, etc.).
+    public var electricMixerAlternateMode: Bool = false
 
     /// Hook called by CanvasSession whenever a tool emits a sound cue.
     public var onAudioCue: ((AudioCueID, Double) -> Void)?
@@ -312,16 +314,18 @@ public final class CanvasSession {
             onAudioCue?(.wackyBrushPop, 1.0)
 
         case .electricMixer:
+            let useAlt = electricMixerAlternateMode || sample.modifiers.option
             if activeMixerScope == .megaMixer {
                 let dirty = ElectricMixerEngine.apply(
                     mode: activeMixerMode,
                     to: committedBuffer,
-                    seed: strokeSeedCounter &* 0xBF58_476D
+                    seed: strokeSeedCounter &* 0xBF58_476D,
+                    alternateVariant: useAlt
                 )
                 activeStrokeDirtyRect.formUnion(dirty)
                 if let before = snapshotBeforeStroke, !activeStrokeDirtyRect.isEmpty {
                     undoStack.recordChange(
-                        label: "Mixer: \(activeMixerMode.displayName)",
+                        label: "Mixer: \(activeMixerMode.displayName)\(useAlt ? " Alt" : "")",
                         dirtyRect: activeStrokeDirtyRect,
                         before: before,
                         after: committedBuffer
@@ -338,7 +342,8 @@ public final class CanvasSession {
                     to: committedBuffer,
                     center: (px, py),
                     radius: 64,
-                    seed: strokeSeedCounter &* 0xBF58_476D
+                    seed: strokeSeedCounter &* 0xBF58_476D,
+                    alternateVariant: useAlt
                 )
                 activeStrokeDirtyRect.formUnion(dirty)
                 canvasRevision &+= 1
@@ -484,13 +489,15 @@ public final class CanvasSession {
         case .electricMixer where activeMixerScope == .miniMixer:
             let px = Int(sample.x.rounded())
             let py = Int(sample.y.rounded())
+            let useAlt = electricMixerAlternateMode || sample.modifiers.option
             strokeSeedCounter &+= 1
             let dirty = ElectricMixerEngine.apply(
                 mode: activeMixerMode,
                 to: committedBuffer,
                 center: (px, py),
                 radius: 64,
-                seed: strokeSeedCounter &* 0xBF58_476D
+                seed: strokeSeedCounter &* 0xBF58_476D,
+                alternateVariant: useAlt
             )
             activeStrokeDirtyRect.formUnion(dirty)
             lastPointerPoint = (sample.x, sample.y)

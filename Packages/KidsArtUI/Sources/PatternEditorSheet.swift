@@ -10,13 +10,21 @@ public struct PatternEditorSheet: View {
     @State private var rows: [UInt16]
     @State private var patternName: String
     @State private var isErasing: Bool = false
+    private let existingCustomID: String?
 
     public init(session: CanvasSession, initialPattern: Pattern16x16? = nil) {
         self.session = session
         if let existing = initialPattern {
             _rows = State(initialValue: existing.rows)
-            _patternName = State(initialValue: "\(existing.name) Copy")
+            if !session.patternLibrary.isBuiltIn(id: existing.id) {
+                self.existingCustomID = existing.id
+                _patternName = State(initialValue: existing.name)
+            } else {
+                self.existingCustomID = nil
+                _patternName = State(initialValue: "\(existing.name) Copy")
+            }
         } else {
+            self.existingCustomID = nil
             _rows = State(initialValue: [UInt16](repeating: 0, count: 16))
             _patternName = State(initialValue: "My Pattern")
         }
@@ -112,23 +120,65 @@ public struct PatternEditorSheet: View {
                         .tint(isErasing ? .accentColor : .secondary)
                     }
 
-                    Button {
-                        rows = rows.map { ~$0 }
-                    } label: {
-                        Label("Invert Pattern", systemImage: "circle.lefthalf.filled")
+                    HStack(spacing: 6) {
+                        Button {
+                            rows = rows.map { ~$0 }
+                        } label: {
+                            Label("Invert", systemImage: "circle.lefthalf.filled")
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+
+                        Button {
+                            rows = rows.map { row in
+                                var reversed: UInt16 = 0
+                                for bit in 0..<16 {
+                                    if (row >> bit) & 1 == 1 {
+                                        reversed |= 1 << (15 - bit)
+                                    }
+                                }
+                                return reversed
+                            }
+                        } label: {
+                            Label("Flip", systemImage: "arrow.left.and.right.righttriangle.left.righttriangle.right")
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
                     }
-                    .buttonStyle(.bordered)
+
+                    HStack(spacing: 6) {
+                        Button {
+                            rows = rows.map { ($0 >> 1) | ($0 << 15) }
+                        } label: {
+                            Label("Shift →", systemImage: "arrow.right")
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                        .help("Tile-shift pattern 1px right")
+
+                        Button {
+                            if let last = rows.last {
+                                rows = [last] + rows.dropLast()
+                            }
+                        } label: {
+                            Label("Shift ↓", systemImage: "arrow.down")
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                        .help("Tile-shift pattern 1px down")
+                    }
 
                     Button(role: .destructive) {
                         rows = [UInt16](repeating: 0, count: 16)
                     } label: {
-                        Label("Clear Grid", systemImage: "trash")
+                        Label("Clear Grid", systemImage: "eraser.line.dashed")
                     }
                     .buttonStyle(.bordered)
+                    .controlSize(.small)
 
                     Spacer()
                 }
-                .frame(width: 155)
+                .frame(width: 170)
             }
 
             HStack {
@@ -137,12 +187,25 @@ public struct PatternEditorSheet: View {
                 }
                 .keyboardShortcut(.cancelAction)
 
+                if let customID = existingCustomID {
+                    Button(role: .destructive) {
+                        session.patternLibrary.deleteCustomPattern(id: customID)
+                        if session.activePattern.id == customID, let first = session.patternLibrary.patterns.first {
+                            session.activePattern = first
+                        }
+                        dismiss()
+                    } label: {
+                        Label("Delete Pattern", systemImage: "trash")
+                    }
+                    .buttonStyle(.bordered)
+                }
+
                 Spacer()
 
                 Button("Save Pattern") {
                     let trimmed = patternName.trimmingCharacters(in: .whitespacesAndNewlines)
                     let saved = Pattern16x16(
-                        id: "custom-pat-\(UUID().uuidString)",
+                        id: existingCustomID ?? "custom-pat-\(UUID().uuidString)",
                         name: trimmed.isEmpty ? "My Pattern" : trimmed,
                         rows: rows
                     )
@@ -155,6 +218,6 @@ public struct PatternEditorSheet: View {
             }
         }
         .padding(20)
-        .frame(width: 535, height: 440)
+        .frame(width: 555, height: 465)
     }
 }

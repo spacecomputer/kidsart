@@ -71,17 +71,19 @@ extension CanvasSession {
 
     // MARK: - Electric Mixer Direct Trigger (Whole Page Button)
 
-    public func applyMegaMixerNow() {
+    public func applyMegaMixerNow(alternateVariant: Bool? = nil) {
         commitFloatingSelectionIfNeeded()
+        let useAlt = alternateVariant ?? electricMixerAlternateMode
         let before = PixelBuffer(copying: committedBuffer)
         strokeSeedCounter &+= 1
         let dirty = ElectricMixerEngine.apply(
             mode: activeMixerMode,
             to: committedBuffer,
-            seed: strokeSeedCounter &* 0xBF58_476D
+            seed: strokeSeedCounter &* 0xBF58_476D,
+            alternateVariant: useAlt
         )
         undoStack.recordChange(
-            label: "Mixer: \(activeMixerMode.displayName)",
+            label: "Mixer: \(activeMixerMode.displayName)\(useAlt ? " Alt" : "")",
             dirtyRect: dirty,
             before: before,
             after: committedBuffer

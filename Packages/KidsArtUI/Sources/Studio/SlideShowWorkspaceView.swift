@@ -356,6 +356,7 @@ public struct SlideShowWorkspaceView: View {
                 narrationsByFrame: tvNarrations,
                 audioClipsByFrame: tvAudioClips,
                 slideStartFrames: tvSlideStarts,
+                initialSoundtrack: selectedSoundtrack,
                 audioEngine: audioEngine
             )
         }

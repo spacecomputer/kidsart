@@ -44,6 +44,15 @@ public final class StampLibrary {
         persistCustomStamps()
     }
 
+    /// Removes a user-created custom stamp by ID (never deletes built-in stamps).
+    @discardableResult
+    public func deleteCustomStamp(id: String) -> Bool {
+        guard let idx = stamps.firstIndex(where: { $0.id == id && $0.isCustom }) else { return false }
+        stamps.remove(at: idx)
+        persistCustomStamps()
+        return true
+    }
+
     private func persistCustomStamps() {
         guard let url = storageURL else { return }
         let custom = stamps.filter(\.isCustom)
@@ -456,6 +465,95 @@ public final class StampLibrary {
             b.setPixel(x: 22, y: 9, color: .black)
             _ = b.drawDisc(cx: 27, cy: 11, radius: 3, color: flame)
             _ = b.drawDisc(cx: 29, cy: 11, radius: 2, color: belly)
+        })
+
+        // MARK: v1.7.0 Bonus Clean-Room Stamps (1 per Category)
+        list.append(buildStamp(id: "owl", name: "Friendly Owl", category: .animals) { b in
+            let brown = RGBAColor(hex: 0x8B5A2B)
+            let tan = RGBAColor(hex: 0xE6C29F)
+            let gold = RGBAColor(hex: 0xFFD500)
+            _ = b.drawOval(x0: 6, y0: 7, x1: 26, y1: 28, borderWidth: 1, strokeColor: brown, fillMode: .solidFill, pattern: nil)
+            _ = b.drawOval(x0: 10, y0: 16, x1: 22, y1: 26, borderWidth: 1, strokeColor: tan, fillMode: .solidFill, pattern: nil)
+            _ = b.drawRectangle(x0: 7, y0: 4, x1: 11, y1: 10, borderWidth: 1, strokeColor: brown, fillMode: .solidFill, pattern: nil)
+            _ = b.drawRectangle(x0: 21, y0: 4, x1: 25, y1: 10, borderWidth: 1, strokeColor: brown, fillMode: .solidFill, pattern: nil)
+            _ = b.drawDisc(cx: 12, cy: 13, radius: 4, color: .white)
+            _ = b.drawDisc(cx: 20, cy: 13, radius: 4, color: .white)
+            _ = b.drawDisc(cx: 12, cy: 13, radius: 2, color: .black)
+            _ = b.drawDisc(cx: 20, cy: 13, radius: 2, color: .black)
+            _ = b.drawRectangle(x0: 15, y0: 15, x1: 17, y1: 18, borderWidth: 1, strokeColor: gold, fillMode: .solidFill, pattern: nil)
+        })
+        list.append(buildStamp(id: "moon", name: "Crescent Moon", category: .space) { b in
+            let gold = RGBAColor(hex: 0xFFE066)
+            _ = b.drawDisc(cx: 15, cy: 16, radius: 11, color: gold)
+            _ = b.drawDisc(cx: 21, cy: 13, radius: 9, color: .clear)
+            _ = b.drawDisc(cx: 25, cy: 8, radius: 2, color: .white)
+            _ = b.drawDisc(cx: 26, cy: 20, radius: 1, color: gold)
+        })
+        list.append(buildStamp(id: "triceratops", name: "Triceratops", category: .dinosaurs) { b in
+            let teal = RGBAColor(hex: 0x00A896)
+            let frill = RGBAColor(hex: 0x028090)
+            let horn = RGBAColor(hex: 0xFFF3B0)
+            _ = b.drawOval(x0: 4, y0: 14, x1: 21, y1: 26, borderWidth: 1, strokeColor: teal, fillMode: .solidFill, pattern: nil)
+            _ = b.drawDisc(cx: 19, cy: 13, radius: 7, color: frill)
+            _ = b.drawDisc(cx: 23, cy: 16, radius: 5, color: teal)
+            _ = b.drawRectangle(x0: 25, y0: 10, x1: 29, y1: 12, borderWidth: 1, strokeColor: horn, fillMode: .solidFill, pattern: nil)
+            _ = b.drawRectangle(x0: 27, y0: 14, x1: 30, y1: 16, borderWidth: 1, strokeColor: horn, fillMode: .solidFill, pattern: nil)
+            _ = b.drawDisc(cx: 23, cy: 15, radius: 1, color: .black)
+            _ = b.drawRectangle(x0: 7, y0: 24, x1: 10, y1: 29, borderWidth: 1, strokeColor: teal, fillMode: .solidFill, pattern: nil)
+            _ = b.drawRectangle(x0: 16, y0: 24, x1: 19, y1: 29, borderWidth: 1, strokeColor: teal, fillMode: .solidFill, pattern: nil)
+        })
+        list.append(buildStamp(id: "schoolbus", name: "School Bus", category: .vehicles) { b in
+            let yellow = RGBAColor(hex: 0xFFCC00)
+            let glass = RGBAColor(hex: 0x74C0FC)
+            let dark = RGBAColor(hex: 0x222222)
+            _ = b.drawRectangle(x0: 3, y0: 9, x1: 28, y1: 23, borderWidth: 1, strokeColor: yellow, fillMode: .solidFill, pattern: nil)
+            _ = b.drawRectangle(x0: 5, y0: 11, x1: 10, y1: 16, borderWidth: 1, strokeColor: glass, fillMode: .solidFill, pattern: nil)
+            _ = b.drawRectangle(x0: 12, y0: 11, x1: 17, y1: 16, borderWidth: 1, strokeColor: glass, fillMode: .solidFill, pattern: nil)
+            _ = b.drawRectangle(x0: 19, y0: 11, x1: 26, y1: 16, borderWidth: 1, strokeColor: glass, fillMode: .solidFill, pattern: nil)
+            _ = b.drawRectangle(x0: 3, y0: 18, x1: 28, y1: 19, borderWidth: 1, strokeColor: dark, fillMode: .solidFill, pattern: nil)
+            _ = b.drawDisc(cx: 9, cy: 24, radius: 4, color: dark)
+            _ = b.drawDisc(cx: 22, cy: 24, radius: 4, color: dark)
+            _ = b.drawDisc(cx: 9, cy: 24, radius: 2, color: .white)
+            _ = b.drawDisc(cx: 22, cy: 24, radius: 2, color: .white)
+        })
+        list.append(buildStamp(id: "cupcake", name: "Party Cupcake", category: .food) { b in
+            let wrapper = RGBAColor(hex: 0x00A8E8)
+            let frosting = RGBAColor(hex: 0xFF66B2)
+            let cherry = RGBAColor(hex: 0xE52521)
+            let sprinkle = RGBAColor(hex: 0xFFD500)
+            _ = b.drawRectangle(x0: 8, y0: 17, x1: 24, y1: 28, borderWidth: 1, strokeColor: wrapper, fillMode: .solidFill, pattern: nil)
+            _ = b.drawDisc(cx: 12, cy: 15, radius: 6, color: frosting)
+            _ = b.drawDisc(cx: 20, cy: 15, radius: 6, color: frosting)
+            _ = b.drawDisc(cx: 16, cy: 11, radius: 6, color: frosting)
+            _ = b.drawDisc(cx: 16, cy: 5, radius: 3, color: cherry)
+            b.setPixel(x: 11, y: 13, color: sprinkle)
+            b.setPixel(x: 19, y: 12, color: sprinkle)
+            b.setPixel(x: 15, y: 15, color: .white)
+        })
+        list.append(buildStamp(id: "treasure", name: "Treasure Chest", category: .nature) { b in
+            let wood = RGBAColor(hex: 0x8B4513)
+            let gold = RGBAColor(hex: 0xFFD500)
+            let gem = RGBAColor(hex: 0x00E5FF)
+            _ = b.drawRectangle(x0: 4, y0: 12, x1: 27, y1: 27, borderWidth: 1, strokeColor: wood, fillMode: .solidFill, pattern: nil)
+            _ = b.drawRectangle(x0: 4, y0: 12, x1: 27, y1: 15, borderWidth: 1, strokeColor: gold, fillMode: .solidFill, pattern: nil)
+            _ = b.drawRectangle(x0: 14, y0: 14, x1: 18, y1: 20, borderWidth: 1, strokeColor: gold, fillMode: .solidFill, pattern: nil)
+            _ = b.drawDisc(cx: 11, cy: 10, radius: 3, color: gold)
+            _ = b.drawDisc(cx: 21, cy: 10, radius: 3, color: gold)
+            _ = b.drawDisc(cx: 16, cy: 9, radius: 3, color: gem)
+        })
+        list.append(buildStamp(id: "yeti", name: "Friendly Yeti", category: .monsters) { b in
+            let fur = RGBAColor(hex: 0xE0F7FA)
+            let face = RGBAColor(hex: 0x64B5F6)
+            let horn = RGBAColor(hex: 0xFFB74D)
+            _ = b.drawOval(x0: 6, y0: 7, x1: 26, y1: 28, borderWidth: 1, strokeColor: fur, fillMode: .solidFill, pattern: nil)
+            _ = b.drawDisc(cx: 16, cy: 14, radius: 6, color: face)
+            _ = b.drawRectangle(x0: 7, y0: 4, x1: 10, y1: 9, borderWidth: 1, strokeColor: horn, fillMode: .solidFill, pattern: nil)
+            _ = b.drawRectangle(x0: 22, y0: 4, x1: 25, y1: 9, borderWidth: 1, strokeColor: horn, fillMode: .solidFill, pattern: nil)
+            _ = b.drawDisc(cx: 14, cy: 13, radius: 2, color: .white)
+            _ = b.drawDisc(cx: 18, cy: 13, radius: 2, color: .white)
+            b.setPixel(x: 14, y: 13, color: .black)
+            b.setPixel(x: 18, y: 13, color: .black)
+            _ = b.drawRectangle(x0: 13, y0: 17, x1: 19, y1: 18, borderWidth: 1, strokeColor: .white, fillMode: .solidFill, pattern: nil)
         })
 
         return list

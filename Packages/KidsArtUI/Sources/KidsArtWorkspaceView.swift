@@ -271,6 +271,7 @@ public struct KidsArtWorkspaceView: View {
         case .digitalPuppets:
             DigitalPuppetsWorkspaceView(
                 puppets: puppets,
+                paintSession: session,
                 audioEngine: audioEngine
             ) { frames, title in
                 slideShow.addAnimatedSlide(frames: frames, title: title, sourceKind: .digitalPuppet)

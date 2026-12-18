@@ -93,6 +93,14 @@
 * [x] **Expanded Creative Library:** Added 2 Coloring Pages (*Pirate Ship*, *Robot Lab* — 7 total), 2 Stampscapes (*Snowy Hills*, *Rainbow Sky* — 6 total), and 2 Hidden Pictures (*Pirate Ship*, *Giant Squid* — 6 total).
 * [x] **Milestone 8 Hardening (`v1.6.1`):** Collision-proof & sanitized Gallery filenames, downscaled `<= 360px` Gallery thumbnails, Trash-first delete with confirmation dialog, thread-safe `ImageIO` (`PixelBuffer.fromImageData`) Finder image drops, Small Kids Mode kiosk guards for Gallery & Drops + `saveNow` voice note preservation, persistent `@AppStorage` Classic 1-Click Undo Guy toggle with `"Redo!"` feedback, and **79 automated tests** across all 6 Swift packages.
 
+### Milestone 9 — Studio Superpowers, `Option`-Alternate Mixers & Creative Editor Pro (`v1.7.0`) — *Implemented*
+**Goal:** Complete 100% of the classic modifier matrix (`Option`-Alternate Electric Mixers), upgrade Digital Puppets to a 1–3 puppet ensemble with custom Paint backdrops, add live music & Theater expansion to Wacky TV, and polish the Stamp & Pattern editors.
+* [x] **`Option`-Alternate Electric Mixers (`Alt (⌥)`):** Holding `⌥` (or toggling the tray `Alt (⌥)` pill) unlocks alternate variants for all 12 Electric Mixer modes—including classic **Confetti** (`Snowstorm`), **RGB Color TV Static**, **Solarize Invert**, **Melt Up Flames**, **Reverse Super-Swirl**, **8-Way Kaleidoscope**, and **3×3 Hall of Mirrors** across both Mega-Mixer and Mini-Mixer.
+* [x] **Digital Puppets Ensemble, Paint Backdrop & Action SFX:** Choose **Solo / Duet / Trio** casts (`1–3` puppets performing in mirror-harmony), perform on top of **"My Paint Canvas"**, and hear distinct sound effects per puppet action key (`A/D/W/S/Space/J/K/L`).
+* [x] **Wacky TV Theater Mode & Live Looping Soundtrack:** Expand Wacky TV to spacious Theater stage size and play live synthesized `Playful Marimba`, `Retro Chiptune`, or `Space Synth` music right inside Wacky TV underneath slide voiceovers.
+* [x] **Stamp & Pattern Editor Pro + Moving Van Cutout-to-Stamp:** Added **Flip Horizontal**, **Rotate 90°**, **"From Moving Van"** (turn any lifted shape into a 32×32 transparent Rubber Stamp!), tile-shift nudging (`Shift →`/`Shift ↓`), in-place custom editing, and safe persistent deletion (`deleteCustomStamp` / `deleteCustomPattern`).
+* [x] **Expanded Toybox (+7 Bonus Stamps & +6 Idea Machine Prompts):** Added *Friendly Owl*, *Crescent Moon*, *Triceratops*, *School Bus*, *Party Cupcake*, *Treasure Chest*, and *Friendly Yeti* (42 built-in stamps total) plus 6 new Idea Machine prompts (16 total), backed by **85 automated tests** across all 6 Swift packages.
+
 ---
 
 ## 3. Testing & Quality Strategy

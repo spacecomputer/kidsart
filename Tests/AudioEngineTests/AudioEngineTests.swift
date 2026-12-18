@@ -119,4 +119,15 @@ struct AudioEngineTests {
         engine.stopVoicePlayback()
         #expect(engine.isMuted)
     }
+
+    @MainActor
+    @Test("v1.7.0: KidsArtAudioEngine looping soundtrack WAV playback is safe when muted")
+    func v170LoopingMusicWAVSafety() {
+        let wav = PCM16WavCodec.encode(samples: [0, 800, -800, 400, 0], sampleRate: 44_100)
+        let engine = KidsArtAudioEngine(preload: false)
+        engine.isMuted = true
+        engine.playLoopingMusicWAV(wav)
+        engine.stopLoopingMusic()
+        #expect(engine.isMuted)
+    }
 }

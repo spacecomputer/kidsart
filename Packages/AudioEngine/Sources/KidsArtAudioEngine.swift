@@ -42,7 +42,14 @@ public struct AudioCueDebouncer: Sendable {
 @Observable
 @MainActor
 public final class KidsArtAudioEngine {
-    public var isMuted: Bool = false
+    public var isMuted: Bool = false {
+        didSet {
+            if isMuted {
+                stopSpeaking()
+                stopLoopingMusic()
+            }
+        }
+    }
     public var isSpeechEnabled: Bool = true
 
     private let engine = AVAudioEngine()
@@ -54,6 +61,7 @@ public final class KidsArtAudioEngine {
 
     private let speechSynthesizer = AVSpeechSynthesizer()
     private var voicePlayer: AVAudioPlayer?
+    private var musicPlayer: AVAudioPlayer?
     private var lastUndoLineIndex: Int = -1
 
     public static let undoGuyLines: [String] = [
@@ -152,6 +160,27 @@ public final class KidsArtAudioEngine {
     public func stopVoicePlayback() {
         voicePlayer?.stop()
         voicePlayer = nil
+    }
+
+    /// Plays a gentle looping WAV soundtrack (such as Wacky TV background music) underneath voiceovers.
+    public func playLoopingMusicWAV(_ data: Data) {
+        stopLoopingMusic()
+        guard !isMuted, !data.isEmpty else { return }
+        do {
+            let player = try AVAudioPlayer(data: data)
+            player.volume = 0.36
+            player.numberOfLoops = -1
+            player.prepareToPlay()
+            player.play()
+            musicPlayer = player
+        } catch {
+            musicPlayer = nil
+        }
+    }
+
+    public func stopLoopingMusic() {
+        musicPlayer?.stop()
+        musicPlayer = nil
     }
 
     public func speak(_ text: String, voice: VoicePreset) {

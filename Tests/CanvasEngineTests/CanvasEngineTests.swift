@@ -1079,4 +1079,35 @@ struct CanvasEngineTests {
         // Deleting an already-absent URL is a safe no-op
         try ArtworkGalleryStore.deleteEntry(at: saved)
     }
+
+    @MainActor
+    @Test("v1.7.0: CanvasSession Option-Alternate Electric Mixer works in Mega & Mini scopes with Undo Guy")
+    func v170SessionAlternateElectricMixer() {
+        let session = CanvasSession(width: 160, height: 120)
+        session.selectTool(.rectangle)
+        session.shapeFillMode = .solidFill
+        session.activeColor = RGBAColor(hex: 0x1D2B53)
+        session.beginPointer(PointerSample(x: 10, y: 10))
+        session.endPointer(PointerSample(x: 150, y: 110))
+        let beforeMix = PixelBuffer(copying: session.committedBuffer)
+
+        // Mega-Mixer with alternateVariant: true (Confetti mode on Snowstorm)
+        session.selectTool(.electricMixer)
+        session.activeMixerMode = .snowstorm
+        session.applyMegaMixerNow(alternateVariant: true)
+        #expect(session.committedBuffer.bytes != beforeMix.bytes)
+
+        // Undo Guy restores cleanly
+        session.undo()
+        #expect(session.committedBuffer.bytes == beforeMix.bytes)
+
+        // Mini-Mixer with Option modifier held
+        session.activeMixerScope = .miniMixer
+        session.activeMixerMode = .tvStatic
+        session.beginPointer(PointerSample(x: 80, y: 60, modifiers: ModifierState(option: true)))
+        session.endPointer(PointerSample(x: 80, y: 60, modifiers: ModifierState(option: true)))
+        #expect(session.committedBuffer.bytes != beforeMix.bytes)
+        session.undo()
+        #expect(session.committedBuffer.bytes == beforeMix.bytes)
+    }
 }

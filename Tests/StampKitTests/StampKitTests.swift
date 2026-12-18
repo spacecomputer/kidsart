@@ -101,4 +101,45 @@ struct StampKitTests {
         #expect(normalRightFlame)
         #expect(flippedLeftFlame)
     }
+
+    @MainActor
+    @Test("v1.7.0: Stamp transform helpers, Moving Van conversion, custom deletion, and 7 bonus stamps")
+    func v170StampTransformsDeleteAndBonusPack() {
+        let storage = FileManager.default.temporaryDirectory
+            .appendingPathComponent("KidsArtStampDelete-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: storage) }
+
+        let library = StampLibrary(storageURL: storage)
+        for id in ["owl", "moon", "triceratops", "schoolbus", "cupcake", "treasure", "yeti"] {
+            #expect(library.stamp(withID: id) != nil, "v1.7.0 bonus stamp \(id) should exist")
+        }
+
+        // Built-in stamps cannot be deleted
+        #expect(library.deleteCustomStamp(id: "owl") == false)
+        #expect(library.stamp(withID: "owl") != nil)
+
+        // Convert a PixelBuffer (Moving Van selection) into a 32x32 custom stamp, transform it, save, and delete
+        let cutout = PixelBuffer(width: 64, height: 64, fillColor: .white)
+        let red = RGBAColor(hex: 0xE52521)
+        _ = cutout.drawRectangle(x0: 4, y0: 4, x1: 24, y1: 24, borderWidth: 1, strokeColor: red, fillMode: .solidFill, pattern: nil)
+
+        let converted = StampItem.fromPixelBuffer(cutout, name: "Red Box")
+        #expect(converted.pixel(x: 6, y: 6) == red)
+        #expect(converted.pixel(x: 28, y: 28).a == 0, "Pure paper white becomes transparent in stamp conversion")
+
+        let flipped = converted.flippedHorizontally()
+        #expect(flipped.pixel(x: 31 - 6, y: 6) == red)
+
+        let rotated = converted.rotated90CW()
+        #expect(rotated.pixel(x: 31 - 6, y: 6) == red)
+
+        library.saveCustomStamp(converted)
+        #expect(library.stamp(withID: converted.id) != nil)
+        #expect(library.deleteCustomStamp(id: converted.id) == true)
+        #expect(library.stamp(withID: converted.id) == nil)
+
+        // Reloading from disk confirms deletion persisted
+        let reloaded = StampLibrary(storageURL: storage)
+        #expect(reloaded.stamp(withID: converted.id) == nil)
+    }
 }

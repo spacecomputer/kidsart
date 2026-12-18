@@ -93,4 +93,54 @@ public struct StampItem: Identifiable, Equatable, Sendable, Codable {
             isCustom: true
         )
     }
+
+    /// Returns a copy mirrored left-to-right across the 32x32 grid.
+    public func flippedHorizontally() -> StampItem {
+        var copy = self
+        for y in 0..<Self.gridSize {
+            for x in 0..<Self.gridSize {
+                copy.setPixel(x: Self.gridSize - 1 - x, y: y, color: pixel(x: x, y: y))
+            }
+        }
+        return copy
+    }
+
+    /// Returns a copy rotated 90 degrees clockwise.
+    public func rotated90CW() -> StampItem {
+        var copy = self
+        for y in 0..<Self.gridSize {
+            for x in 0..<Self.gridSize {
+                copy.setPixel(x: Self.gridSize - 1 - y, y: x, color: pixel(x: x, y: y))
+            }
+        }
+        return copy
+    }
+
+    /// Converts an arbitrary `PixelBuffer` (such as a Moving Van selection) into an aspect-fit 32x32 custom stamp.
+    public static func fromPixelBuffer(
+        _ source: PixelBuffer,
+        name: String = "My Sticker",
+        treatPureWhiteAsTransparent: Bool = true
+    ) -> StampItem {
+        var stamp = makeBlank(name: name)
+        guard source.width > 0, source.height > 0 else { return stamp }
+
+        let scale = min(Double(gridSize) / Double(source.width), Double(gridSize) / Double(source.height))
+        let dstW = max(1, min(gridSize, Int((Double(source.width) * scale).rounded())))
+        let dstH = max(1, min(gridSize, Int((Double(source.height) * scale).rounded())))
+        let offsetX = (gridSize - dstW) / 2
+        let offsetY = (gridSize - dstH) / 2
+
+        for dy in 0..<dstH {
+            let sy = min(source.height - 1, (dy * source.height) / dstH)
+            for dx in 0..<dstW {
+                let sx = min(source.width - 1, (dx * source.width) / dstW)
+                let c = source.pixel(x: sx, y: sy)
+                if c.a == 0 { continue }
+                if treatPureWhiteAsTransparent && c.r >= 250 && c.g >= 250 && c.b >= 250 { continue }
+                stamp.setPixel(x: offsetX + dx, y: offsetY + dy, color: c)
+            }
+        }
+        return stamp
+    }
 }

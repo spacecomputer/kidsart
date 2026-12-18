@@ -256,4 +256,30 @@ struct KidsArtCoreTests {
         let center = decodedJPG?.pixel(x: 30, y: 20) ?? .white
         #expect(center.b > 180 && center.r < 60, "JPEG center should decode close to cobalt blue")
     }
+
+    @MainActor
+    @Test("v1.7.0: PatternLibrary deletes custom patterns safely while protecting built-ins and IdeaPrompts expanded")
+    func v170PatternDeleteAndIdeaPrompts() {
+        let storage = FileManager.default.temporaryDirectory
+            .appendingPathComponent("KidsArtPatternDelete-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: storage) }
+
+        let library = PatternLibrary(storageURL: storage)
+        guard let builtInID = Pattern16x16.builtInPatterns.first?.id else {
+            Issue.record("Expected built-in patterns")
+            return
+        }
+        #expect(library.isBuiltIn(id: builtInID))
+        #expect(library.deleteCustomPattern(id: builtInID) == false)
+
+        let custom = Pattern16x16(id: "custom-zigzag-test", name: "ZigZag", rows: [UInt16](repeating: 0xAAAA, count: 16))
+        library.saveCustomPattern(custom)
+        #expect(library.patterns.contains(where: { $0.id == custom.id }))
+        #expect(library.deleteCustomPattern(id: custom.id) == true)
+        #expect(!library.patterns.contains(where: { $0.id == custom.id }))
+
+        let reloaded = PatternLibrary(storageURL: storage)
+        #expect(!reloaded.patterns.contains(where: { $0.id == custom.id }))
+        #expect(IdeaPrompts.all.count >= 16)
+    }
 }

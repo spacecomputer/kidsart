@@ -70,7 +70,11 @@ public final class DigitalPuppetsSession {
     public static let defaultHeight = 600
 
     public var character: PuppetCharacterID = .roboBop
+    /// Number of puppets performing together on stage (1 = Solo, 2 = Duet, 3 = Full Trio Band).
+    public var castCount: Int = 1
     public var backdropScene: BackgroundSceneID = .starryNight
+    /// Optional custom stage backdrop copied from the user's Paint canvas.
+    public var customBackdrop: PixelBuffer?
     public var customBodyColor: RGBAColor?
     public var pose: PuppetPose = PuppetPose()
     public var isRecording: Bool = false
@@ -124,7 +128,54 @@ public final class DigitalPuppetsSession {
         pose.decayStep()
     }
 
+    /// Active ordered cast based on selected lead puppet and `castCount` (1...3).
+    public var activeCast: [PuppetCharacterID] {
+        let clamped = max(1, min(3, castCount))
+        let others = PuppetCharacterID.allCases.filter { $0 != character }
+        switch clamped {
+        case 1:
+            return [character]
+        case 2:
+            return [character, others[0]]
+        default:
+            // Center the lead puppet with both co-stars flanking left and right!
+            return [others[0], character, others[1]]
+        }
+    }
+
+    public func setCustomBackdrop(from source: PixelBuffer) {
+        let targetW = Self.defaultWidth
+        let targetH = Self.defaultHeight
+        let scaled = PixelBuffer(width: targetW, height: targetH, fillColor: .white)
+        for y in 0..<targetH {
+            let sy = min(source.height - 1, (y * source.height) / targetH)
+            for x in 0..<targetW {
+                let sx = min(source.width - 1, (x * source.width) / targetW)
+                scaled.setPixel(x: x, y: y, color: source.pixel(x: sx, y: sy))
+            }
+        }
+        customBackdrop = scaled
+    }
+
+    public func clearCustomBackdrop() {
+        customBackdrop = nil
+    }
+
     private func cachedBackdrop(width: Int, height: Int) -> PixelBuffer {
+        if let custom = customBackdrop {
+            if custom.width == width && custom.height == height {
+                return custom
+            }
+            let resized = PixelBuffer(width: width, height: height, fillColor: .white)
+            for y in 0..<height {
+                let sy = min(custom.height - 1, (y * custom.height) / height)
+                for x in 0..<width {
+                    let sx = min(custom.width - 1, (x * custom.width) / width)
+                    resized.setPixel(x: x, y: y, color: custom.pixel(x: sx, y: sy))
+                }
+            }
+            return resized
+        }
         if let cached = cachedBackdropBuffer,
            cachedBackdropScene == backdropScene,
            cachedBackdropWidth == width,
@@ -143,11 +194,12 @@ public final class DigitalPuppetsSession {
         width: Int = DigitalPuppetsSession.defaultWidth,
         height: Int = DigitalPuppetsSession.defaultHeight
     ) -> PixelBuffer {
-        Self.renderPuppetFrame(
-            character: character,
+        Self.renderPuppetStage(
+            cast: activeCast,
+            leadCharacter: character,
             backdropBuffer: cachedBackdrop(width: width, height: height),
             pose: pose,
-            customBodyColor: customBodyColor
+            leadCustomBodyColor: customBodyColor
         )
     }
 
@@ -186,11 +238,12 @@ public final class DigitalPuppetsSession {
                 nextEventIdx += 1
             }
             frames.append(
-                Self.renderPuppetFrame(
-                    character: character,
+                Self.renderPuppetStage(
+                    cast: activeCast,
+                    leadCharacter: character,
                     backdropBuffer: backdrop,
                     pose: simPose,
-                    customBodyColor: customBodyColor
+                    leadCustomBodyColor: customBodyColor
                 )
             )
             simPose.decayStep()
@@ -216,6 +269,23 @@ public final class DigitalPuppetsSession {
         pose: PuppetPose,
         customBodyColor: RGBAColor? = nil
     ) -> PixelBuffer {
+        renderPuppetStage(
+            cast: [character],
+            leadCharacter: character,
+            backdropBuffer: backdropBuffer,
+            pose: pose,
+            leadCustomBodyColor: customBodyColor
+        )
+    }
+
+    /// Renders 1–3 articulated puppets together on stage over any backdrop buffer.
+    public static func renderPuppetStage(
+        cast: [PuppetCharacterID],
+        leadCharacter: PuppetCharacterID,
+        backdropBuffer: PixelBuffer,
+        pose: PuppetPose,
+        leadCustomBodyColor: RGBAColor? = nil
+    ) -> PixelBuffer {
         let buffer = PixelBuffer(copying: backdropBuffer)
         let width = buffer.width
         let height = buffer.height
@@ -238,10 +308,59 @@ public final class DigitalPuppetsSession {
             borderWidth: 4, strokeColor: RGBAColor(hex: 0x7F1D1D), fillMode: .solidFill, pattern: nil
         )
 
-        let cx = width / 2 + Int((pose.wiggleOffset * Double(width) * 0.06).rounded())
-        let cy = height * 54 / 100 - Int((pose.jumpHeight * Double(height) * 0.16).rounded())
-        let unit = min(width, height) / 10
+        let members = cast.isEmpty ? [leadCharacter] : Array(cast.prefix(3))
+        let baseUnit = Double(min(width, height)) / 10.0
+        let scale: Double
+        let slotsX: [Int]
+        switch members.count {
+        case 1:
+            scale = 1.0
+            slotsX = [width / 2]
+        case 2:
+            scale = 0.80
+            slotsX = [width * 32 / 100, width * 68 / 100]
+        default:
+            scale = 0.68
+            slotsX = [width * 22 / 100, width / 2, width * 78 / 100]
+        }
 
+        let unit = max(12, Int((baseUnit * scale).rounded()))
+
+        for (idx, member) in members.enumerated() {
+            let isLead = member == leadCharacter
+            var memberPose = pose
+            if !isLead {
+                // Co-stars dance in playful mirror-harmony with the lead puppet!
+                swap(&memberPose.leftArmRaise, &memberPose.rightArmRaise)
+                memberPose.wiggleOffset = -pose.wiggleOffset * 0.85
+                memberPose.headBob = -pose.headBob * 0.85
+                memberPose.jumpHeight = pose.jumpHeight * 0.85
+            }
+            let cx = slotsX[idx] + Int((memberPose.wiggleOffset * Double(width) * 0.05).rounded())
+            let cy = height * 56 / 100 - Int((memberPose.jumpHeight * Double(height) * 0.16).rounded())
+            drawSinglePuppet(
+                character: member,
+                customBodyColor: isLead ? leadCustomBodyColor : nil,
+                pose: memberPose,
+                cx: cx,
+                cy: cy,
+                unit: unit,
+                into: buffer
+            )
+        }
+
+        return buffer
+    }
+
+    private static func drawSinglePuppet(
+        character: PuppetCharacterID,
+        customBodyColor: RGBAColor?,
+        pose: PuppetPose,
+        cx: Int,
+        cy: Int,
+        unit: Int,
+        into buffer: PixelBuffer
+    ) {
         let (defaultBody, accentColor, defaultHead): (RGBAColor, RGBAColor, RGBAColor) = switch character {
         case .roboBop:
             (RGBAColor(hex: 0x94A3B8), RGBAColor(hex: 0x00C2D1), RGBAColor(hex: 0xCBD5E1))
@@ -260,22 +379,22 @@ public final class DigitalPuppetsSession {
         _ = buffer.drawStrokeSegment(
             from: (Double(cx - unit), Double(cy)),
             to: (Double(cx - unit * 3), Double(leftHandY)),
-            strokeWidth: unit / 2, color: accentColor, arcDistance: &arc
+            strokeWidth: max(4, unit / 2), color: accentColor, arcDistance: &arc
         )
-        _ = buffer.drawDisc(cx: cx - unit * 3, cy: leftHandY, radius: unit / 3, color: bodyColor)
+        _ = buffer.drawDisc(cx: cx - unit * 3, cy: leftHandY, radius: max(3, unit / 3), color: bodyColor)
 
         _ = buffer.drawStrokeSegment(
             from: (Double(cx + unit), Double(cy)),
             to: (Double(cx + unit * 3), Double(rightHandY)),
-            strokeWidth: unit / 2, color: accentColor, arcDistance: &arc
+            strokeWidth: max(4, unit / 2), color: accentColor, arcDistance: &arc
         )
-        _ = buffer.drawDisc(cx: cx + unit * 3, cy: rightHandY, radius: unit / 3, color: bodyColor)
+        _ = buffer.drawDisc(cx: cx + unit * 3, cy: rightHandY, radius: max(3, unit / 3), color: bodyColor)
 
         // Torso
         _ = buffer.drawRectangle(
             x0: cx - unit * 3 / 2, y0: cy - unit / 2,
             x1: cx + unit * 3 / 2, y1: cy + unit * 2 + unit / 2,
-            borderWidth: 4, strokeColor: .black, fillMode: .outline, pattern: nil
+            borderWidth: max(2, unit / 14), strokeColor: .black, fillMode: .outline, pattern: nil
         )
         _ = buffer.drawRectangle(
             x0: cx - unit * 3 / 2 + 3, y0: cy - unit / 2 + 3,
@@ -283,32 +402,32 @@ public final class DigitalPuppetsSession {
             borderWidth: 1, strokeColor: bodyColor, fillMode: .solidFill, pattern: nil
         )
         // Belly badge
-        _ = buffer.drawDisc(cx: cx, cy: cy + unit, radius: unit / 2, color: accentColor)
+        _ = buffer.drawDisc(cx: cx, cy: cy + unit, radius: max(4, unit / 2), color: accentColor)
 
         // Head (bobs left/right)
         let hx = cx + Int((pose.headBob * Double(unit) * 0.45).rounded())
         let hy = cy - unit * 2
         if character == .pipAstroCat {
             // Cat ears
-            _ = buffer.drawDisc(cx: hx - unit, cy: hy - unit, radius: unit / 2, color: headColor)
-            _ = buffer.drawDisc(cx: hx + unit, cy: hy - unit, radius: unit / 2, color: headColor)
+            _ = buffer.drawDisc(cx: hx - unit, cy: hy - unit, radius: max(4, unit / 2), color: headColor)
+            _ = buffer.drawDisc(cx: hx + unit, cy: hy - unit, radius: max(4, unit / 2), color: headColor)
         } else if character == .roboBop {
             // Antenna
             _ = buffer.drawRectangle(
                 x0: hx - 3, y0: hy - unit * 2, x1: hx + 3, y1: hy - unit,
                 borderWidth: 1, strokeColor: .black, fillMode: .solidFill, pattern: nil
             )
-            _ = buffer.drawDisc(cx: hx, cy: hy - unit * 2, radius: unit / 3, color: RGBAColor(hex: 0xE52521))
+            _ = buffer.drawDisc(cx: hx, cy: hy - unit * 2, radius: max(3, unit / 3), color: RGBAColor(hex: 0xE52521))
         }
 
-        _ = buffer.drawDisc(cx: hx, cy: hy, radius: unit * 4 / 3, color: headColor)
+        _ = buffer.drawDisc(cx: hx, cy: hy, radius: max(6, unit * 4 / 3), color: headColor)
 
         // Eyes & Expression
-        let eyeR = pose.expression == .surprised ? unit / 3 : unit / 4
+        let eyeR = pose.expression == .surprised ? max(3, unit / 3) : max(2, unit / 4)
         _ = buffer.drawDisc(cx: hx - unit / 2, cy: hy - unit / 4, radius: eyeR, color: .white)
         _ = buffer.drawDisc(cx: hx + unit / 2, cy: hy - unit / 4, radius: eyeR, color: .white)
-        _ = buffer.drawDisc(cx: hx - unit / 2, cy: hy - unit / 4, radius: max(3, eyeR / 2), color: .black)
-        _ = buffer.drawDisc(cx: hx + unit / 2, cy: hy - unit / 4, radius: max(3, eyeR / 2), color: .black)
+        _ = buffer.drawDisc(cx: hx - unit / 2, cy: hy - unit / 4, radius: max(2, eyeR / 2), color: .black)
+        _ = buffer.drawDisc(cx: hx + unit / 2, cy: hy - unit / 4, radius: max(2, eyeR / 2), color: .black)
 
         switch pose.expression {
         case .neutral:
@@ -322,9 +441,7 @@ public final class DigitalPuppetsSession {
                 borderWidth: 1, strokeColor: RGBAColor(hex: 0xE52521), fillMode: .solidFill, pattern: nil
             )
         case .surprised:
-            _ = buffer.drawDisc(cx: hx, cy: hy + unit / 2, radius: unit / 3, color: .black)
+            _ = buffer.drawDisc(cx: hx, cy: hy + unit / 2, radius: max(3, unit / 3), color: .black)
         }
-
-        return buffer
     }
 }
