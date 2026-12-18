@@ -317,14 +317,15 @@ public final class DigitalPuppetsSession {
             scale = 1.0
             slotsX = [width / 2]
         case 2:
-            scale = 0.80
-            slotsX = [width * 32 / 100, width * 68 / 100]
+            scale = 0.78
+            slotsX = [width * 30 / 100, width * 70 / 100]
         default:
-            scale = 0.68
-            slotsX = [width * 22 / 100, width / 2, width * 78 / 100]
+            scale = 0.62
+            slotsX = [width * 19 / 100, width / 2, width * 81 / 100]
         }
 
         let unit = max(12, Int((baseUnit * scale).rounded()))
+        let armReachFactor = members.count > 1 ? 2.4 : 3.0
 
         for (idx, member) in members.enumerated() {
             let isLead = member == leadCharacter
@@ -336,7 +337,7 @@ public final class DigitalPuppetsSession {
                 memberPose.headBob = -pose.headBob * 0.85
                 memberPose.jumpHeight = pose.jumpHeight * 0.85
             }
-            let cx = slotsX[idx] + Int((memberPose.wiggleOffset * Double(width) * 0.05).rounded())
+            let cx = slotsX[idx] + Int((memberPose.wiggleOffset * Double(width) * 0.045).rounded())
             let cy = height * 56 / 100 - Int((memberPose.jumpHeight * Double(height) * 0.16).rounded())
             drawSinglePuppet(
                 character: member,
@@ -345,6 +346,7 @@ public final class DigitalPuppetsSession {
                 cx: cx,
                 cy: cy,
                 unit: unit,
+                armReachFactor: armReachFactor,
                 into: buffer
             )
         }
@@ -359,6 +361,7 @@ public final class DigitalPuppetsSession {
         cx: Int,
         cy: Int,
         unit: Int,
+        armReachFactor: Double = 3.0,
         into buffer: PixelBuffer
     ) {
         let (defaultBody, accentColor, defaultHead): (RGBAColor, RGBAColor, RGBAColor) = switch character {
@@ -373,22 +376,23 @@ public final class DigitalPuppetsSession {
         let headColor = customBodyColor ?? defaultHead
 
         // Articulated Left & Right Arms
+        let armReach = max(unit * 2, Int((Double(unit) * armReachFactor).rounded()))
         let leftHandY = cy + unit - Int((pose.leftArmRaise * Double(unit) * 2.4).rounded())
         let rightHandY = cy + unit - Int((pose.rightArmRaise * Double(unit) * 2.4).rounded())
         var arc = 0.0
         _ = buffer.drawStrokeSegment(
             from: (Double(cx - unit), Double(cy)),
-            to: (Double(cx - unit * 3), Double(leftHandY)),
+            to: (Double(cx - armReach), Double(leftHandY)),
             strokeWidth: max(4, unit / 2), color: accentColor, arcDistance: &arc
         )
-        _ = buffer.drawDisc(cx: cx - unit * 3, cy: leftHandY, radius: max(3, unit / 3), color: bodyColor)
+        _ = buffer.drawDisc(cx: cx - armReach, cy: leftHandY, radius: max(3, unit / 3), color: bodyColor)
 
         _ = buffer.drawStrokeSegment(
             from: (Double(cx + unit), Double(cy)),
-            to: (Double(cx + unit * 3), Double(rightHandY)),
+            to: (Double(cx + armReach), Double(rightHandY)),
             strokeWidth: max(4, unit / 2), color: accentColor, arcDistance: &arc
         )
-        _ = buffer.drawDisc(cx: cx + unit * 3, cy: rightHandY, radius: max(3, unit / 3), color: bodyColor)
+        _ = buffer.drawDisc(cx: cx + armReach, cy: rightHandY, radius: max(3, unit / 3), color: bodyColor)
 
         // Torso
         _ = buffer.drawRectangle(

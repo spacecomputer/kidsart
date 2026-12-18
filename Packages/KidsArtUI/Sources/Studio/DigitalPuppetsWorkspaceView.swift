@@ -219,9 +219,14 @@ public struct DigitalPuppetsWorkspaceView: View {
 
                 Button {
                     let frames = puppets.renderPerformanceFrames(fps: 10)
-                    onSendToSlideShow(frames, "\(puppets.character.displayName) Show")
+                    let showTitle: String = switch puppets.castCount {
+                    case 2: "\(puppets.character.displayName) Duet"
+                    case 3: "Puppet Trio Show"
+                    default: "\(puppets.character.displayName) Show"
+                    }
+                    onSendToSlideShow(frames, showTitle)
                     audioEngine.playCue(.cameraShutter)
-                    statusMessage = "Sent Puppet Show to SlideShow!"
+                    statusMessage = "Sent \(showTitle) to SlideShow!"
                 } label: {
                     Label("SlideShow", systemImage: "film.stack")
                 }

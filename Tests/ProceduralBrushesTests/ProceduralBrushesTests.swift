@@ -204,4 +204,35 @@ struct ProceduralBrushesTests {
         }
         #expect(colorfulCount > 200, "Alt snowstorm should paint colorful confetti")
     }
+
+    @Test("v1.7.1: Alt+Invert Neon Chalkboard keeps black & white distinct and Alt+Kaleidoscope handles non-square bounds")
+    func v171AltInvertContrastAndNonSquareKaleidoscope() {
+        // 1. Black-on-white drawing must NOT collapse to identical black in Alt+Invert
+        let drawing = PixelBuffer(width: 100, height: 100, fillColor: .white)
+        _ = drawing.drawRectangle(x0: 20, y0: 20, x1: 80, y1: 80, borderWidth: 1, strokeColor: .black, fillMode: .solidFill, pattern: nil)
+        _ = ElectricMixerEngine.apply(mode: .invert, to: drawing, seed: 1, alternateVariant: true)
+
+        let bg = drawing.pixel(x: 5, y: 5)
+        let ink = drawing.pixel(x: 50, y: 50)
+        #expect(bg != ink, "Alt+Invert must keep white background and black outlines visually distinct")
+        #expect(bg == RGBAColor(r: 20, g: 16, b: 54, a: 255))
+        #expect(ink == RGBAColor(r: 0, g: 245, b: 255, a: 255))
+
+        // 2. Non-square widescreen + edge-clipped tall Mini-Mixer bounds mirror 1 disc into all 8 normalized octants
+        let wide = PixelBuffer(width: 240, height: 120, fillColor: .white)
+        _ = wide.drawDisc(cx: 60, cy: 15, radius: 14, color: RGBAColor(hex: 0xE52521))
+        _ = ElectricMixerEngine.apply(mode: .kaleidoscopeFold, to: wide, seed: 2, alternateVariant: true)
+        #expect(wide.pixel(x: 180, y: 105) == RGBAColor(hex: 0xE52521), "Quadrant mirror should match source disc")
+        #expect(wide.pixel(x: 210, y: 90) == RGBAColor(hex: 0xE52521), "Normalized 8-way diagonal mirror should match source disc")
+
+        let edgeDirty = ElectricMixerEngine.apply(
+            mode: .kaleidoscopeFold,
+            to: wide,
+            center: (5, 60),
+            radius: 40,
+            seed: 3,
+            alternateVariant: true
+        )
+        #expect(!edgeDirty.isEmpty)
+    }
 }

@@ -42,6 +42,7 @@ public struct StampEditorSheet: View {
     @State private var stampName: String
     @State private var editorColor: RGBAColor
     @State private var isErasing: Bool = false
+    @State private var showDeleteConfirm: Bool = false
     private let existingCustomID: String?
 
     public init(session: CanvasSession, initialStamp: StampItem?) {
@@ -229,14 +230,9 @@ public struct StampEditorSheet: View {
                 }
                 .keyboardShortcut(.cancelAction)
 
-                if let customID = existingCustomID {
+                if existingCustomID != nil {
                     Button(role: .destructive) {
-                        session.stampLibrary.deleteCustomStamp(id: customID)
-                        if session.activeStampID == customID, let first = session.stampLibrary.stamps.first {
-                            session.activeStampID = first.id
-                            session.activeStampCategory = first.category
-                        }
-                        dismiss()
+                        showDeleteConfirm = true
                     } label: {
                         Label("Delete Stamp", systemImage: "trash")
                     }
@@ -260,5 +256,24 @@ public struct StampEditorSheet: View {
         }
         .padding(20)
         .frame(width: 610, height: 530)
+        .confirmationDialog(
+            "Delete \"\(stampName.isEmpty ? "this custom stamp" : stampName)\"?",
+            isPresented: $showDeleteConfirm,
+            titleVisibility: .visible
+        ) {
+            Button("Delete Stamp", role: .destructive) {
+                if let customID = existingCustomID {
+                    session.stampLibrary.deleteCustomStamp(id: customID)
+                    if session.activeStampID == customID, let first = session.stampLibrary.stamps.first {
+                        session.activeStampID = first.id
+                        session.activeStampCategory = first.category
+                    }
+                    dismiss()
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This removes the custom stamp from My Stamps.")
+        }
     }
 }

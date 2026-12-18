@@ -58,11 +58,17 @@ public enum ElectricMixerEngine {
                 for x in bounds.minX..<bounds.maxX where insideRegion(x, y) {
                     let p = source.pixel(x: x, y: y)
                     if alternateVariant {
-                        // Solarize / neon posterize invert
-                        let sr: UInt8 = p.r >= 128 ? (255 &- p.r) &* 2 : p.r &* 2
-                        let sg: UInt8 = p.g >= 128 ? (255 &- p.g) &* 2 : p.g &* 2
-                        let sb: UInt8 = p.b >= 128 ? (255 &- p.b) &* 2 : p.b &* 2
-                        buffer.setPixel(x: x, y: y, color: RGBAColor(r: sr, g: sg, b: sb, a: p.a))
+                        // Neon Chalkboard Solarize: keeps white paper and black ink vividly distinct!
+                        if p.r > 245 && p.g > 245 && p.b > 245 {
+                            buffer.setPixel(x: x, y: y, color: RGBAColor(r: 20, g: 16, b: 54, a: p.a))
+                        } else if p.r < 20 && p.g < 20 && p.b < 20 {
+                            buffer.setPixel(x: x, y: y, color: RGBAColor(r: 0, g: 245, b: 255, a: p.a))
+                        } else {
+                            let sr: UInt8 = p.r >= 128 ? (255 &- p.r) &* 2 : min(255, p.r &+ 64)
+                            let sg: UInt8 = p.g >= 128 ? (255 &- p.g) &* 2 : min(255, p.g &+ 64)
+                            let sb: UInt8 = p.b >= 128 ? (255 &- p.b) &* 2 : min(255, p.b &+ 64)
+                            buffer.setPixel(x: x, y: y, color: RGBAColor(r: sr, g: sg, b: sb, a: p.a))
+                        }
                     } else {
                         buffer.setPixel(x: x, y: y, color: RGBAColor(r: 255 &- p.r, g: 255 &- p.g, b: 255 &- p.b, a: p.a))
                     }
@@ -181,6 +187,8 @@ public enum ElectricMixerEngine {
         case .kaleidoscopeFold:
             let midX = bounds.minX + bounds.width / 2
             let midY = bounds.minY + bounds.height / 2
+            let halfW = max(1, midX - bounds.minX)
+            let halfH = max(1, midY - bounds.minY)
             for y in bounds.minY..<bounds.maxY {
                 let sy = y < midY ? y : (2 * midY - 1 - y)
                 let clampedSY = max(bounds.minY, min(bounds.maxY - 1, sy))
@@ -189,12 +197,12 @@ public enum ElectricMixerEngine {
                     var clampedSX = max(bounds.minX, min(bounds.maxX - 1, sx))
                     var finalSY = clampedSY
                     if alternateVariant {
-                        // 8-way diagonal mirror inside the quadrant
-                        let lx = clampedSX - bounds.minX
-                        let ly = finalSY - bounds.minY
-                        if ly > lx {
-                            clampedSX = min(bounds.maxX - 1, bounds.minX + ly)
-                            finalSY = min(bounds.maxY - 1, bounds.minY + lx)
+                        // Normalized 8-way diagonal mirror across any aspect ratio (4:3, 16:9, or edge Mini-Mixer)
+                        let nx = Double(clampedSX - bounds.minX) / Double(halfW)
+                        let ny = Double(finalSY - bounds.minY) / Double(halfH)
+                        if ny > nx {
+                            clampedSX = max(bounds.minX, min(bounds.maxX - 1, bounds.minX + Int((ny * Double(halfW)).rounded())))
+                            finalSY = max(bounds.minY, min(bounds.maxY - 1, bounds.minY + Int((nx * Double(halfH)).rounded())))
                         }
                     }
                     buffer.setPixel(x: x, y: y, color: source.pixel(x: clampedSX, y: finalSY))

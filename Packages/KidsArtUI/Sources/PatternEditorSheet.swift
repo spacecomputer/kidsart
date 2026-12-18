@@ -10,6 +10,7 @@ public struct PatternEditorSheet: View {
     @State private var rows: [UInt16]
     @State private var patternName: String
     @State private var isErasing: Bool = false
+    @State private var showDeleteConfirm: Bool = false
     private let existingCustomID: String?
 
     public init(session: CanvasSession, initialPattern: Pattern16x16? = nil) {
@@ -187,13 +188,9 @@ public struct PatternEditorSheet: View {
                 }
                 .keyboardShortcut(.cancelAction)
 
-                if let customID = existingCustomID {
+                if existingCustomID != nil {
                     Button(role: .destructive) {
-                        session.patternLibrary.deleteCustomPattern(id: customID)
-                        if session.activePattern.id == customID, let first = session.patternLibrary.patterns.first {
-                            session.activePattern = first
-                        }
-                        dismiss()
+                        showDeleteConfirm = true
                     } label: {
                         Label("Delete Pattern", systemImage: "trash")
                     }
@@ -219,5 +216,23 @@ public struct PatternEditorSheet: View {
         }
         .padding(20)
         .frame(width: 555, height: 465)
+        .confirmationDialog(
+            "Delete \"\(patternName.isEmpty ? "this custom pattern" : patternName)\"?",
+            isPresented: $showDeleteConfirm,
+            titleVisibility: .visible
+        ) {
+            Button("Delete Pattern", role: .destructive) {
+                if let customID = existingCustomID {
+                    session.patternLibrary.deleteCustomPattern(id: customID)
+                    if session.activePattern.id == customID, let first = session.patternLibrary.patterns.first {
+                        session.activePattern = first
+                    }
+                    dismiss()
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This removes the custom pattern from your Paint Can & Shapes tray.")
+        }
     }
 }

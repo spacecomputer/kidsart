@@ -121,17 +121,22 @@ struct StampKitTests {
         // Convert a PixelBuffer (Moving Van selection) into a 32x32 custom stamp, transform it, save, and delete
         let cutout = PixelBuffer(width: 64, height: 64, fillColor: .white)
         let red = RGBAColor(hex: 0xE52521)
+        let blue = RGBAColor(hex: 0x0066FF)
         _ = cutout.drawRectangle(x0: 4, y0: 4, x1: 24, y1: 24, borderWidth: 1, strokeColor: red, fillMode: .solidFill, pattern: nil)
+        _ = cutout.drawRectangle(x0: 25, y0: 4, x1: 44, y1: 24, borderWidth: 1, strokeColor: blue, fillMode: .solidFill, pattern: nil)
 
-        let converted = StampItem.fromPixelBuffer(cutout, name: "Red Box")
-        #expect(converted.pixel(x: 6, y: 6) == red)
-        #expect(converted.pixel(x: 28, y: 28).a == 0, "Pure paper white becomes transparent in stamp conversion")
+        let converted = StampItem.fromPixelBuffer(cutout, name: "Two-Tone Box")
+        // Auto-cropped: red is on left half, blue on right half, and 1px outer border is transparent!
+        #expect(converted.pixel(x: 6, y: 16) == red)
+        #expect(converted.pixel(x: 25, y: 16) == blue)
+        #expect(converted.pixel(x: 0, y: 0).a == 0, "1px outer border remains transparent")
 
         let flipped = converted.flippedHorizontally()
-        #expect(flipped.pixel(x: 31 - 6, y: 6) == red)
+        #expect(flipped.pixel(x: 31 - 6, y: 16) == red)
+        #expect(flipped.pixel(x: 31 - 25, y: 16) == blue)
 
         let rotated = converted.rotated90CW()
-        #expect(rotated.pixel(x: 31 - 6, y: 6) == red)
+        #expect(rotated.pixel(x: 31 - 16, y: 6) == red)
 
         library.saveCustomStamp(converted)
         #expect(library.stamp(withID: converted.id) != nil)
@@ -141,5 +146,23 @@ struct StampKitTests {
         // Reloading from disk confirms deletion persisted
         let reloaded = StampLibrary(storageURL: storage)
         #expect(reloaded.stamp(withID: converted.id) == nil)
+    }
+
+    @Test("v1.7.1: StampItem.fromPixelBuffer auto-crops loose white margins and handles blank buffers safely")
+    func v171StampFromPixelBufferAutoCropAndBlankGuard() {
+        // Tiny green square tucked inside a huge 120x120 white canvas should expand to fill the 32x32 stamp!
+        let loose = PixelBuffer(width: 120, height: 120, fillColor: .white)
+        let green = RGBAColor(hex: 0x2ECC40)
+        _ = loose.drawRectangle(x0: 80, y0: 85, x1: 95, y1: 100, borderWidth: 1, strokeColor: green, fillMode: .solidFill, pattern: nil)
+
+        let cropped = StampItem.fromPixelBuffer(loose, name: "Green Gem")
+        #expect(cropped.pixel(x: 16, y: 16) == green, "Auto-cropped shape should be centered at (16, 16)")
+        #expect(cropped.pixel(x: 5, y: 5) == green, "Auto-cropped shape should fill the interior of the 32x32 grid")
+        #expect(cropped.pixel(x: 0, y: 0).a == 0, "1px outer breathing margin stays transparent")
+
+        // All-blank white buffer returns a clean transparent stamp without crashing
+        let blank = PixelBuffer(width: 64, height: 64, fillColor: .white)
+        let emptyStamp = StampItem.fromPixelBuffer(blank, name: "Blank")
+        #expect(emptyStamp.pixels.allSatisfy { $0 == 0 })
     }
 }

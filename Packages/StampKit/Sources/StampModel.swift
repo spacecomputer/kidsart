@@ -116,7 +116,8 @@ public struct StampItem: Identifiable, Equatable, Sendable, Codable {
         return copy
     }
 
-    /// Converts an arbitrary `PixelBuffer` (such as a Moving Van selection) into an aspect-fit 32x32 custom stamp.
+    /// Converts an arbitrary `PixelBuffer` (such as a Moving Van selection) into an auto-cropped,
+    /// aspect-fit 32x32 custom stamp with transparent background.
     public static func fromPixelBuffer(
         _ source: PixelBuffer,
         name: String = "My Sticker",
@@ -125,20 +126,45 @@ public struct StampItem: Identifiable, Equatable, Sendable, Codable {
         var stamp = makeBlank(name: name)
         guard source.width > 0, source.height > 0 else { return stamp }
 
-        let scale = min(Double(gridSize) / Double(source.width), Double(gridSize) / Double(source.height))
-        let dstW = max(1, min(gridSize, Int((Double(source.width) * scale).rounded())))
-        let dstH = max(1, min(gridSize, Int((Double(source.height) * scale).rounded())))
+        @inline(__always)
+        func isVisible(_ c: RGBAColor) -> Bool {
+            if c.a == 0 { return false }
+            if treatPureWhiteAsTransparent && c.r >= 250 && c.g >= 250 && c.b >= 250 { return false }
+            return true
+        }
+
+        // Auto-crop loose transparent/white margins so small drawings fill the 32x32 stamp cleanly!
+        var minX = source.width
+        var minY = source.height
+        var maxX = -1
+        var maxY = -1
+        for y in 0..<source.height {
+            for x in 0..<source.width where isVisible(source.pixel(x: x, y: y)) {
+                if x < minX { minX = x }
+                if y < minY { minY = y }
+                if x > maxX { maxX = x }
+                if y > maxY { maxY = y }
+            }
+        }
+        guard maxX >= minX, maxY >= minY else { return stamp }
+
+        let cropW = maxX - minX + 1
+        let cropH = maxY - minY + 1
+        let innerSize = gridSize - 2 // Crisp 1px breathing border around the sticker
+        let scale = min(Double(innerSize) / Double(cropW), Double(innerSize) / Double(cropH))
+        let dstW = max(1, min(innerSize, Int((Double(cropW) * scale).rounded())))
+        let dstH = max(1, min(innerSize, Int((Double(cropH) * scale).rounded())))
         let offsetX = (gridSize - dstW) / 2
         let offsetY = (gridSize - dstH) / 2
 
         for dy in 0..<dstH {
-            let sy = min(source.height - 1, (dy * source.height) / dstH)
+            let sy = min(maxY, minY + (dy * cropH) / dstH)
             for dx in 0..<dstW {
-                let sx = min(source.width - 1, (dx * source.width) / dstW)
+                let sx = min(maxX, minX + (dx * cropW) / dstW)
                 let c = source.pixel(x: sx, y: sy)
-                if c.a == 0 { continue }
-                if treatPureWhiteAsTransparent && c.r >= 250 && c.g >= 250 && c.b >= 250 { continue }
-                stamp.setPixel(x: offsetX + dx, y: offsetY + dy, color: c)
+                if isVisible(c) {
+                    stamp.setPixel(x: offsetX + dx, y: offsetY + dy, color: c)
+                }
             }
         }
         return stamp

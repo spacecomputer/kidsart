@@ -2,6 +2,7 @@
 import Foundation
 import KidsArtCore
 import Metal
+import StampKit
 import Testing
 
 @Suite("CanvasEngine Tests")
@@ -1109,5 +1110,33 @@ struct CanvasEngineTests {
         #expect(session.committedBuffer.bytes != beforeMix.bytes)
         session.undo()
         #expect(session.committedBuffer.bytes == beforeMix.bytes)
+    }
+
+    @MainActor
+    @Test("v1.7.1: MovingVanFloatingSelection.maskedPixelBuffer clears non-masked Magic Wand corners for stamp conversion")
+    func v171MovingVanMaskedPixelBufferForStamp() {
+        let session = CanvasSession(width: 160, height: 160)
+        let purple = RGBAColor(hex: 0x8A2BE2)
+
+        // Draw a solid purple circle on a yellow background so bounding corners contain yellow pixels
+        session.committedBuffer.fillAll(with: RGBAColor(hex: 0xFFD500))
+        _ = session.committedBuffer.drawDisc(cx: 80, cy: 80, radius: 30, color: purple)
+
+        session.selectTool(.movingVan)
+        session.movingVanSelectionMode = .magicWand
+        session.beginPointer(PointerSample(x: 80, y: 80))
+        guard let floating = session.floatingSelection else {
+            Issue.record("Expected Magic Wand floating selection")
+            return
+        }
+
+        let masked = floating.maskedPixelBuffer()
+        #expect(masked.pixel(x: masked.width / 2, y: masked.height / 2) == purple)
+        // Top-left corner of the circle's bounding box must be cleared to transparent (.clear), NOT yellow!
+        #expect(masked.pixel(x: 0, y: 0).a == 0)
+
+        let stamp = StampItem.fromPixelBuffer(masked, name: "Purple Dot")
+        #expect(stamp.pixel(x: 16, y: 16) == purple)
+        #expect(stamp.pixel(x: 1, y: 1).a == 0, "Masked circle corners stay transparent in the resulting 32x32 stamp")
     }
 }

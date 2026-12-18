@@ -130,4 +130,17 @@ struct AudioEngineTests {
         engine.stopLoopingMusic()
         #expect(engine.isMuted)
     }
+
+    @MainActor
+    @Test("v1.7.1: KidsArtAudioEngine looping music ignores empty/corrupt WAV data and stops cleanly on mute")
+    func v171LoopingMusicCorruptAndMuteSafety() {
+        let engine = KidsArtAudioEngine(preload: false)
+        engine.isMuted = false
+        // Empty and corrupt data must not crash or throw
+        engine.playLoopingMusicWAV(Data())
+        engine.playLoopingMusicWAV(Data("not-a-valid-wav-buffer".utf8))
+        // Muting cleanly halts playback state
+        engine.isMuted = true
+        #expect(engine.isMuted)
+    }
 }

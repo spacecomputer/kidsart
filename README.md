@@ -28,16 +28,17 @@
 | **[Milestone 4 Audit & Fix Plan](docs/MILESTONE4_AUDIT_AND_FIX_PLAN.md)** | Engineers & QA | Post-v1.1/v1.2 audit findings (Finder `.kidart`/`.kidshow` open, workspace-aware `⌘S`, Magic Wand background guard + `Esc`/`Delete`, async `.kidshow` open/import, Studio soundtrack pickers) and `v1.2.1` hardening plan. |
 | **[Milestones 4–7 Audit & Fix Plan](docs/MILESTONES_4_TO_7_AUDIT_AND_FIX_PLAN.md)** | Engineers & QA | Comprehensive v1.1–v1.5 audit (transparent PNG paste, Paint-to-SlideShow voiceover carryover, WAV slice/chunk safety, `⌘N`/`⇧⌘N` URL reset, Wacky TV keyboard Click Mode) and `v1.5.1` hardening plan. |
 | **[Milestone 8 Audit & Fix Plan](docs/MILESTONE8_AUDIT_AND_FIX_PLAN.md)** | Engineers & QA | Post-v1.6.0 audit (Gallery collision/sanitization, `<= 360px` thumbnails, Trash-first delete confirmation, `ImageIO` Finder drops, Small Kids Mode kiosk guards) and `v1.6.1` hardening plan. |
+| **[Milestone 9 Audit & Fix Plan](docs/MILESTONE9_AUDIT_AND_FIX_PLAN.md)** | Engineers & QA | Post-v1.7.0 audit (Neon Chalkboard `Alt + Invert`, normalized `Alt + Kaleidoscope`, auto-cropped Moving Van-to-Stamp, Wacky TV soundtrack caching/sync & screen-clamped Theater, confirmed editor deletes, Trio puppet spacing) and `v1.7.1` hardening plan. |
 
 ---
 
 ## Quick Start for Contributors
 
-1. **Run KidsArt Studio (`v1.7.0` — 4:3 & 16:9 Canvas, Artwork Gallery, Finder Drag-and-Drop, `Option`-Alternate Mixers, 1–3 Puppet Ensemble, Wacky TV Theater & Live Music, Voice Recorder & MP4 Mixing!) Right Now:**
+1. **Run KidsArt Studio (`v1.7.1` — 4:3 & 16:9 Canvas, Artwork Gallery, Finder Drag-and-Drop, `Option`-Alternate Mixers, 1–3 Puppet Ensemble, Wacky TV Theater & Live Music, Voice Recorder & MP4 Mixing!) Right Now:**
    ```bash
-   swift test                       # Runs all 85 tests across Core, ProceduralBrushes, StampKit, CanvasEngine, StudioTimeline, AudioEngine
+   swift test                       # Runs all 90 tests across Core, ProceduralBrushes, StampKit, CanvasEngine, StudioTimeline, AudioEngine
    ./Scripts/build_app.sh release   # Builds optimized native KidsArt.app bundle (with AppIcon.icns, mic Info.plist & .kidart/.kidshow UTTypes)
-   ./Scripts/package_dmg.sh         # Packages drag-to-Applications build/KidsArt-1.7.0.dmg installer
+   ./Scripts/package_dmg.sh         # Packages drag-to-Applications build/KidsArt-1.7.1.dmg installer
    open build/KidsArt.app           # Launches KidsArt Studio as a native macOS app
    ```
    See [CONTRIBUTING.md](CONTRIBUTING.md) and [LICENSE](LICENSE) (MIT) to get involved!

@@ -1,3 +1,4 @@
+import AppKit
 import AudioEngine
 import KidsArtCore
 import StudioTimeline
@@ -19,6 +20,7 @@ public struct WackyTVModalView: View {
     @State private var waitForClickMode: Bool = false
     @State private var isTheaterExpanded: Bool = false
     @State private var activeSoundtrack: StudioSoundtrackStyle
+    @State private var cachedMusicWAVs: [StudioSoundtrackStyle: Data] = [:]
     @State private var activeEffect: WackyTVEffect = .normal
     @State private var speedMultiplier: Double = 1.0
     @State private var lastSpokenFrame: Int?
@@ -48,6 +50,17 @@ public struct WackyTVModalView: View {
         let starts = effectiveSlideStarts
         guard !starts.isEmpty else { return 1 }
         return (starts.lastIndex(where: { $0 <= frameIndex }) ?? 0) + 1
+    }
+
+    private var modalSize: CGSize {
+        guard isTheaterExpanded else { return CGSize(width: 860, height: 650) }
+        if let visible = NSScreen.main?.visibleFrame {
+            return CGSize(
+                width: max(860, min(1160, visible.width - 80)),
+                height: max(650, min(800, visible.height - 90))
+            )
+        }
+        return CGSize(width: 1120, height: 780)
     }
 
     public var body: some View {
@@ -197,7 +210,7 @@ public struct WackyTVModalView: View {
             }
         }
         .padding(isTheaterExpanded ? 12 : 20)
-        .frame(width: isTheaterExpanded ? 1160 : 860, height: isTheaterExpanded ? 820 : 650)
+        .frame(width: modalSize.width, height: modalSize.height)
         .focusable()
         .onKeyPress(.rightArrow) {
             if waitForClickMode { stepSlide(delta: 1); return .handled }
@@ -222,6 +235,7 @@ public struct WackyTVModalView: View {
             } else {
                 isPlaying = true
             }
+            syncSoundtrackPlayback()
         }
         .task(id: "\(isPlaying)-\(waitForClickMode)-\(speedMultiplier)-\(activeEffect.rawValue)") {
             guard !frames.isEmpty else { return }
@@ -257,6 +271,9 @@ public struct WackyTVModalView: View {
         .onChange(of: isPlaying) { _, _ in
             syncSoundtrackPlayback()
         }
+        .onChange(of: audioEngine.isMuted) { _, _ in
+            syncSoundtrackPlayback()
+        }
         .onDisappear {
             audioEngine.stopSpeaking()
             audioEngine.stopLoopingMusic()
@@ -264,11 +281,16 @@ public struct WackyTVModalView: View {
     }
 
     private func syncSoundtrackPlayback() {
-        let shouldPlayMusic = activeSoundtrack != .none && (isPlaying || waitForClickMode)
-        if shouldPlayMusic, let wav = StudioMediaExporter.synthesizeSoundtrackWAV(style: activeSoundtrack) {
-            audioEngine.playLoopingMusicWAV(wav)
-        } else {
+        let shouldPlayMusic = !audioEngine.isMuted && activeSoundtrack != .none && (isPlaying || waitForClickMode)
+        guard shouldPlayMusic else {
             audioEngine.stopLoopingMusic()
+            return
+        }
+        if let cached = cachedMusicWAVs[activeSoundtrack] {
+            audioEngine.playLoopingMusicWAV(cached)
+        } else if let wav = StudioMediaExporter.synthesizeSoundtrackWAV(style: activeSoundtrack) {
+            cachedMusicWAVs[activeSoundtrack] = wav
+            audioEngine.playLoopingMusicWAV(wav)
         }
     }
 

@@ -559,4 +559,28 @@ struct StudioTimelineTests {
             #expect(decoded != nil && (decoded?.samples.count ?? 0) > 10_000)
         }
     }
+
+    @MainActor
+    @Test("v1.7.1: Digital Puppets renderPerformanceFrames preserves Trio cast + custom backdrop and clamps castCount")
+    func v171PuppetsTrioPerformanceAndClamping() {
+        let puppets = DigitalPuppetsSession()
+        puppets.character = .pipAstroCat
+
+        // Out-of-range castCount values clamp cleanly to 1...3
+        puppets.castCount = 0
+        #expect(puppets.activeCast.count == 1)
+        puppets.castCount = 99
+        #expect(puppets.activeCast.count == 3)
+        #expect(puppets.activeCast[1] == .pipAstroCat)
+
+        let bgColor = RGBAColor(hex: 0x00C2D1)
+        let customCanvas = PixelBuffer(width: 200, height: 150, fillColor: bgColor)
+        puppets.setCustomBackdrop(from: customCanvas)
+        let frames = puppets.renderPerformanceFrames(fps: 5, width: 320, height: 240)
+        #expect(frames.count >= 8)
+        #expect(frames[0].pixel(x: 4, y: 4) == bgColor, "Performance export must preserve custom Paint backdrop")
+        // Verify flanking left puppet (around x = 19% -> 60) and right puppet (around x = 81% -> 259) are drawn!
+        #expect(frames[0].pixel(x: 60, y: 140) != bgColor)
+        #expect(frames[0].pixel(x: 259, y: 140) != bgColor)
+    }
 }

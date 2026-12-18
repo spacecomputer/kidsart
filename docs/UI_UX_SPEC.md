@@ -100,7 +100,7 @@ Selecting any tool in the Left Dock immediately swaps the Bottom Tray content:
    * Quick action pill: *Copy Mode (`⌥`)* toggle + `"Drop Here"` button when a selection is floating
 8. **Rubber Stamp:**
    * Category pills: `Animals`, `Space`, `Dinos`, `Vehicles`, `Food`, `Nature`, `Monsters`, `My Stamps`
-   * Scrollable 32×32 stamp grid + `Edit` / `New` buttons (32×32 Stamp Editor sheet) + **`Flip ↔ (F)`** horizontal mirror toggle (mirrors both tray previews and live ghost cursor) + visible size pills (`1×`, `2×`, `3×`, `5×`)
+   * Scrollable 32×32 stamp grid (42 built-in + persistent custom stamps) + `Edit` / `New` buttons (32×32 Stamp Editor sheet with **Flip**, **Rotate 90°**, auto-cropped **From Moving Van**, and confirmed custom Delete) + **`Flip ↔ (F)`** horizontal mirror toggle (mirrors both tray previews and live ghost cursor) + visible size pills (`1×`, `2×`, `3×`, `5×`)
 9. **Talking Text (`ABC`):**
    * Mode Toggle: **ABC Stamps** vs. **Typewriter**
    * Voice Preset Selector (`Classic`, `Robot`, `Squeaky`, `Monster`) & Font Selector (`Rounded`, `Playful`, `Retro Pixel`, `Poster`) + **Pattern Fill** toggle

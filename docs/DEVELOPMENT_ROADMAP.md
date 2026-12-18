@@ -99,7 +99,8 @@
 * [x] **Digital Puppets Ensemble, Paint Backdrop & Action SFX:** Choose **Solo / Duet / Trio** casts (`1–3` puppets performing in mirror-harmony), perform on top of **"My Paint Canvas"**, and hear distinct sound effects per puppet action key (`A/D/W/S/Space/J/K/L`).
 * [x] **Wacky TV Theater Mode & Live Looping Soundtrack:** Expand Wacky TV to spacious Theater stage size and play live synthesized `Playful Marimba`, `Retro Chiptune`, or `Space Synth` music right inside Wacky TV underneath slide voiceovers.
 * [x] **Stamp & Pattern Editor Pro + Moving Van Cutout-to-Stamp:** Added **Flip Horizontal**, **Rotate 90°**, **"From Moving Van"** (turn any lifted shape into a 32×32 transparent Rubber Stamp!), tile-shift nudging (`Shift →`/`Shift ↓`), in-place custom editing, and safe persistent deletion (`deleteCustomStamp` / `deleteCustomPattern`).
-* [x] **Expanded Toybox (+7 Bonus Stamps & +6 Idea Machine Prompts):** Added *Friendly Owl*, *Crescent Moon*, *Triceratops*, *School Bus*, *Party Cupcake*, *Treasure Chest*, and *Friendly Yeti* (42 built-in stamps total) plus 6 new Idea Machine prompts (16 total), backed by **85 automated tests** across all 6 Swift packages.
+* [x] **Expanded Toybox (+7 Bonus Stamps & +6 Idea Machine Prompts):** Added *Friendly Owl*, *Crescent Moon*, *Triceratops*, *School Bus*, *Party Cupcake*, *Treasure Chest*, and *Friendly Yeti* (42 built-in stamps total) plus 6 new Idea Machine prompts (16 total).
+* [x] **Milestone 9 Hardening (`v1.7.1`):** Upgraded `Alt + Invert` to high-contrast Neon Chalkboard Solarize and normalized `Alt + Kaleidoscope Fold` for widescreen/clipped bounds, added tight auto-cropping to `StampItem.fromPixelBuffer`, added delete confirmation dialogs in Stamp & Pattern editors, fixed Wacky TV Click Mode/mute soundtrack sync + WAV caching + screen-clamped Theater size, refined Digital Puppets Trio spacing + Duet/Trio SlideShow titles, and reached **90 automated tests** across all 6 Swift packages.
 
 ---
 
