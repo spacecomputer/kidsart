@@ -114,12 +114,13 @@ public final class SmallKidsModeController {
     public func saveNow(session: CanvasSession) async -> URL? {
         let snapshot = PixelBuffer(copying: session.committedBuffer)
         let manifest = session.manifest
+        let voiceWAV = session.voiceNoteWAV
         let directory = autosaveDirectory
         let target = directory.appendingPathComponent("Autosave.kidart")
         let ok = await Task.detached(priority: .utility) { () -> Bool in
             do {
                 try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-                try KidsArtBundleCodec.writeBundle(to: target, buffer: snapshot, manifest: manifest)
+                try KidsArtBundleCodec.writeBundle(to: target, buffer: snapshot, manifest: manifest, voiceNoteWAV: voiceWAV)
                 return true
             } catch {
                 return false

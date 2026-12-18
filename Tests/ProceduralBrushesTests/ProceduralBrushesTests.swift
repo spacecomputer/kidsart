@@ -132,4 +132,47 @@ struct ProceduralBrushesTests {
         // baseColor stays preserved after Option stamp
         #expect(sOption.baseColor == ink)
     }
+
+    @Test("v1.6.1: Pirate Ship and Robot Lab coloring pages contain Paint Can fills across all enclosed sub-regions")
+    func v161MultiRegionColoringPageContainment() {
+        let fillBlue = RGBAColor(hex: 0x0066FF)
+        let regions: [(BackgroundSceneID, Int, Int)] = [
+            // Pirate Ship (400x300): hull, billowing sail, stern cabin, sun
+            (.pirateShip, 160, 205),
+            (.pirateShip, 160, 105),
+            (.pirateShip, 280, 155),
+            (.pirateShip, 344, 48),
+            // Robot Lab (400x300): head, belly screen, left arm, left leg
+            (.robotWorkshop, 200, 78),
+            (.robotWorkshop, 200, 150),
+            (.robotWorkshop, 108, 132),
+            (.robotWorkshop, 170, 222)
+        ]
+
+        for (scene, x, y) in regions {
+            let page = BackgroundGenerator.generate(scene, width: 400, height: 300)
+            _ = page.floodFill(startX: x, startY: y, fillColor: fillBlue)
+            #expect(page.pixel(x: x, y: y) == fillBlue, "Region (\(x),\(y)) in \(scene) should fill cleanly")
+            #expect(page.pixel(x: 5, y: 5) == .white, "Region (\(x),\(y)) in \(scene) must not leak to outer corner")
+        }
+    }
+
+    @Test("v1.6.1: Option-key rainbow mode works across pineTree, soapBubbles, and sprayCan without mutating baseColor")
+    func v161OptionRainbowAcrossMultipleBrushes() {
+        let ink = RGBAColor(hex: 0x1D2B53)
+        for brushID in [WackyBrushID.pineTree, .soapBubbles, .sprayCan] {
+            let normalBuf = PixelBuffer(width: 220, height: 220, fillColor: .white)
+            let optionBuf = PixelBuffer(width: 220, height: 220, fillColor: .white)
+            var sNormal = WackyBrushStroke(brushID: brushID, baseColor: ink, palette: .classic16, baseSize: 12, seed: 777)
+            var sOption = WackyBrushStroke(brushID: brushID, baseColor: ink, palette: .classic16, baseSize: 12, seed: 777)
+
+            for step in 0..<3 {
+                let x = Double(50 + step * 55)
+                _ = sNormal.stamp(at: PointerSample(x: x, y: 120), into: normalBuf)
+                _ = sOption.stamp(at: PointerSample(x: x, y: 120, modifiers: ModifierState(option: true)), into: optionBuf)
+            }
+            #expect(normalBuf.bytes != optionBuf.bytes, "Option modifier should alter output for \(brushID)")
+            #expect(sOption.baseColor == ink)
+        }
+    }
 }

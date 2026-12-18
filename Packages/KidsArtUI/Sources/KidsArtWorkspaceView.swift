@@ -69,6 +69,7 @@ public struct KidsArtWorkspaceView: View {
                 openBundle()
             }
             .onReceive(NotificationCenter.default.publisher(for: .kidsArtOpenGallery)) { _ in
+                guard !smallKidsMode.isActive else { return }
                 showArtworkGallery = true
             }
             .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
@@ -800,6 +801,7 @@ public struct KidsArtWorkspaceView: View {
     // MARK: - Finder Drag-and-Drop (.kidart / .kidshow / Images)
 
     private func handleDroppedFileProviders(_ providers: [NSItemProvider]) -> Bool {
+        guard !smallKidsMode.isActive else { return false }
         guard let provider = providers.first(where: { $0.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) }) else {
             return false
         }
@@ -826,16 +828,11 @@ public struct KidsArtWorkspaceView: View {
             openDocumentURL(url)
             return
         }
-        // Drop an image file directly onto the Paint canvas as a movable Moving Van sticker!
+        // Drop an image file directly onto the Paint canvas via thread-safe ImageIO (no AppKit off-main-thread)!
         Task {
             let decoded: PixelBuffer? = await Task.detached(priority: .userInitiated) {
-                guard let nsImg = NSImage(contentsOf: url),
-                      let tiff = nsImg.tiffRepresentation,
-                      let rep = NSBitmapImageRep(data: tiff),
-                      let png = rep.representation(using: .png, properties: [:]) else {
-                    return nil
-                }
-                return PixelBuffer.fromPNGData(png, preserveTransparency: true)
+                guard let data = try? Data(contentsOf: url) else { return nil }
+                return PixelBuffer.fromImageData(data, preserveTransparency: true)
             }.value
 
             if let buf = decoded {

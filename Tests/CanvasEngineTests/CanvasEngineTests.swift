@@ -1029,4 +1029,54 @@ struct CanvasEngineTests {
         session.handleUndoGuyClick(shiftHeld: false)
         #expect(session.committedBuffer.pixel(x: 25, y: 25) == .white)
     }
+
+    @Test("v1.6.1: ArtworkGalleryStore prevents same-second overwrites, sanitizes dangerous titles, and downscales thumbnails")
+    func v161GalleryCollisionSanitizationAndThumbnails() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("KidsArtGalleryHardening-\(UUID().uuidString)", isDirectory: true)
+        let galleryDir = root.appendingPathComponent("Gallery", isDirectory: true)
+        let autosaveDir = root.appendingPathComponent("Autosave", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        // Large 800x600 canvas to verify thumbnail downscaling <= 360px
+        let bigBuf = PixelBuffer(width: 800, height: 600, fillColor: RGBAColor(hex: 0x00C2D1))
+        let manifest = KidsArtManifest(width: 800, height: 600)
+
+        // Rapid same-second saves with identical title must produce 2 distinct bundles (no overwrite!)
+        let url1 = try ArtworkGalleryStore.saveToGallery(buffer: bigBuf, manifest: manifest, title: "Twin", galleryDirectory: galleryDir)
+        let url2 = try ArtworkGalleryStore.saveToGallery(buffer: bigBuf, manifest: manifest, title: "Twin", galleryDirectory: galleryDir)
+        #expect(url1 != url2)
+
+        // Dangerous traversal & leading-dot titles sanitize cleanly inside galleryDir and remain visible!
+        #expect(ArtworkGalleryStore.sanitizeTitle("  ...hidden ") == "hidden")
+        #expect(!ArtworkGalleryStore.sanitizeTitle("../escape/path").contains(".."))
+        #expect(!ArtworkGalleryStore.sanitizeTitle("../escape/path").contains("/"))
+        let url3 = try ArtworkGalleryStore.saveToGallery(buffer: bigBuf, manifest: manifest, title: ".secret/../art", galleryDirectory: galleryDir)
+        #expect(url3.deletingLastPathComponent().resolvingSymlinksInPath() == galleryDir.resolvingSymlinksInPath())
+
+        let entries = ArtworkGalleryStore.loadEntries(galleryDirectory: galleryDir, autosaveDirectory: autosaveDir)
+        #expect(entries.count == 3)
+        if let thumbData = entries.first?.thumbnailPNGData, let thumbBuf = PixelBuffer.fromPNGData(thumbData) {
+            #expect(max(thumbBuf.width, thumbBuf.height) <= ArtworkGalleryStore.maxThumbnailDimension)
+        } else {
+            Issue.record("Expected downscaled thumbnail PNG data")
+        }
+    }
+
+    @Test("v1.6.1: ArtworkGalleryStore.deleteEntry safely removes entries from non-Trash temporary directories")
+    func v161GalleryDeleteFallback() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("KidsArtGalleryDelete-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let buf = PixelBuffer(width: 64, height: 48, fillColor: .white)
+        let saved = try ArtworkGalleryStore.saveToGallery(buffer: buf, manifest: KidsArtManifest(width: 64, height: 48), title: "Temp", galleryDirectory: root)
+        #expect(FileManager.default.fileExists(atPath: saved.path))
+
+        try ArtworkGalleryStore.deleteEntry(at: saved)
+        #expect(!FileManager.default.fileExists(atPath: saved.path))
+
+        // Deleting an already-absent URL is a safe no-op
+        try ArtworkGalleryStore.deleteEntry(at: saved)
+    }
 }

@@ -884,7 +884,9 @@ public struct UndoGuyView: View {
                         .rotationEffect(.degrees(isPressed ? -8 : 0))
                         .animation(.spring(response: 0.25, dampingFraction: 0.55), value: session.undoGuyMoodCounter)
 
-                    Text(session.canUndo ? "Undo Guy" : (session.canRedo ? "Redo!" : "All Good!"))
+                    let nextClickIsRedo = (session.classicUndoGuyToggleMode && session.lastUndoWasUndo && session.canRedo)
+                        || (!session.canUndo && session.canRedo)
+                    Text(nextClickIsRedo ? "Redo!" : (session.canUndo ? "Undo Guy" : "All Good!"))
                         .font(.system(size: 10, weight: .bold))
                         .foregroundStyle((session.canUndo || session.canRedo) ? .primary : .secondary)
                 }

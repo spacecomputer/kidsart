@@ -34,11 +34,13 @@ struct KidsArtApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var session = CanvasSession()
     @State private var audioEngine = KidsArtAudioEngine()
+    @AppStorage("KidsArt.classicUndoGuyToggleMode") private var storedClassicUndoGuyMode = false
 
     var body: some Scene {
         WindowGroup("KidsArt") {
             KidsArtWorkspaceView(session: session, audioEngine: audioEngine)
                 .onAppear {
+                    session.classicUndoGuyToggleMode = storedClassicUndoGuyMode
                     session.onAudioCue = { cue, intensity in
                         audioEngine.playCue(cue, intensity: intensity)
                     }
@@ -189,7 +191,10 @@ struct KidsArtApp: App {
 
                 Toggle("Classic 1-Click Undo Guy", isOn: Binding(
                     get: { session.classicUndoGuyToggleMode },
-                    set: { session.classicUndoGuyToggleMode = $0 }
+                    set: {
+                        session.classicUndoGuyToggleMode = $0
+                        storedClassicUndoGuyMode = $0
+                    }
                 ))
 
                 Toggle("Mute Sound Effects", isOn: Binding(

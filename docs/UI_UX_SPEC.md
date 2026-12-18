@@ -43,7 +43,7 @@
   * `4 × 4` grid of vivid swatches (`20 × 20 pt` each).
   * Palette cycle arrows (`◀` / `▶`) + shortcut hint (`C` / `N` / `R`).
 * **Bottom Dynamic Options Tray:** `90 pt` height.
-  * Left anchor (`102 pt` wide): **Undo Guy** button (`102 × 74 pt` animated character tile; `Shift`-click or click the corner Redo mini-button to Redo).
+  * Left anchor (`102 pt` wide): **Undo Guy** button (`102 × 74 pt` animated character tile; `Shift`-click or click the corner Redo mini-button to Redo; optional `Goodies → Classic 1-Click Undo Guy` toggle alternates Undo ↔ Redo with clear `"Redo!"` feedback).
   * Right area (flexible width): Horizontal scrollable strip of `62 × 62 pt` visual preview tiles.
 
 ---
@@ -146,7 +146,7 @@ Every sound must feel snappy (`< 20 ms` latency), non-fatiguing, and individuall
 Toggled via **Goodies → Small Kids Mode** (or `⌥⌘K`):
 * Enters fullscreen kiosk space; hides macOS menu bar and Dock.
 * Hides `File`, `Save`, `Quit`, and destructive system alerts so random key-mashing never closes the app or spawns confusing Finder sheets.
-* Automatically autosaves the current canvas continuously to the user's `Pictures/KidsArt Autosave/` folder.
+* Automatically autosaves the current canvas (including any attached voice note) continuously to `Pictures/KidsArt Autosave/`, browsable afterward via **My Artwork Gallery (`⇧⌘G`)** (blocked while Small Kids Mode is locked, along with Finder Drag-and-Drop).
 * **Exit Gate:** Requires holding `⌥⌘K` or pressing-and-holding a discreet corner lock button (`🔒`) for **2.5 seconds** (with a circular progress ring) so toddlers cannot exit by accident.
 
 ---

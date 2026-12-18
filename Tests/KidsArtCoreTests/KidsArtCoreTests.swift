@@ -234,4 +234,26 @@ struct KidsArtCoreTests {
         noFmt.append(Data(repeating: 0x11, count: 24))
         #expect(PCM16WavCodec.decode(noFmt) == nil)
     }
+
+    @Test("v1.6.1: PixelBuffer.fromImageData decodes both transparent PNG and JPEG data cleanly")
+    func v161FromImageDataPNGAndJPEG() {
+        let src = PixelBuffer(width: 60, height: 40, fillColor: .clear)
+        let blue = RGBAColor(hex: 0x0066FF)
+        _ = src.drawRectangle(x0: 15, y0: 10, x1: 45, y1: 30, borderWidth: 1, strokeColor: blue, fillMode: .solidFill, pattern: nil)
+
+        guard let png = src.pngData(), let jpg = src.jpegData(compressionQuality: 0.95) else {
+            Issue.record("Failed encoding PNG/JPEG test fixtures")
+            return
+        }
+
+        let decodedPNG = PixelBuffer.fromImageData(png, preserveTransparency: true)
+        #expect(decodedPNG?.width == 60 && decodedPNG?.height == 40)
+        #expect(decodedPNG?.pixel(x: 2, y: 2).a == 0)
+        #expect(decodedPNG?.pixel(x: 30, y: 20) == blue)
+
+        let decodedJPG = PixelBuffer.fromImageData(jpg, preserveTransparency: true)
+        #expect(decodedJPG?.width == 60 && decodedJPG?.height == 40)
+        let center = decodedJPG?.pixel(x: 30, y: 20) ?? .white
+        #expect(center.b > 180 && center.r < 60, "JPEG center should decode close to cobalt blue")
+    }
 }

@@ -90,7 +90,8 @@
 * [x] **My Artwork Gallery & Autosave Recovery (`⇧⌘G`):** `ArtworkGalleryStore` + `ArtworkGallerySheet` lets kids save to `~/Pictures/KidsArt Gallery/` with one click, recover Small Kids Mode autosaves, see `🎤` voice-note badges, and open or send artworks straight to SlideShow.
 * [x] **Finder Drag-and-Drop:** Drag `.kidart` / `.kidshow` files onto the window to open them, or drag PNG/JPEG images directly onto the canvas as movable **Moving Van** stickers.
 * [x] **Classic 1-Click Undo Guy Mode & `Option`-Rainbow Wacky Brushes:** `Goodies → Classic 1-Click Undo Guy` restores the 1991 Mac 1-click Undo↔Redo toggle (while `⌘Z`/`⇧⌘Z` remain 40-step), and holding `⌥` turns all 16 Wacky Brushes into vibrant rainbow variants.
-* [x] **Expanded Creative Library:** Added 2 Coloring Pages (*Pirate Ship*, *Robot Lab* — 7 total), 2 Stampscapes (*Snowy Hills*, *Rainbow Sky* — 6 total), and 2 Hidden Pictures (*Pirate Ship*, *Giant Squid* — 6 total). **74 automated tests** across all 6 Swift packages.
+* [x] **Expanded Creative Library:** Added 2 Coloring Pages (*Pirate Ship*, *Robot Lab* — 7 total), 2 Stampscapes (*Snowy Hills*, *Rainbow Sky* — 6 total), and 2 Hidden Pictures (*Pirate Ship*, *Giant Squid* — 6 total).
+* [x] **Milestone 8 Hardening (`v1.6.1`):** Collision-proof & sanitized Gallery filenames, downscaled `<= 360px` Gallery thumbnails, Trash-first delete with confirmation dialog, thread-safe `ImageIO` (`PixelBuffer.fromImageData`) Finder image drops, Small Kids Mode kiosk guards for Gallery & Drops + `saveNow` voice note preservation, persistent `@AppStorage` Classic 1-Click Undo Guy toggle with `"Redo!"` feedback, and **79 automated tests** across all 6 Swift packages.
 
 ---
 

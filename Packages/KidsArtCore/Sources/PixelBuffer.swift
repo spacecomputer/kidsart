@@ -837,7 +837,26 @@ public final class PixelBuffer: @unchecked Sendable {
         return pdfData as Data
     }
 
-    public static func fromPNGData(_ data: Data, preserveTransparency: Bool = false) -> PixelBuffer? {
+    /// Encodes this buffer as JPEG data (useful for exports and ImageIO decoder verification).
+    public func jpegData(compressionQuality: Double = 0.85) -> Data? {
+        guard let cgImage = makeCGImage() else { return nil }
+        let data = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(
+            data,
+            UTType.jpeg.identifier as CFString,
+            1,
+            nil
+        ) else { return nil }
+        let options: [CFString: Any] = [
+            kCGImageDestinationLossyCompressionQuality: max(0.1, min(1.0, compressionQuality))
+        ]
+        CGImageDestinationAddImage(destination, cgImage, options as CFDictionary)
+        guard CGImageDestinationFinalize(destination) else { return nil }
+        return data as Data
+    }
+
+    /// Thread-safe ImageIO decoder supporting PNG, JPEG, TIFF, HEIC, GIF, WebP, and BMP without AppKit.
+    public static func fromImageData(_ data: Data, preserveTransparency: Bool = false) -> PixelBuffer? {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),
               let cgImage = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
             return nil
@@ -873,5 +892,9 @@ public final class PixelBuffer: @unchecked Sendable {
             }
         }
         return buffer
+    }
+
+    public static func fromPNGData(_ data: Data, preserveTransparency: Bool = false) -> PixelBuffer? {
+        fromImageData(data, preserveTransparency: preserveTransparency)
     }
 }

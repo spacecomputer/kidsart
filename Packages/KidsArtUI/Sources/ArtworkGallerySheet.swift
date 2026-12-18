@@ -17,6 +17,7 @@ public struct ArtworkGallerySheet: View {
     @State private var isLoading: Bool = true
     @State private var saveTitle: String = "My Masterpiece"
     @State private var statusMessage: String?
+    @State private var entryPendingDelete: ArtworkGalleryEntry?
 
     public init(
         session: CanvasSession,
@@ -110,6 +111,25 @@ public struct ArtworkGallerySheet: View {
             }
         }
         .frame(width: 780, height: 560)
+        .confirmationDialog(
+            "Move \"\(entryPendingDelete?.title ?? "Drawing")\" to Trash?",
+            isPresented: Binding(
+                get: { entryPendingDelete != nil },
+                set: { if !$0 { entryPendingDelete = nil } }
+            )
+        ) {
+            Button("Move to Trash", role: .destructive) {
+                if let entry = entryPendingDelete {
+                    deleteEntry(entry)
+                }
+                entryPendingDelete = nil
+            }
+            Button("Keep Drawing", role: .cancel) {
+                entryPendingDelete = nil
+            }
+        } message: {
+            Text("You can always restore it later from the macOS Trash.")
+        }
         .task {
             await reloadEntries()
         }
@@ -181,13 +201,13 @@ public struct ArtworkGallerySheet: View {
                 Spacer()
 
                 Button(role: .destructive) {
-                    deleteEntry(entry)
+                    entryPendingDelete = entry
                 } label: {
                     Image(systemName: "trash")
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
-                .help("Delete from Gallery")
+                .help("Move to Trash")
             }
         }
         .padding(8)

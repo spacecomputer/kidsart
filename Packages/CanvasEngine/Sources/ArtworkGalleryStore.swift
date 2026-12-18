@@ -1,5 +1,8 @@
+import CoreGraphics
 import Foundation
+import ImageIO
 import KidsArtCore
+import UniformTypeIdentifiers
 
 /// Represents a saved `.kidart` drawing discovered in the user's Gallery or Autosave folder.
 public struct ArtworkGalleryEntry: Identifiable, Equatable, Sendable {
@@ -29,9 +32,11 @@ public struct ArtworkGalleryEntry: Identifiable, Equatable, Sendable {
     }
 }
 
-/// Manages one-click saving, browsing, and cleanup of `.kidart` masterpieces in
+/// Manages one-click saving, browsing, and safe Trash cleanup of `.kidart` masterpieces in
 /// `~/Pictures/KidsArt Gallery/` and `~/Pictures/KidsArt Autosave/`.
 public enum ArtworkGalleryStore {
+    public static let maxThumbnailDimension: Int = 360
+
     public static func defaultGalleryDirectory() -> URL {
         if let pictures = FileManager.default.urls(for: .picturesDirectory, in: .userDomainMask).first {
             return pictures.appendingPathComponent("KidsArt Gallery", isDirectory: true)
@@ -46,7 +51,35 @@ public enum ArtworkGalleryStore {
         return FileManager.default.temporaryDirectory.appendingPathComponent("KidsArt Autosave", isDirectory: true)
     }
 
-    /// Saves a `.kidart` bundle directly into the Gallery directory with a clean, unique filename.
+    /// Strictly sanitizes user-entered gallery titles to prevent hidden dotfiles or path traversal.
+    public static func sanitizeTitle(_ raw: String) -> String {
+        var cleaned = raw
+            .replacingOccurrences(of: "\0", with: "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+
+        while cleaned.hasPrefix(".") {
+            cleaned.removeFirst()
+            cleaned = cleaned.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+
+        cleaned = cleaned
+            .replacingOccurrences(of: "/", with: "-")
+            .replacingOccurrences(of: "\\", with: "-")
+            .replacingOccurrences(of: ":", with: "-")
+
+        while cleaned.contains("..") {
+            cleaned = cleaned.replacingOccurrences(of: "..", with: "-")
+        }
+
+        while cleaned.hasPrefix(".") || cleaned.hasPrefix("-") {
+            cleaned.removeFirst()
+            cleaned = cleaned.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+
+        return cleaned.isEmpty ? "My Picture" : cleaned
+    }
+
+    /// Saves a `.kidart` bundle directly into the Gallery directory with a collision-proof unique filename.
     @discardableResult
     public static func saveToGallery(
         buffer: PixelBuffer,
@@ -56,28 +89,36 @@ public enum ArtworkGalleryStore {
         galleryDirectory: URL = defaultGalleryDirectory()
     ) throws -> URL {
         try FileManager.default.createDirectory(at: galleryDirectory, withIntermediateDirectories: true)
-        let sanitized = title
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .replacingOccurrences(of: "/", with: "-")
-            .replacingOccurrences(of: ":", with: "-")
-        let baseName = sanitized.isEmpty ? "My Picture" : sanitized
+        let baseName = sanitizeTitle(title)
 
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyyMMdd-HHmmss"
         let stamp = formatter.string(from: Date())
-        let filename = "\(baseName) \(stamp).\(KidsArtBundleCodec.fileExtension)"
-        let targetURL = galleryDirectory.appendingPathComponent(filename, isDirectory: true)
+
+        var candidate = galleryDirectory.appendingPathComponent(
+            "\(baseName) \(stamp).\(KidsArtBundleCodec.fileExtension)",
+            isDirectory: true
+        )
+        var suffix = 2
+        while FileManager.default.fileExists(atPath: candidate.path) {
+            candidate = galleryDirectory.appendingPathComponent(
+                "\(baseName) \(stamp)-\(suffix).\(KidsArtBundleCodec.fileExtension)",
+                isDirectory: true
+            )
+            suffix += 1
+        }
 
         try KidsArtBundleCodec.writeBundle(
-            to: targetURL,
+            to: candidate,
             buffer: buffer,
             manifest: manifest,
             voiceNoteWAV: voiceNoteWAV
         )
-        return targetURL.resolvingSymlinksInPath()
+        return candidate.resolvingSymlinksInPath()
     }
 
-    /// Scans both Gallery and Autosave directories for `.kidart` bundles, sorted newest-first.
+    /// Scans both Gallery and Autosave directories for `.kidart` bundles, sorted newest-first,
+    /// generating lightweight downscaled PNG thumbnails (`<= 360px`) for smooth scrolling.
     public static func loadEntries(
         galleryDirectory: URL = defaultGalleryDirectory(),
         autosaveDirectory: URL = defaultAutosaveDirectory()
@@ -88,9 +129,15 @@ public enum ArtworkGalleryStore {
         return entries.sorted { $0.updatedAt > $1.updatedAt }
     }
 
+    /// Moves a saved gallery drawing safely to macOS Trash (falling back to removeItem when Trash is unavailable).
     public static func deleteEntry(at url: URL) throws {
-        if FileManager.default.fileExists(atPath: url.path) {
-            try FileManager.default.removeItem(at: url)
+        guard FileManager.default.fileExists(atPath: url.path) else { return }
+        do {
+            try FileManager.default.trashItem(at: url, resultingItemURL: nil)
+        } catch {
+            if FileManager.default.fileExists(atPath: url.path) {
+                try FileManager.default.removeItem(at: url)
+            }
         }
     }
 
@@ -114,7 +161,7 @@ public enum ArtworkGalleryStore {
                 .appendingPathComponent(KidsArtBundleCodec.audioDirName, isDirectory: true)
                 .appendingPathComponent(KidsArtBundleCodec.voiceNoteFilename)
             let hasVoice = FileManager.default.fileExists(atPath: voiceURL.path)
-            let thumbData = try? Data(contentsOf: canvasURL)
+            let thumbData = makeDownscaledThumbnailPNG(from: canvasURL, maxPixelSize: maxThumbnailDimension)
 
             let resolvedURL = url.resolvingSymlinksInPath()
             result.append(
@@ -129,5 +176,26 @@ public enum ArtworkGalleryStore {
             )
         }
         return result
+    }
+
+    private static func makeDownscaledThumbnailPNG(from imageURL: URL, maxPixelSize: Int) -> Data? {
+        guard let source = CGImageSourceCreateWithURL(imageURL as CFURL, nil) else {
+            return try? Data(contentsOf: imageURL)
+        }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceThumbnailMaxPixelSize: maxPixelSize,
+            kCGImageSourceCreateThumbnailWithTransform: true
+        ]
+        guard let thumb = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
+            return try? Data(contentsOf: imageURL)
+        }
+        let out = NSMutableData()
+        guard let dest = CGImageDestinationCreateWithData(out, UTType.png.identifier as CFString, 1, nil) else {
+            return nil
+        }
+        CGImageDestinationAddImage(dest, thumb, nil)
+        guard CGImageDestinationFinalize(dest) else { return nil }
+        return out as Data
     }
 }
