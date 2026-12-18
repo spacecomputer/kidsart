@@ -20,6 +20,7 @@ public extension Notification.Name {
     static let kidsArtPaste = Notification.Name("org.kidsart.paste")
     static let kidsArtOpenStampEditor = Notification.Name("org.kidsart.openStampEditor")
     static let kidsArtOpenPatternEditor = Notification.Name("org.kidsart.openPatternEditor")
+    static let kidsArtOpenVoiceNote = Notification.Name("org.kidsart.openVoiceNote")
     static let kidsArtToggleSmallKidsMode = Notification.Name("org.kidsart.toggleSmallKidsMode")
     static let kidsArtSwitchWorkspaceMode = Notification.Name("org.kidsart.switchWorkspaceMode")
 }
@@ -40,6 +41,7 @@ public struct KidsArtWorkspaceView: View {
     @State private var stampBeingEdited: StampItem?
     @State private var showPatternEditor = false
     @State private var patternBeingEdited: Pattern16x16?
+    @State private var showVoiceNoteSheet = false
     @FocusState private var isTypewriterFocused: Bool
     @State private var typewriterDragStartAnchor: (x: Double, y: Double)?
 
@@ -117,6 +119,9 @@ public struct KidsArtWorkspaceView: View {
         .sheet(isPresented: $showPatternEditor) {
             PatternEditorSheet(session: session, initialPattern: patternBeingEdited)
         }
+        .sheet(isPresented: $showVoiceNoteSheet) {
+            VoiceNoteSheet(session: session, audioEngine: audioEngine)
+        }
         .onReceive(NotificationCenter.default.publisher(for: .kidsArtOpenStampEditor)) { _ in
             stampBeingEdited = session.activeStamp
             showStampEditor = true
@@ -124,6 +129,9 @@ public struct KidsArtWorkspaceView: View {
         .onReceive(NotificationCenter.default.publisher(for: .kidsArtOpenPatternEditor)) { _ in
             patternBeingEdited = session.activePattern
             showPatternEditor = true
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .kidsArtOpenVoiceNote)) { _ in
+            showVoiceNoteSheet = true
         }
         .onReceive(NotificationCenter.default.publisher(for: .kidsArtToggleSmallKidsMode)) { _ in
             toggleSmallKidsMode()
@@ -293,6 +301,18 @@ public struct KidsArtWorkspaceView: View {
             }
 
             Spacer()
+
+            if let voiceWAV = session.voiceNoteWAV {
+                Button {
+                    audioEngine.playWAVData(voiceWAV)
+                } label: {
+                    Label("Voice", systemImage: "waveform")
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .tint(.pink)
+                .help("Play attached drawing voice note")
+            }
 
             Button {
                 session.triggerIdeaMachine()
@@ -575,7 +595,8 @@ public struct KidsArtWorkspaceView: View {
             try KidsArtBundleCodec.writeBundle(
                 to: url,
                 buffer: session.committedBuffer,
-                manifest: session.manifest
+                manifest: session.manifest,
+                voiceNoteWAV: session.voiceNoteWAV
             )
             currentFileURL = url
             session.lastStatusBanner = "Saved \(url.lastPathComponent)!"
@@ -626,8 +647,8 @@ public struct KidsArtWorkspaceView: View {
                     workspaceMode = .paint
                 }
             } else {
-                let (buf, manifest) = try KidsArtBundleCodec.readBundle(from: url)
-                session.load(buffer: buf, manifest: manifest)
+                let (buf, manifest, voiceWAV) = try KidsArtBundleCodec.readBundleWithAudio(from: url)
+                session.load(buffer: buf, manifest: manifest, voiceNoteWAV: voiceWAV)
                 currentFileURL = url
                 workspaceMode = .paint
             }

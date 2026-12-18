@@ -163,15 +163,15 @@ Audio is **half the magic** of Kid Pix. Never block the main thread with synchro
 ## 6. Document Bundle Formats (`.kidart` & `.kidshow`) & Export
 
 ### 6.1 Native Bundle Formats
-1. **Paint Document (`org.kidsart.document`, `.kidart`):** A macOS FileWrapper package bundle containing `manifest.json` (format version, dimensions, palette ID, timestamps) and lossless `canvas.png`.
-2. **SlideShow Storyboard (`org.kidsart.slideshow`, `.kidshow`):** A macOS FileWrapper package bundle written/read by `SlideShowBundleCodec` containing `manifest.json` (slide metadata, transitions, durations, spoken narrations, `sourceKind`) and `frames/slide_<n>_frame_<m>.png` preserving both static paintings and multi-frame Moopies/Stampimator/Puppet clips.
+1. **Paint Document (`org.kidsart.document`, `.kidart`):** A macOS FileWrapper package bundle containing `manifest.json` (format version, dimensions, palette ID, timestamps), lossless `canvas.png`, and optional `audio/voice_note.wav` (44.1 kHz mono PCM16 voice note).
+2. **SlideShow Storyboard (`org.kidsart.slideshow`, `.kidshow`):** A macOS FileWrapper package bundle written/read by `SlideShowBundleCodec` containing `manifest.json` (slide metadata, transitions, durations, spoken narrations, `sourceKind`, optional `audioFile`), `frames/slide_<n>_frame_<m>.png`, and optional `audio/slide_<n>.wav` child-recorded slide voiceovers.
 3. Both `.kidart` and `.kidshow` are registered in `Packaging/Info.plist` and open directly via Finder double-click (`.onOpenURL` / `application(_:open:)`) or `File → Open…` (`⌘O`), automatically routing to Paint or SlideShow mode.
 
 ### 6.2 Standard Exports
 * **Images & Print:** Lossless PNG, **1-page centered printable US Letter Landscape PDF** (`PixelBuffer.pdfData()`), native macOS `NSPasteboard` Cut/Copy/Paste, and native macOS Print (`NSPrintOperation`) so kids can print coloring pages directly.
 * **Animations / SlideShows:**
   * **Animated GIF** via `ImageIO` (`CGImageDestination`) off the main thread.
-  * **H.264 `.mp4`** via `AVAssetWriter` + `AVAssetWriterInputPixelBufferAdaptor`, optionally muxing clean-room 44.1 kHz AAC synthesized soundtracks (`No Music`, `Playful Marimba`, `Retro Chiptune`, `Space Synth`) matching exact video duration.
+  * **H.264 `.mp4`** via `AVAssetWriter` + `AVAssetWriterInputPixelBufferAdaptor`, optionally muxing clean-room 44.1 kHz AAC synthesized soundtracks (`No Music`, `Playful Marimba`, `Retro Chiptune`, `Space Synth`) mixed seamlessly with child-recorded slide WAV voiceovers (with automatic background music ducking).
 
 ---
 

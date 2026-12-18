@@ -130,6 +130,7 @@ public enum StudioExportPanels {
         frames: [PixelBuffer],
         fps: Int,
         soundtrack: StudioSoundtrackStyle = .playfulMarimba,
+        voiceClipsByFrame: [Int: Data] = [:],
         to url: URL
     ) async -> String {
         let frameCopies = frames.map { PixelBuffer(copying: $0) }
@@ -139,6 +140,7 @@ public enum StudioExportPanels {
                     frames: frameCopies,
                     fps: fps,
                     soundtrack: soundtrack,
+                    voiceClipsByFrame: voiceClipsByFrame,
                     to: url
                 )
                 return "Exported H.264 Movie to \(url.lastPathComponent)!"

@@ -843,4 +843,29 @@ struct CanvasEngineTests {
         session.undo()
         #expect(session.committedBuffer.pixel(x: 25, y: 25) == purple)
     }
+
+    @Test("v1.4.0: .kidart bundle preserves optional attached voice_note.wav and remains backwards-compatible")
+    func v140KidArtVoiceNoteBundleRoundTrip() throws {
+        let buf = PixelBuffer(width: 120, height: 90, fillColor: RGBAColor(hex: 0x00C2D1))
+        let manifest = KidsArtManifest(width: 120, height: 90, paletteID: "classic16")
+        let wav = PCM16WavCodec.encode(samples: (0..<2205).map { Int16(($0 * 17) % 8000) }, sampleRate: 44_100)
+
+        let withVoiceURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("KidsArtVoice-\(UUID().uuidString).kidart")
+        let plainURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("KidsArtPlain-\(UUID().uuidString).kidart")
+        defer {
+            try? FileManager.default.removeItem(at: withVoiceURL)
+            try? FileManager.default.removeItem(at: plainURL)
+        }
+
+        try KidsArtBundleCodec.writeBundle(to: withVoiceURL, buffer: buf, manifest: manifest, voiceNoteWAV: wav)
+        let (loadedBuf, _, loadedVoice) = try KidsArtBundleCodec.readBundleWithAudio(from: withVoiceURL)
+        #expect(loadedBuf.pixel(x: 60, y: 45) == RGBAColor(hex: 0x00C2D1))
+        #expect(loadedVoice == wav)
+
+        try KidsArtBundleCodec.writeBundle(to: plainURL, buffer: buf, manifest: manifest, voiceNoteWAV: nil)
+        let (_, _, missingVoice) = try KidsArtBundleCodec.readBundleWithAudio(from: plainURL)
+        #expect(missingVoice == nil)
+    }
 }

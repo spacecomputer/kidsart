@@ -19,6 +19,8 @@ public struct SlideShowItem: Identifiable, Sendable {
     public var durationSeconds: Double
     public var transition: SlideTransition
     public var spokenNarration: String
+    /// Optional child-recorded 44.1 kHz mono WAV voiceover for this slide.
+    public var recordedAudioWAV: Data?
 
     public init(
         id: UUID = UUID(),
@@ -27,7 +29,8 @@ public struct SlideShowItem: Identifiable, Sendable {
         frames: [PixelBuffer],
         durationSeconds: Double = 2.5,
         transition: SlideTransition = .crossDissolve,
-        spokenNarration: String = ""
+        spokenNarration: String = "",
+        recordedAudioWAV: Data? = nil
     ) {
         self.id = id
         self.title = title
@@ -36,6 +39,7 @@ public struct SlideShowItem: Identifiable, Sendable {
         self.durationSeconds = max(0.5, durationSeconds)
         self.transition = transition
         self.spokenNarration = spokenNarration
+        self.recordedAudioWAV = recordedAudioWAV
     }
 
     public var thumbnail: PixelBuffer { frames[0] }
@@ -217,7 +221,8 @@ public final class SlideShowSession {
             frames: orig.frames.map { PixelBuffer(copying: $0) },
             durationSeconds: orig.durationSeconds,
             transition: orig.transition,
-            spokenNarration: orig.spokenNarration
+            spokenNarration: orig.spokenNarration,
+            recordedAudioWAV: orig.recordedAudioWAV
         )
         slides.insert(copy, at: idx + 1)
         selectedSlideID = copy.id
@@ -231,16 +236,17 @@ public final class SlideShowSession {
     }
 
     /// Expands all slides and inter-slide transitions into a flat sequence of frames at `fps`
-    /// along with optional narration triggers mapped to frame indices.
+    /// along with optional TTS narrations and recorded WAV voiceovers mapped to frame indices.
     public func buildFlattenedTimeline(
         fps: Int = 10
-    ) -> (frames: [PixelBuffer], narrationsByFrame: [Int: String]) {
-        guard !slides.isEmpty else { return ([], [:]) }
+    ) -> (frames: [PixelBuffer], narrationsByFrame: [Int: String], audioClipsByFrame: [Int: Data]) {
+        guard !slides.isEmpty else { return ([], [:], [:]) }
         let safeFPS = max(4, min(30, fps))
         let transitionFrameCount = max(2, safeFPS / 2) // 0.5s transition
 
         var output: [PixelBuffer] = []
         var narrations: [Int: String] = [:]
+        var audioClips: [Int: Data] = [:]
 
         for (slideIndex, slide) in slides.enumerated() {
             if slideIndex > 0, let prevLast = output.last, slide.transition != .cut {
@@ -258,9 +264,13 @@ public final class SlideShowSession {
                 }
             }
 
+            let slideStartFrame = output.count
             let trimmedNote = slide.spokenNarration.trimmingCharacters(in: .whitespacesAndNewlines)
             if !trimmedNote.isEmpty {
-                narrations[output.count] = trimmedNote
+                narrations[slideStartFrame] = trimmedNote
+            }
+            if let wav = slide.recordedAudioWAV, !wav.isEmpty {
+                audioClips[slideStartFrame] = wav
             }
 
             let holdFrames = max(4, Int((slide.durationSeconds * Double(safeFPS)).rounded()))
@@ -270,7 +280,7 @@ public final class SlideShowSession {
             }
         }
 
-        return (output, narrations)
+        return (output, narrations, audioClips)
     }
 
     public static func resize(_ source: PixelBuffer, width: Int, height: Int) -> PixelBuffer {

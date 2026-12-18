@@ -100,4 +100,23 @@ struct AudioEngineTests {
         engine.stopSpeaking()
         #expect(engine.isMuted)
     }
+
+    @MainActor
+    @Test("v1.4.0: VoiceRecorder guards missing Info.plist usage description and WAV playback is safe when muted")
+    func v140VoiceRecorderAndWAVPlaybackSafety() {
+        let recorder = VoiceRecorder()
+        if !recorder.hasMicrophoneUsageDescription {
+            recorder.startRecording()
+            #expect(recorder.permissionState == .missingUsageDescription)
+            #expect(!recorder.isRecording)
+        }
+        #expect(recorder.stopRecording() == nil)
+
+        let wav = PCM16WavCodec.encode(samples: [0, 1000, -1000, 0], sampleRate: 44_100)
+        let engine = KidsArtAudioEngine(preload: false)
+        engine.isMuted = true
+        engine.playWAVData(wav)
+        engine.stopVoicePlayback()
+        #expect(engine.isMuted)
+    }
 }

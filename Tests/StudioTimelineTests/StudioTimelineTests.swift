@@ -381,4 +381,73 @@ struct StudioTimelineTests {
             }
         }
     }
+
+    @MainActor
+    @Test("v1.4.0: .kidshow bundle and flattened timeline preserve slide WAV voiceovers")
+    func v140KidShowSlideVoiceoverRoundTrip() throws {
+        let wav = PCM16WavCodec.encode(
+            samples: (0..<4410).map { i in Int16((sin(Double(i) * 0.08) * 12000.0).rounded()) },
+            sampleRate: 44_100
+        )
+        let show = SlideShowSession()
+        show.addPaintingSlide(from: PixelBuffer(width: 160, height: 120, fillColor: RGBAColor(hex: 0xFFD500)), title: "Sunny")
+        show.slides[0].recordedAudioWAV = wav
+
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("KidsArtVoiceShow-\(UUID().uuidString).kidshow")
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        try SlideShowBundleCodec.writeBundle(slides: show.slides, to: url)
+        let reloaded = try SlideShowBundleCodec.readBundle(from: url)
+        #expect(reloaded.count == 1)
+        #expect(reloaded[0].recordedAudioWAV == wav)
+
+        let timeline = show.buildFlattenedTimeline(fps: 10)
+        #expect(timeline.audioClipsByFrame[0] == wav)
+    }
+
+    @Test("v1.4.0: StudioMediaExporter muxes voiceover-only and voiceover+soundtrack MP4 movies")
+    func v140MP4VoiceoverMuxing() async throws {
+        let frames: [PixelBuffer] = (0..<8).map { i in
+            let buf = PixelBuffer(width: 160, height: 120, fillColor: .white)
+            _ = buf.drawDisc(cx: 30 + i * 15, cy: 60, radius: 14, color: RGBAColor(hex: 0xFF4F9A))
+            return buf
+        }
+        let voiceWAV = PCM16WavCodec.encode(
+            samples: (0..<8820).map { i in Int16((sin(2.0 * Double.pi * 300.0 * Double(i) / 44_100.0) * 14000.0).rounded()) },
+            sampleRate: 44_100
+        )
+
+        // 1. Voiceover-only (soundtrack == .none) still produces a valid 1-video + 1-audio AAC MP4
+        let voiceOnlyURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("KidsArtVoiceOnly-\(UUID().uuidString).mp4")
+        defer { try? FileManager.default.removeItem(at: voiceOnlyURL) }
+
+        try await StudioMediaExporter.exportMP4(
+            frames: frames,
+            fps: 10,
+            soundtrack: .none,
+            voiceClipsByFrame: [0: voiceWAV],
+            to: voiceOnlyURL
+        )
+        let voiceOnlyAsset = AVURLAsset(url: voiceOnlyURL)
+        #expect(try await voiceOnlyAsset.loadTracks(withMediaType: .video).count == 1)
+        #expect(try await voiceOnlyAsset.loadTracks(withMediaType: .audio).count == 1)
+
+        // 2. Voiceover mixed with Playful Marimba soundtrack produces valid 1-video + 1-audio MP4
+        let mixedURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("KidsArtVoiceMixed-\(UUID().uuidString).mp4")
+        defer { try? FileManager.default.removeItem(at: mixedURL) }
+
+        try await StudioMediaExporter.exportMP4(
+            frames: frames,
+            fps: 10,
+            soundtrack: .playfulMarimba,
+            voiceClipsByFrame: [2: voiceWAV],
+            to: mixedURL
+        )
+        let mixedAsset = AVURLAsset(url: mixedURL)
+        #expect(try await mixedAsset.loadTracks(withMediaType: .video).count == 1)
+        #expect(try await mixedAsset.loadTracks(withMediaType: .audio).count == 1)
+    }
 }

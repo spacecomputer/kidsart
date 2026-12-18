@@ -69,11 +69,12 @@ public enum StudioMediaExporter {
     }
 
     /// Exports a sequence of PixelBuffer frames to a playable H.264 `.mp4` movie using AVAssetWriter,
-    /// optionally muxing a clean-room synthesized AAC background soundtrack!
+    /// optionally muxing a clean-room synthesized AAC background soundtrack and/or recorded WAV voiceovers!
     public static func exportMP4(
         frames: [PixelBuffer],
         fps: Int = 10,
         soundtrack: StudioSoundtrackStyle = .none,
+        voiceClipsByFrame: [Int: Data] = [:],
         to url: URL
     ) async throws {
         guard let first = frames.first else { throw StudioExportError.emptyFrames }
@@ -110,10 +111,22 @@ public enum StudioMediaExporter {
         }
         writer.add(videoInput)
 
-        // Optional AAC audio soundtrack track
-        var audioInput: AVAssetWriterInput?
+        // Decode any recorded slide voiceovers so we can mix them into the AAC track
         let sampleRate: Double = 44_100
-        if soundtrack != .none {
+        let decodedVoiceClips: [(startSample: Int, samples: [Float])] = voiceClipsByFrame
+            .sorted { $0.key < $1.key }
+            .compactMap { frameIndex, wavData in
+                guard let decoded = PCM16WavCodec.decode(wavData), !decoded.samples.isEmpty else { return nil }
+                let floats = decoded.samples.map { Float($0) / Float(Int16.max) }
+                let normalized = PCM16WavCodec.resample(floats, fromRate: Double(decoded.sampleRate), toRate: sampleRate)
+                let startSample = max(0, Int((Double(frameIndex) / Double(safeFPS) * sampleRate).rounded()))
+                return (startSample, normalized)
+            }
+
+        // Optional AAC audio track (enabled whenever soundtrack OR voiceover clips are present)
+        let includeAudioTrack = soundtrack != .none || !decodedVoiceClips.isEmpty
+        var audioInput: AVAssetWriterInput?
+        if includeAudioTrack {
             let audioSettings: [String: Any] = [
                 AVFormatIDKey: kAudioFormatMPEG4AAC,
                 AVSampleRateKey: sampleRate,
@@ -156,8 +169,8 @@ public enum StudioMediaExporter {
         }
         videoInput.markAsFinished()
 
-        // Write clean-room synthesized AAC soundtrack matching exact video duration
-        if let aInput = audioInput, soundtrack != .none {
+        // Write clean-room synthesized AAC soundtrack mixed with any recorded slide voiceovers
+        if let aInput = audioInput, includeAudioTrack {
             let totalDuration = max(0.05, Double(frames.count) / Double(safeFPS))
             let totalSamples = Int((totalDuration * sampleRate).rounded())
             let chunkSize = 4096
@@ -168,8 +181,9 @@ public enum StudioMediaExporter {
                     try await Task.sleep(for: .milliseconds(5))
                 }
                 let count = min(chunkSize, totalSamples - writtenSamples)
-                if let sampleBuf = makeSynthesizedAudioSampleBuffer(
+                if let sampleBuf = makeMixedAudioSampleBuffer(
                     style: soundtrack,
+                    voiceClips: decodedVoiceClips,
                     startSample: writtenSamples,
                     sampleCount: count,
                     sampleRate: sampleRate
@@ -191,8 +205,9 @@ public enum StudioMediaExporter {
         }
     }
 
-    private static func makeSynthesizedAudioSampleBuffer(
+    private static func makeMixedAudioSampleBuffer(
         style: StudioSoundtrackStyle,
+        voiceClips: [(startSample: Int, samples: [Float])],
         startSample: Int,
         sampleCount: Int,
         sampleRate: Double
@@ -215,32 +230,44 @@ public enum StudioMediaExporter {
             let beatLocal = t.truncatingRemainder(dividingBy: beatDuration) / beatDuration
             let freq = notes[beatIndex % notes.count]
 
-            let sampleVal: Double
+            let musicVal: Double
             switch style {
             case .playfulMarimba:
                 let env = exp(-beatLocal * 6.0)
                 let fundamental = sin(2.0 * Double.pi * freq * t)
                 let overtone = sin(2.0 * Double.pi * freq * 4.0 * t) * 0.22 * exp(-beatLocal * 12.0)
-                sampleVal = (fundamental + overtone) * env * 0.35
+                musicVal = (fundamental + overtone) * env * 0.35
 
             case .retroChiptune:
                 let env = beatLocal < 0.85 ? 1.0 : (1.0 - beatLocal) / 0.15
                 let square = sin(2.0 * Double.pi * freq * t) >= 0 ? 1.0 : -1.0
                 let bass = sin(2.0 * Double.pi * (freq * 0.5) * t)
-                sampleVal = (square * 0.14 + bass * 0.18) * env
+                musicVal = (square * 0.14 + bass * 0.18) * env
 
             case .spaceSynth:
                 let env = sin(beatLocal * Double.pi)
                 let vibrato = sin(2.0 * Double.pi * 5.0 * t) * 4.0
                 let pad = sin(2.0 * Double.pi * (freq + vibrato) * t)
                 let fifth = sin(2.0 * Double.pi * (freq * 1.5) * t) * 0.4
-                sampleVal = (pad + fifth) * env * 0.28
+                musicVal = (pad + fifth) * env * 0.28
 
             case .none:
-                sampleVal = 0
+                musicVal = 0
             }
 
-            let clamped = max(-0.95, min(0.95, sampleVal))
+            var voiceVal = 0.0
+            var voiceActive = false
+            for clip in voiceClips {
+                let rel = globalIdx - clip.startSample
+                if rel >= 0 && rel < clip.samples.count {
+                    voiceVal += Double(clip.samples[rel])
+                    voiceActive = true
+                }
+            }
+
+            // Gently duck background music while a child's recorded voiceover is speaking
+            let mixed = (voiceActive ? musicVal * 0.35 : musicVal) + voiceVal * 0.90
+            let clamped = max(-0.95, min(0.95, mixed))
             pcm[i] = Int16((clamped * Double(Int16.max)).rounded())
         }
 

@@ -72,6 +72,12 @@
 * [x] **5th Classic Palette (`Ink & Charcoal` Monochrome):** Completes the 5-theme `C`-key palette roster (Classic 16, Pastel Pop, Neon Laser, Earth & Critters, Ink & Charcoal).
 * [x] **Classic Undo Guy & `Spacebar` Polish:** `Shift`-click Undo Guy to Redo, plus `Spacebar` in Talking ABC / Rubber Stamp speaks the active glyph or stamp name aloud. **56 automated tests** across all 6 Swift packages.
 
+### Milestone 6 — Voice Recorder (`Record Sound`), Voiceover Bundles & MP4 Audio Mixing (`v1.4.0`) — *Implemented*
+**Goal:** Let children record their own real voices on drawings and SlideShow slides and export movies with voiceovers mixed over background music.
+* [x] **Pure-Swift WAV Codec & TCC-Safe Voice Recorder (`KidsArtCore` / `AudioEngine`):** `PCM16WavCodec` (44.1 kHz mono 16-bit WAV encode/decode + linear resampler) and `VoiceRecorder` (up to 15s capture with live level meter and `Info.plist` TCC guard).
+* [x] **Drawing Voice Notes (`.kidart`):** `Goodies → Record Voice Note…` (`⌥⌘R`) opens `VoiceNoteSheet`; recorded audio persists in `.kidart/audio/voice_note.wav` and surfaces a quick-play `Voice` pill in the window header.
+* [x] **SlideShow Voiceovers, Wacky TV Playback & MP4 Mixing (`.kidshow` / `StudioTimeline`):** Record/play/clear voiceovers per slide, persist in `.kidshow/audio/slide_<n>.wav`, play back automatically in **Wacky TV**, and mix recorded voices over gently ducked AAC soundtracks in exported `.mp4` movies! **61 automated tests** across all 6 Swift packages.
+
 ---
 
 ## 3. Testing & Quality Strategy

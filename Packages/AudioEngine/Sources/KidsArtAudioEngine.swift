@@ -53,6 +53,7 @@ public final class KidsArtAudioEngine {
     private var isEngineStarted: Bool = false
 
     private let speechSynthesizer = AVSpeechSynthesizer()
+    private var voicePlayer: AVAudioPlayer?
     private var lastUndoLineIndex: Int = -1
 
     public static let undoGuyLines: [String] = [
@@ -131,6 +132,26 @@ public final class KidsArtAudioEngine {
         if speechSynthesizer.isSpeaking {
             speechSynthesizer.stopSpeaking(at: .immediate)
         }
+        stopVoicePlayback()
+    }
+
+    public func playWAVData(_ data: Data) {
+        guard !isMuted, !data.isEmpty else { return }
+        stopSpeaking()
+        do {
+            let player = try AVAudioPlayer(data: data)
+            player.volume = 0.95
+            player.prepareToPlay()
+            player.play()
+            voicePlayer = player
+        } catch {
+            voicePlayer = nil
+        }
+    }
+
+    public func stopVoicePlayback() {
+        voicePlayer?.stop()
+        voicePlayer = nil
     }
 
     public func speak(_ text: String, voice: VoicePreset) {

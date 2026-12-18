@@ -24,6 +24,7 @@ private struct SlideShowManifest: Codable {
         var transition: SlideTransition
         var spokenNarration: String
         var frameFiles: [String]
+        var audioFile: String?
     }
 
     var formatVersion: Int
@@ -32,15 +33,17 @@ private struct SlideShowManifest: Codable {
 }
 
 /// Reads and writes `.kidshow` directory bundles preserving full SlideShow storyboards,
-/// animated slide clips, transitions, durations, and spoken narrations.
+/// animated slide clips, transitions, durations, spoken narrations, and recorded WAV voiceovers.
 public enum SlideShowBundleCodec {
     public static let fileExtension = "kidshow"
     private static let manifestFilename = "manifest.json"
     private static let framesDirName = "frames"
+    private static let audioDirName = "audio"
 
     public static func writeBundle(slides: [SlideShowItem], to url: URL) throws {
         var entries: [SlideShowManifest.SlideEntry] = []
         var frameWrappers: [String: FileWrapper] = [:]
+        var audioWrappers: [String: FileWrapper] = [:]
 
         for (slideIdx, slide) in slides.enumerated() {
             var fileNames: [String] = []
@@ -54,6 +57,16 @@ public enum SlideShowBundleCodec {
                 frameWrappers[filename] = fw
                 fileNames.append(filename)
             }
+
+            var audioFileName: String?
+            if let wav = slide.recordedAudioWAV, !wav.isEmpty {
+                let name = "slide_\(slideIdx).wav"
+                let fw = FileWrapper(regularFileWithContents: wav)
+                fw.preferredFilename = name
+                audioWrappers[name] = fw
+                audioFileName = name
+            }
+
             entries.append(
                 SlideShowManifest.SlideEntry(
                     id: slide.id,
@@ -62,7 +75,8 @@ public enum SlideShowBundleCodec {
                     durationSeconds: slide.durationSeconds,
                     transition: slide.transition,
                     spokenNarration: slide.spokenNarration,
-                    frameFiles: fileNames
+                    frameFiles: fileNames,
+                    audioFile: audioFileName
                 )
             )
         }
@@ -79,17 +93,24 @@ public enum SlideShowBundleCodec {
         let framesDirWrapper = FileWrapper(directoryWithFileWrappers: frameWrappers)
         framesDirWrapper.preferredFilename = framesDirName
 
-        let root = FileWrapper(directoryWithFileWrappers: [
+        var rootContents: [String: FileWrapper] = [
             manifestFilename: manifestWrapper,
             framesDirName: framesDirWrapper
-        ])
+        ]
+        if !audioWrappers.isEmpty {
+            let audioDirWrapper = FileWrapper(directoryWithFileWrappers: audioWrappers)
+            audioDirWrapper.preferredFilename = audioDirName
+            rootContents[audioDirName] = audioDirWrapper
+        }
 
+        let root = FileWrapper(directoryWithFileWrappers: rootContents)
         try root.write(to: url, options: [.atomic, .withNameUpdating], originalContentsURL: nil)
     }
 
     public static func readBundle(from url: URL) throws -> [SlideShowItem] {
         let manifestURL = url.appendingPathComponent(manifestFilename)
         let framesDir = url.appendingPathComponent(framesDirName, isDirectory: true)
+        let audioDir = url.appendingPathComponent(audioDirName, isDirectory: true)
         guard FileManager.default.fileExists(atPath: manifestURL.path) else {
             throw SlideShowBundleError.invalidBundle
         }
@@ -110,6 +131,13 @@ public enum SlideShowBundleCodec {
                 }
                 decodedFrames.append(buf)
             }
+            var loadedAudio: Data?
+            if let audioFile = entry.audioFile {
+                let audioURL = audioDir.appendingPathComponent(audioFile)
+                if FileManager.default.fileExists(atPath: audioURL.path) {
+                    loadedAudio = try? Data(contentsOf: audioURL)
+                }
+            }
             if !decodedFrames.isEmpty {
                 result.append(
                     SlideShowItem(
@@ -119,7 +147,8 @@ public enum SlideShowBundleCodec {
                         frames: decodedFrames,
                         durationSeconds: entry.durationSeconds,
                         transition: entry.transition,
-                        spokenNarration: entry.spokenNarration
+                        spokenNarration: entry.spokenNarration,
+                        recordedAudioWAV: loadedAudio
                     )
                 )
             }

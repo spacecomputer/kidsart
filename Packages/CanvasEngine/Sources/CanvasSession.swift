@@ -75,6 +75,9 @@ public final class CanvasSession {
     public var soundArtLevel: Double = 0
     public var soundArtPitch: Double = 0.5
 
+    /// Optional recorded 44.1 kHz mono WAV voice note attached to this drawing (.kidart).
+    public var voiceNoteWAV: Data?
+
     // Interactive feedback state
     public var currentIdeaPrompt: String?
     public var lastStatusBanner: String?
@@ -655,11 +658,12 @@ public final class CanvasSession {
 
     // MARK: - Document Load / Save
 
-    public func load(buffer: PixelBuffer, manifest: KidsArtManifest) {
+    public func load(buffer: PixelBuffer, manifest: KidsArtManifest, voiceNoteWAV: Data? = nil) {
         commitFloatingSelectionIfNeeded()
         self.committedBuffer = buffer
         self.previewBuffer = PixelBuffer(width: buffer.width, height: buffer.height, fillColor: .clear)
         self.manifest = manifest
+        self.voiceNoteWAV = voiceNoteWAV
         self.undoStack.clear()
         self.cachedHiddenPictureBuffer = nil
         if let idx = ColorPalette.allPalettes.firstIndex(where: { $0.id == manifest.paletteID }) {
@@ -682,6 +686,7 @@ public final class CanvasSession {
             fillColor: .clear
         )
         self.manifest = KidsArtManifest(paletteID: activePalette.id)
+        self.voiceNoteWAV = nil
         self.undoStack.clear()
         self.cachedHiddenPictureBuffer = nil
         self.canvasRevision &+= 1

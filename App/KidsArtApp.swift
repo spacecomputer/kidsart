@@ -133,6 +133,11 @@ struct KidsArtApp: App {
                     NotificationCenter.default.post(name: .kidsArtOpenPatternEditor, object: nil)
                 }
 
+                Button("Record Voice Note…") {
+                    NotificationCenter.default.post(name: .kidsArtOpenVoiceNote, object: nil)
+                }
+                .keyboardShortcut("r", modifiers: [.option, .command])
+
                 Button("Small Kids Mode") {
                     NotificationCenter.default.post(name: .kidsArtToggleSmallKidsMode, object: nil)
                 }

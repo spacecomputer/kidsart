@@ -144,4 +144,31 @@ struct KidsArtCoreTests {
         #expect(small.width == 100 && small.height == 50)
         #expect(small.pixel(x: 50, y: 25) == red)
     }
+
+    @Test("v1.4.0: PCM16WavCodec round-trips PCM16, resamples 48kHz to 44.1kHz, and rejects corrupt data")
+    func v140WavCodecRoundTrip() {
+        let original: [Int16] = (0..<4410).map { i in
+            let s = sin(2.0 * Double.pi * 440.0 * Double(i) / 44_100.0) * 0.5
+            return Int16((s * Double(Int16.max)).rounded())
+        }
+        let wav = PCM16WavCodec.encode(samples: original, sampleRate: 44_100)
+        #expect(String(decoding: wav.prefix(4), as: UTF8.self) == "RIFF")
+
+        let decoded = PCM16WavCodec.decode(wav)
+        #expect(decoded != nil)
+        #expect(decoded?.sampleRate == 44_100)
+        #expect(decoded?.samples == original)
+        #expect(abs(PCM16WavCodec.durationSeconds(of: wav) - 0.1) < 0.005)
+
+        // 48kHz float input resamples cleanly to ~44.1kHz mono WAV
+        let floats48k: [Float] = (0..<4800).map { Float(sin(2.0 * Double.pi * 330.0 * Double($0) / 48_000.0) * 0.4) }
+        let resampledWAV = PCM16WavCodec.encode(floatSamples: floats48k, inputSampleRate: 48_000, targetSampleRate: 44_100)
+        let decoded44k = PCM16WavCodec.decode(resampledWAV)
+        #expect(decoded44k?.sampleRate == 44_100)
+        #expect(abs((decoded44k?.samples.count ?? 0) - 4410) <= 5)
+
+        // Corrupt / truncated buffers return nil safely
+        #expect(PCM16WavCodec.decode(Data("not-a-wav".utf8)) == nil)
+        #expect(PCM16WavCodec.durationSeconds(of: Data()) == 0)
+    }
 }

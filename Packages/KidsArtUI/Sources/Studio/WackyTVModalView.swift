@@ -8,6 +8,7 @@ import SwiftUI
 public struct WackyTVModalView: View {
     public let frames: [PixelBuffer]
     public let narrationsByFrame: [Int: String]
+    public let audioClipsByFrame: [Int: Data]
     public let audioEngine: KidsArtAudioEngine
 
     @Environment(\.dismiss) private var dismiss
@@ -20,10 +21,12 @@ public struct WackyTVModalView: View {
     public init(
         frames: [PixelBuffer],
         narrationsByFrame: [Int: String],
+        audioClipsByFrame: [Int: Data] = [:],
         audioEngine: KidsArtAudioEngine
     ) {
         self.frames = frames
         self.narrationsByFrame = narrationsByFrame
+        self.audioClipsByFrame = audioClipsByFrame
         self.audioEngine = audioEngine
     }
 
@@ -111,9 +114,14 @@ public struct WackyTVModalView: View {
         .task(id: "\(isPlaying)-\(speedMultiplier)-\(activeEffect.rawValue)") {
             guard isPlaying, !frames.isEmpty else { return }
             while !Task.isCancelled && isPlaying {
-                if let note = narrationsByFrame[frameIndex], lastSpokenFrame != frameIndex {
-                    lastSpokenFrame = frameIndex
-                    audioEngine.speak(note)
+                if lastSpokenFrame != frameIndex {
+                    if let clip = audioClipsByFrame[frameIndex] {
+                        lastSpokenFrame = frameIndex
+                        audioEngine.playWAVData(clip)
+                    } else if let note = narrationsByFrame[frameIndex] {
+                        lastSpokenFrame = frameIndex
+                        audioEngine.speak(note)
+                    }
                 }
                 let delayMs = max(25, Int((100.0 / max(0.25, speedMultiplier)).rounded()))
                 try? await Task.sleep(for: .milliseconds(delayMs))

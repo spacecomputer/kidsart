@@ -17,6 +17,9 @@ public struct SlideShowWorkspaceView: View {
     @State private var showWackyTV = false
     @State private var tvFrames: [PixelBuffer] = []
     @State private var tvNarrations: [Int: String] = [:]
+    @State private var tvAudioClips: [Int: Data] = [:]
+    @State private var voiceRecorder = VoiceRecorder()
+    @State private var recordingSlideID: UUID?
     @State private var statusMessage: String?
     @State private var isExporting: Bool = false
     @State private var selectedSoundtrack: StudioSoundtrackStyle = .playfulMarimba
@@ -120,6 +123,7 @@ public struct SlideShowWorkspaceView: View {
                     let timeline = slideShow.buildFlattenedTimeline(fps: 10)
                     tvFrames = timeline.frames
                     tvNarrations = timeline.narrationsByFrame
+                    tvAudioClips = timeline.audioClipsByFrame
                     audioEngine.playCue(.slideTransition)
                     showWackyTV = true
                 } label: {
@@ -154,6 +158,7 @@ public struct SlideShowWorkspaceView: View {
                             frames: timeline.frames,
                             fps: 10,
                             soundtrack: soundtrack,
+                            voiceClipsByFrame: timeline.audioClipsByFrame,
                             to: url
                         )
                         isExporting = false
@@ -252,11 +257,67 @@ public struct SlideShowWorkspaceView: View {
                     }
                     .buttonStyle(.bordered)
                     .disabled(slideShow.slides[selIdx].spokenNarration.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .help("Speak typed narration")
+
+                    Divider().frame(height: 26)
+
+                    let slideID = slideShow.slides[selIdx].id
+                    let isRecThis = voiceRecorder.isRecording && recordingSlideID == slideID
+                    Button {
+                        toggleSlideVoiceRecording(for: slideID)
+                    } label: {
+                        Image(systemName: isRecThis ? "stop.circle.fill" : "mic.fill")
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(isRecThis ? .red : .pink)
+                    .help(isRecThis ? "Stop voiceover recording" : "Record voiceover for this slide (up to 15s)")
+
+                    if let wav = slideShow.slides[selIdx].recordedAudioWAV {
+                        Button {
+                            audioEngine.playWAVData(wav)
+                        } label: {
+                            Image(systemName: "play.fill")
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(.pink)
+                        .help("Play recorded voiceover")
+
+                        Button {
+                            audioEngine.stopVoicePlayback()
+                            slideShow.slides[selIdx].recordedAudioWAV = nil
+                            statusMessage = "Cleared slide voiceover."
+                        } label: {
+                            Image(systemName: "xmark")
+                        }
+                        .buttonStyle(.bordered)
+                        .help("Remove recorded voiceover")
+                    }
                 }
                 .padding(.horizontal, 14)
                 .frame(height: 58)
                 .background(Color(nsColor: .windowBackgroundColor))
             }
+        }
+        .onChange(of: voiceRecorder.permissionState) { _, state in
+            switch state {
+            case .denied:
+                statusMessage = "Microphone access denied — enable it in System Settings to record slide voiceovers."
+            case .missingUsageDescription:
+                statusMessage = "Launch via KidsArt.app (Scripts/build_app.sh) to record slide voiceovers."
+            case .unavailable:
+                statusMessage = "No microphone detected for voiceover recording."
+            default:
+                break
+            }
+        }
+        .onDisappear {
+            if voiceRecorder.isRecording, let recID = recordingSlideID,
+               let wav = voiceRecorder.stopRecording(),
+               let idx = slideShow.slides.firstIndex(where: { $0.id == recID }) {
+                slideShow.slides[idx].recordedAudioWAV = wav
+            }
+            recordingSlideID = nil
+            audioEngine.stopSpeaking()
         }
         .onReceive(NotificationCenter.default.publisher(for: .kidsArtSaveSlideShow)) { _ in
             if slideShow.slides.isEmpty {
@@ -269,8 +330,35 @@ public struct SlideShowWorkspaceView: View {
             WackyTVModalView(
                 frames: tvFrames,
                 narrationsByFrame: tvNarrations,
+                audioClipsByFrame: tvAudioClips,
                 audioEngine: audioEngine
             )
+        }
+    }
+
+    private func toggleSlideVoiceRecording(for slideID: UUID) {
+        if voiceRecorder.isRecording {
+            let targetID = recordingSlideID ?? slideID
+            if let wav = voiceRecorder.stopRecording(),
+               let idx = slideShow.slides.firstIndex(where: { $0.id == targetID }) {
+                slideShow.slides[idx].recordedAudioWAV = wav
+                let secs = PCM16WavCodec.durationSeconds(of: wav)
+                statusMessage = String(format: "Recorded %.1fs voiceover for Slide #%d!", secs, idx + 1)
+                audioEngine.playCue(.cameraShutter)
+            }
+            recordingSlideID = nil
+        } else {
+            audioEngine.stopSpeaking()
+            recordingSlideID = slideID
+            statusMessage = "Recording slide voiceover…"
+            voiceRecorder.startRecording { wav in
+                if let idx = slideShow.slides.firstIndex(where: { $0.id == slideID }) {
+                    slideShow.slides[idx].recordedAudioWAV = wav
+                    statusMessage = "Saved 15s voiceover to Slide #\(idx + 1)!"
+                    audioEngine.playCue(.cameraShutter)
+                }
+                recordingSlideID = nil
+            }
         }
     }
 

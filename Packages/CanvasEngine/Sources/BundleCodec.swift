@@ -15,15 +15,18 @@ public enum KidsArtBundleError: Error, LocalizedError {
     }
 }
 
-/// Reads and writes `.kidart` directory bundles (`manifest.json` + `canvas.png`).
+/// Reads and writes `.kidart` directory bundles (`manifest.json`, `canvas.png`, and optional `audio/voice_note.wav`).
 public enum KidsArtBundleCodec {
     public static let fileExtension = "kidart"
     public static let manifestFilename = "manifest.json"
     public static let canvasFilename = "canvas.png"
+    public static let audioDirName = "audio"
+    public static let voiceNoteFilename = "voice_note.wav"
 
     public static func makeFileWrapper(
         buffer: PixelBuffer,
-        manifest: KidsArtManifest
+        manifest: KidsArtManifest,
+        voiceNoteWAV: Data? = nil
     ) throws -> FileWrapper {
         var updatedManifest = manifest
         updatedManifest.width = buffer.width
@@ -47,19 +50,33 @@ public enum KidsArtBundleCodec {
 
         root.addFileWrapper(manifestWrapper)
         root.addFileWrapper(canvasWrapper)
+
+        if let voiceNoteWAV, !voiceNoteWAV.isEmpty {
+            let wavWrapper = FileWrapper(regularFileWithContents: voiceNoteWAV)
+            wavWrapper.preferredFilename = voiceNoteFilename
+            let audioDir = FileWrapper(directoryWithFileWrappers: [voiceNoteFilename: wavWrapper])
+            audioDir.preferredFilename = audioDirName
+            root.addFileWrapper(audioDir)
+        }
         return root
     }
 
     public static func writeBundle(
         to url: URL,
         buffer: PixelBuffer,
-        manifest: KidsArtManifest
+        manifest: KidsArtManifest,
+        voiceNoteWAV: Data? = nil
     ) throws {
-        let wrapper = try makeFileWrapper(buffer: buffer, manifest: manifest)
+        let wrapper = try makeFileWrapper(buffer: buffer, manifest: manifest, voiceNoteWAV: voiceNoteWAV)
         try wrapper.write(to: url, options: [.atomic, .withNameUpdating], originalContentsURL: nil)
     }
 
     public static func readBundle(from url: URL) throws -> (PixelBuffer, KidsArtManifest) {
+        let (buf, manifest, _) = try readBundleWithAudio(from: url)
+        return (buf, manifest)
+    }
+
+    public static func readBundleWithAudio(from url: URL) throws -> (PixelBuffer, KidsArtManifest, Data?) {
         let manifestURL = url.appendingPathComponent(manifestFilename)
         let canvasURL = url.appendingPathComponent(canvasFilename)
 
@@ -82,6 +99,13 @@ public enum KidsArtBundleCodec {
             manifest = KidsArtManifest(width: buffer.width, height: buffer.height)
         }
 
-        return (buffer, manifest)
+        let voiceURL = url
+            .appendingPathComponent(audioDirName, isDirectory: true)
+            .appendingPathComponent(voiceNoteFilename)
+        let voiceNoteWAV = FileManager.default.fileExists(atPath: voiceURL.path)
+            ? (try? Data(contentsOf: voiceURL))
+            : nil
+
+        return (buffer, manifest, voiceNoteWAV)
     }
 }
