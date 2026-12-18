@@ -29,16 +29,17 @@
 | **[Milestones 4–7 Audit & Fix Plan](docs/MILESTONES_4_TO_7_AUDIT_AND_FIX_PLAN.md)** | Engineers & QA | Comprehensive v1.1–v1.5 audit (transparent PNG paste, Paint-to-SlideShow voiceover carryover, WAV slice/chunk safety, `⌘N`/`⇧⌘N` URL reset, Wacky TV keyboard Click Mode) and `v1.5.1` hardening plan. |
 | **[Milestone 8 Audit & Fix Plan](docs/MILESTONE8_AUDIT_AND_FIX_PLAN.md)** | Engineers & QA | Post-v1.6.0 audit (Gallery collision/sanitization, `<= 360px` thumbnails, Trash-first delete confirmation, `ImageIO` Finder drops, Small Kids Mode kiosk guards) and `v1.6.1` hardening plan. |
 | **[Milestone 9 Audit & Fix Plan](docs/MILESTONE9_AUDIT_AND_FIX_PLAN.md)** | Engineers & QA | Post-v1.7.0 audit (Neon Chalkboard `Alt + Invert`, normalized `Alt + Kaleidoscope`, auto-cropped Moving Van-to-Stamp, Wacky TV soundtrack caching/sync & screen-clamped Theater, confirmed editor deletes, Trio puppet spacing) and `v1.7.1` hardening plan. |
+| **[Milestones 9–10 Audit & Fix Plan](docs/MILESTONES_9_TO_10_AUDIT_AND_FIX_PLAN.md)** | Engineers & QA | Post-v1.8.0 audit (Undo Guy overlay hit-testing, `.kidstamp` size/malformed-asset crash guards, atomic Coloring Book PDF export, Small Kids Mode open URL kiosk lock, trimmed history labels) and `v1.8.1` hardening plan. |
 
 ---
 
 ## Quick Start for Contributors
 
-1. **Run KidsArt Studio (`v1.8.0` — 4:3 & 16:9 Canvas, Artwork Gallery, Printable Coloring Book Pack PDF, Shareable `.kidstamp` Packs, Undo History Peek, Full 5-Module Studio Suite, Voice Recorder & MP4 Mixing!) Right Now:**
+1. **Run KidsArt Studio (`v1.9.0` — Bespoke Per-Brush SFX & Pitch Modulation, Custom Retina Cursors, Pressure Support, 4:3 & 16:9 Canvas, Artwork Gallery, Coloring Book Pack PDF, `.kidstamp` Packs, Full 5-Module Studio Suite!) Right Now:**
    ```bash
-   swift test                       # Runs all 94 tests across Core, ProceduralBrushes, StampKit, CanvasEngine, StudioTimeline, AudioEngine
+   swift test                       # Runs all 105 tests across Core, ProceduralBrushes, StampKit, CanvasEngine, StudioTimeline, AudioEngine
    ./Scripts/build_app.sh release   # Builds optimized native KidsArt.app bundle (with AppIcon.icns, mic Info.plist & .kidart/.kidshow/.kidstamp UTTypes)
-   ./Scripts/package_dmg.sh         # Packages drag-to-Applications build/KidsArt-1.8.0.dmg installer
+   ./Scripts/package_dmg.sh         # Packages drag-to-Applications build/KidsArt-1.9.0.dmg installer
    open build/KidsArt.app           # Launches KidsArt Studio as a native macOS app
    ```
    See [CONTRIBUTING.md](CONTRIBUTING.md) and [LICENSE](LICENSE) (MIT) to get involved!

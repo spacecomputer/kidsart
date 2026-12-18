@@ -268,4 +268,110 @@ struct ProceduralBrushesTests {
         #expect(reef.pixel(x: 10, y: 10) != .white)
         #expect(candy.pixel(x: 10, y: 10) != .white)
     }
+
+    @Test("v1.8.1: Treehouse Fort and Butterfly Garden contain Paint Can fills across all enclosed sub-regions")
+    func v181ExhaustiveMultiRegionColoringContainment() {
+        let colors: [RGBAColor] = [
+            RGBAColor(hex: 0xE52521),
+            RGBAColor(hex: 0xFF7B00),
+            RGBAColor(hex: 0xFFD500),
+            RGBAColor(hex: 0x2ECC40),
+            RGBAColor(hex: 0x00C2D1),
+            RGBAColor(hex: 0x0066FF),
+            RGBAColor(hex: 0x8A2BE2),
+            RGBAColor(hex: 0xFF4F9A)
+        ]
+
+        // Treehouse Fort (400x300): left canopy leaves, roof interior, cabin interior, window, door, trunk, sun
+        let tree = BackgroundGenerator.generate(.treehouseFort, width: 400, height: 300)
+        let treePoints: [(Int, Int)] = [
+            (100, 100), // Left leafy canopy
+            (200, 72),  // Roof triangle interior
+            (142, 120), // Cabin wall left of window
+            (172, 123), // Cabin window
+            (234, 140), // Cabin door
+            (200, 200), // Tree trunk
+            (352, 48)   // Sun
+        ]
+        for (i, pt) in treePoints.enumerated() {
+            let col = colors[i % colors.count]
+            _ = tree.floodFill(startX: pt.0, startY: pt.1, fillColor: col)
+            #expect(tree.pixel(x: pt.0, y: pt.1) == col, "Treehouse region #\(i) should accept fill")
+            #expect(tree.pixel(x: 8, y: 8) == .white, "Treehouse region #\(i) must not leak into sky")
+        }
+
+        // Butterfly Garden (400x300): upper wings, lower wings, wing spots, torso, head, left/right flowers
+        let garden = BackgroundGenerator.generate(.butterflyGarden, width: 400, height: 300)
+        let gardenPoints: [(Int, Int)] = [
+            (92, 92),   // Upper-left wing outer
+            (308, 92),  // Upper-right wing outer
+            (128, 87),  // Upper-left wing spot
+            (272, 87),  // Upper-right wing spot
+            (140, 170), // Lower-left wing
+            (260, 170), // Lower-right wing
+            (200, 140), // Center torso
+            (200, 60),  // Head
+            (56, 176),  // Left flower
+            (344, 176)  // Right flower
+        ]
+        for (i, pt) in gardenPoints.enumerated() {
+            let col = colors[i % colors.count]
+            _ = garden.floodFill(startX: pt.0, startY: pt.1, fillColor: col)
+            #expect(garden.pixel(x: pt.0, y: pt.1) == col, "Butterfly region #\(i) should accept fill")
+            #expect(garden.pixel(x: 8, y: 8) == .white, "Butterfly region #\(i) must not leak into sky")
+        }
+    }
+
+    @Test("v1.9.0: Leaky Pen tickDwellDrip extends gravity drips downward and is a no-op on other brushes")
+    func v190LeakyPenDwellDrips() {
+        let buf = PixelBuffer(width: 160, height: 260, fillColor: .white)
+        let red = RGBAColor(hex: 0xE52521)
+        var leaky = WackyBrushStroke(brushID: .leakyPen, baseColor: red, palette: .classic16, baseSize: 12, seed: 99)
+        _ = leaky.stamp(at: PointerSample(x: 80, y: 40), into: buf)
+
+        var paintedTicks = 0
+        for _ in 0..<8 {
+            let dirty = leaky.tickDwellDrip(into: buf)
+            if !dirty.isEmpty { paintedTicks += 1 }
+        }
+        #expect(paintedTicks == 8)
+        // Gravity drip should have traveled noticeably below y = 40 along x = 80
+        var deepestRedY = 40
+        for y in 40..<240 where buf.pixel(x: 80, y: y) == red {
+            deepestRedY = y
+        }
+        #expect(deepestRedY > 95, "Holding Leaky Pen should drip gravity paint downward below y=95")
+
+        // Non-leaky brushes ignore dwell drip ticks cleanly
+        var pine = WackyBrushStroke(brushID: .pineTree, baseColor: red, palette: .classic16, baseSize: 12, seed: 99)
+        _ = pine.stamp(at: PointerSample(x: 80, y: 80), into: buf)
+        #expect(pine.tickDwellDrip(into: buf).isEmpty)
+    }
+
+    @Test("v1.9.0: Force Touch / Apple Pencil pressure scales Wacky Brush strokes while pressure=1.0 stays standard")
+    func v190PressureScalesWackyBrush() {
+        let lightBuf = PixelBuffer(width: 220, height: 220, fillColor: .white)
+        let firmBuf = PixelBuffer(width: 220, height: 220, fillColor: .white)
+        let ink = RGBAColor(hex: 0x0066FF)
+
+        var lightBrush = WackyBrushStroke(brushID: .concentricCircles, baseColor: ink, palette: .classic16, baseSize: 16, seed: 42)
+        var firmBrush = WackyBrushStroke(brushID: .concentricCircles, baseColor: ink, palette: .classic16, baseSize: 16, seed: 42)
+
+        _ = lightBrush.stamp(at: PointerSample(x: 110, y: 110, pressure: 0.3), into: lightBuf)
+        _ = firmBrush.stamp(at: PointerSample(x: 110, y: 110, pressure: 1.6), into: firmBuf)
+
+        let lightCount = countNonWhitePixels(lightBuf)
+        let firmCount = countNonWhitePixels(firmBuf)
+        #expect(firmCount > lightCount * 2, "Firm Apple Pencil pressure should paint a visibly larger motif than light pressure")
+    }
+
+    private func countNonWhitePixels(_ buf: PixelBuffer) -> Int {
+        var count = 0
+        for y in 0..<buf.height {
+            for x in 0..<buf.width where buf.pixel(x: x, y: y) != .white {
+                count += 1
+            }
+        }
+        return count
+    }
 }

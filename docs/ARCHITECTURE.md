@@ -32,9 +32,12 @@ kidsart/
 │   ├── MILESTONE2_AUDIT_AND_FIX_PLAN.md
 │   ├── MILESTONE3_AUDIT_AND_FIX_PLAN.md
 │   ├── MILESTONE4_AUDIT_AND_FIX_PLAN.md
-│   └── MILESTONES_4_TO_7_AUDIT_AND_FIX_PLAN.md
+│   ├── MILESTONES_4_TO_7_AUDIT_AND_FIX_PLAN.md
+│   ├── MILESTONE8_AUDIT_AND_FIX_PLAN.md
+│   ├── MILESTONE9_AUDIT_AND_FIX_PLAN.md
+│   └── MILESTONES_9_TO_10_AUDIT_AND_FIX_PLAN.md
 ├── Packaging/
-│   ├── Info.plist                    # App bundle metadata, NSMicrophoneUsageDescription, .kidart & .kidshow UTTypes
+│   ├── Info.plist                    # App bundle metadata, NSMicrophoneUsageDescription, .kidart/.kidshow/.kidstamp UTTypes
 │   └── AppIcon.icns                  # Clean-room generated macOS app icon bundle
 ├── Scripts/
 │   ├── build_app.sh                  # Packages native macOS build/KidsArt.app bundle
@@ -45,13 +48,13 @@ kidsart/
 ├── App/                              # Native macOS @main executable target, Finder open URLs & Switcheroo menus (⌘1–⌘5)
 │   └── KidsArtApp.swift
 ├── Packages/
-│   ├── KidsArtCore/                  # ToolTypes (4:3 & 16:9 presets), ColorPalette (5 palettes + lerp/gradients), PatternLibrary, PixelBuffer (Chalk, Gradients, Rotate 90°, PDF, Transparent PNG), PCM16WavCodec, Milestone1/2/3 Types
-│   ├── ProceduralBrushes/            # 16 Wacky Brushes, 12 Electric Mixers, HiddenPictureGenerator, BackgroundGenerator, DeterministicRNG
-│   ├── StampKit/                     # Clean-room 32x32 StampItem (with horizontal flip), persistent StampLibrary (7 categories + My Stamps)
-│   ├── CanvasEngine/                 # CanvasSession (+MovingVan Box/Lasso/Magic Wand/Clipboard, +SpecialTools, +Milestone2), ArtworkGalleryStore, TextRasterizer, 64x64 LZ4 UndoHistory, BundleCodec (+voice_note.wav), Metal shaders
-│   ├── StudioTimeline/               # MoopiesEngine, StampimatorEngine, DigitalPuppetsEngine, SlideShowEngine (8 transitions + voiceovers), SlideShowBundleCodec (.kidshow), WackyTVFilter, StudioMediaExporter (GIF + H.264/AAC mixed MP4)
-│   ├── AudioEngine/                  # AVAudioEngine SFX mixer, SoundSynthesizer, AVSpeechSynthesizer, MicrophoneLevelMonitor (vDSP Sound Art), VoiceRecorder (15s WAV capture)
-│   └── KidsArtUI/                    # LeftToolDock, BottomOptionsTray, MetalCanvasView, Stamp/Pattern Editors, VoiceNoteSheet, ArtworkGallerySheet, SmallKidsModeController, Studio/* views & WackyTVModalView (with Click Mode)
+│   ├── KidsArtCore/                  # ToolTypes (4:3 & 16:9 presets), ColorPalette (5 palettes + lerp/gradients), PatternLibrary (+delete), PixelBuffer (Chalk, Gradients, Rotate 90°, ImageIO, PDF, Transparent PNG), PCM16WavCodec, Milestone1/2/3 Types
+│   ├── ProceduralBrushes/            # 16 Wacky Brushes (+Option rainbow), 12 Electric Mixers (+Option alternate variants), HiddenPictureGenerator (6), BackgroundGenerator (9 Coloring Pages + 8 Stampscapes), DeterministicRNG
+│   ├── StampKit/                     # Clean-room 32x32 StampItem (+flip, rotate, auto-cropped fromPixelBuffer), persistent StampLibrary (42 built-in + My Stamps delete)
+│   ├── CanvasEngine/                 # CanvasSession (+MovingVan Box/Lasso/Magic Wand/Clipboard, +SpecialTools, +Milestone2), ArtworkGalleryStore, CustomAssetPackCodec (.kidstamp), TextRasterizer, 64x64 LZ4 UndoHistory (+History Peek & jumpToUndoStep), BundleCodec (+voice_note.wav & Coloring Book Pack PDF), Metal shaders
+│   ├── StudioTimeline/               # MoopiesEngine, StampimatorEngine, DigitalPuppetsEngine (Solo/Duet/Trio + Paint backdrop), SlideShowEngine (8 transitions + voiceovers), SlideShowBundleCodec (.kidshow), WackyTVFilter, StudioMediaExporter (GIF, H.264/AAC mixed MP4 & live WAV soundtrack synth)
+│   ├── AudioEngine/                  # AVAudioEngine SFX mixer (+looping music WAV), SoundSynthesizer, AVSpeechSynthesizer, MicrophoneLevelMonitor (vDSP Sound Art), VoiceRecorder (15s WAV capture)
+│   └── KidsArtUI/                    # LeftToolDock, BottomOptionsTray (+Undo History popover), MetalCanvasView, Stamp/Pattern Editors (+confirmed delete), VoiceNoteSheet, ArtworkGallerySheet, SmallKidsModeController, Studio/* views & WackyTVModalView (+Click Mode, Theater & live music)
 └── Tests/
     ├── KidsArtCoreTests/
     ├── ProceduralBrushesTests/

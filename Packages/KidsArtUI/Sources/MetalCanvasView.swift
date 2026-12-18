@@ -14,6 +14,7 @@ public struct MetalCanvasView: NSViewRepresentable {
     public let eyedropperActive: Bool
     public let textToolMode: TextToolMode
     public let hasFloatingSelection: Bool
+    public let helpModeActive: Bool
 
     public init(
         session: CanvasSession,
@@ -23,7 +24,8 @@ public struct MetalCanvasView: NSViewRepresentable {
         activeTool: ToolID,
         eyedropperActive: Bool,
         textToolMode: TextToolMode = .talkingAlphabet,
-        hasFloatingSelection: Bool = false
+        hasFloatingSelection: Bool = false,
+        helpModeActive: Bool = false
     ) {
         self.session = session
         self.canvasRevision = canvasRevision
@@ -33,6 +35,7 @@ public struct MetalCanvasView: NSViewRepresentable {
         self.eyedropperActive = eyedropperActive
         self.textToolMode = textToolMode
         self.hasFloatingSelection = hasFloatingSelection
+        self.helpModeActive = helpModeActive
     }
 
     public func makeNSView(context: Context) -> CanvasMTKHostView {
@@ -59,6 +62,7 @@ public final class CanvasMTKHostView: MTKView, MTKViewDelegate {
     private var lastEventCanvasPos: (x: Double, y: Double)?
     private var lastHoverCanvasPos: (x: Double, y: Double)?
     private var hoverTrackingArea: NSTrackingArea?
+    private var dwellTimer: Timer?
 
     public override var isFlipped: Bool { true }
     public override var acceptsFirstResponder: Bool { true }
@@ -212,23 +216,39 @@ public final class CanvasMTKHostView: MTKView, MTKViewDelegate {
     }
 
     public override func resetCursorRects() {
-        let cursor: NSCursor
-        if session.eyedropperActive {
-            cursor = .crosshair
-        } else {
-            switch session.activeTool {
-            case .line, .rectangle, .oval, .paintCan, .wackyPencil, .eraser,
-                 .wackyBrush, .electricMixer, .rubberStamp:
-                cursor = .crosshair
-            case .movingVan:
-                cursor = session.floatingSelection != nil ? .openHand : .crosshair
-            case .talkingText:
-                cursor = session.textToolMode == .typewriter ? .iBeam : .crosshair
-            default:
-                cursor = .arrow
+        let cursor = ToolCursorFactory.cursor(
+            for: session.activeTool,
+            eyedropperActive: session.eyedropperActive,
+            textToolMode: session.textToolMode,
+            hasFloatingSelection: session.floatingSelection != nil,
+            helpModeActive: session.helpModeActive
+        )
+        addCursorRect(bounds, cursor: cursor)
+    }
+
+    public override func viewWillMove(toWindow newWindow: NSWindow?) {
+        super.viewWillMove(toWindow: newWindow)
+        if newWindow == nil {
+            stopDwellTimer()
+        }
+    }
+
+    private func startDwellTimerIfNeeded() {
+        stopDwellTimer()
+        guard session.activeTool == .wackyBrush && session.activeWackyBrush == .leakyPen else { return }
+        dwellTimer = Timer.scheduledTimer(withTimeInterval: 0.075, repeats: true) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                if self.session.tickActiveStrokeDwell() {
+                    self.syncFromSession()
+                }
             }
         }
-        addCursorRect(bounds, cursor: cursor)
+    }
+
+    private func stopDwellTimer() {
+        dwellTimer?.invalidate()
+        dwellTimer = nil
     }
 
     private func makeSample(from event: NSEvent) -> PointerSample {
@@ -271,6 +291,7 @@ public final class CanvasMTKHostView: MTKView, MTKViewDelegate {
         lastEventCanvasPos = nil
         let sample = makeSample(from: event)
         session.beginPointer(sample)
+        startDwellTimerIfNeeded()
         syncFromSession()
     }
 
@@ -281,6 +302,7 @@ public final class CanvasMTKHostView: MTKView, MTKViewDelegate {
     }
 
     public override func mouseUp(with event: NSEvent) {
+        stopDwellTimer()
         let sample = makeSample(from: event)
         session.endPointer(sample)
         lastEventCanvasPos = nil

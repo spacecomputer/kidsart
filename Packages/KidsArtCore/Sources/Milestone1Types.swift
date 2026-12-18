@@ -62,6 +62,20 @@ public enum WackyBrushID: String, CaseIterable, Identifiable, Sendable, Codable 
         case .zigZagLightning: "bolt.fill"
         }
     }
+
+    /// Bespoke procedural sound effect mapped to each Wacky Brush preset.
+    public var audioCueID: AudioCueID {
+        switch self {
+        case .leakyPen, .splatter: .brushSplatterSquelch
+        case .pineTree, .mosaicBlocks: .brushLeafRustle
+        case .soapBubbles, .concentricCircles: .brushBubblePop
+        case .northernLights, .rainbowRibbon: .brushAuroraSynth
+        case .connectingDots, .galaxyStars: .brushSparkleChime
+        case .echoShapes, .footprints: .brushFootstepThud
+        case .sprayCan, .fuzzyCaterpillar: .brushSprayHiss
+        case .kaleidoscope, .zigZagLightning: .brushZap
+        }
+    }
 }
 
 public enum ElectricMixerScope: String, CaseIterable, Identifiable, Sendable, Codable {

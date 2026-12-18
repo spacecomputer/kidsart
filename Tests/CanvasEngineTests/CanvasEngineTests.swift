@@ -1252,4 +1252,176 @@ struct CanvasEngineTests {
         session.jumpToUndoStep(-5)
         #expect(session.committedBuffer.pixel(x: 22, y: 22) == .white)
     }
+
+    @Test("v1.8.1: exportColoringBookPackPDF rejects empty scenes, creates missing parent dirs, and overwrites atomically")
+    func v181ColoringBookPDFEdgeCases() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("KidsArtPDFHardening-\(UUID().uuidString)", isDirectory: true)
+        let nestedURL = root
+            .appendingPathComponent("NestedDir", isDirectory: true)
+            .appendingPathComponent("Booklet.pdf")
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        // Empty scene list must throw cleanly without creating an output file
+        var threwEmpty = false
+        do {
+            try KidsArtBundleCodec.exportColoringBookPackPDF(scenes: [], to: nestedURL)
+        } catch {
+            threwEmpty = true
+        }
+        #expect(threwEmpty)
+        #expect(!FileManager.default.fileExists(atPath: nestedURL.path))
+
+        // Creates missing NestedDir and writes 1 cover + 2 pages = 3 pages
+        try KidsArtBundleCodec.exportColoringBookPackPDF(scenes: [.castle, .treehouseFort], to: nestedURL)
+        if let p1 = CGDataProvider(url: nestedURL as CFURL), let d1 = CGPDFDocument(p1) {
+            #expect(d1.numberOfPages == 3)
+        } else {
+            Issue.record("Expected 3-page PDF")
+        }
+
+        // Atomic overwrite at the same URL produces 1 cover + 1 page = 2 pages
+        try KidsArtBundleCodec.exportColoringBookPackPDF(scenes: [.butterflyGarden], to: nestedURL)
+        if let p2 = CGDataProvider(url: nestedURL as CFURL), let d2 = CGPDFDocument(p2) {
+            #expect(d2.numberOfPages == 2)
+        } else {
+            Issue.record("Expected overwritten 2-page PDF")
+        }
+    }
+
+    @Test("v1.8.1: CustomAssetPackCodec rejects empty/invalid/oversized payloads and caps item count at 256")
+    func v181CustomAssetPackErrorAndCapHardening() throws {
+        var threwEmpty = false
+        do { _ = try CustomAssetPackCodec.encode(CustomAssetPack()) } catch CustomAssetPackError.emptyPack { threwEmpty = true }
+        #expect(threwEmpty)
+
+        var threwInvalid = false
+        do { _ = try CustomAssetPackCodec.decode(Data("{bad-json".utf8)) } catch CustomAssetPackError.invalidPackFormat { threwInvalid = true }
+        #expect(threwInvalid)
+
+        var threwLarge = false
+        do {
+            let huge = Data(repeating: 0x20, count: CustomAssetPackCodec.maxFileSizeBytes + 1)
+            _ = try CustomAssetPackCodec.decode(huge)
+        } catch CustomAssetPackError.fileTooLarge {
+            threwLarge = true
+        }
+        #expect(threwLarge)
+
+        // Cap enforcement: 300 patterns encode and decode capped at maxItemsPerCategory (256)
+        let manyPatterns = (0..<300).map { i in
+            Pattern16x16(id: "custom-cap-\(i)", name: "Pat \(i)", rows: [UInt16](repeating: UInt16(i % 255), count: 16))
+        }
+        let data = try CustomAssetPackCodec.encode(CustomAssetPack(title: "Big", patterns: manyPatterns))
+        let decoded = try CustomAssetPackCodec.decode(data)
+        #expect(decoded.patterns.count == CustomAssetPackCodec.maxItemsPerCategory)
+    }
+
+    @MainActor
+    @Test("v1.8.1: importCustomAssetPack safely skips malformed JSON-decoded stamps and invalid pattern row counts")
+    func v181ImportSkipsMalformedAssetsWithoutCrashing() throws {
+        // Synthesize JSON containing a stamp with truncated pixel array (only 4 bytes instead of 4096)
+        // plus one invalid 3-row pattern and one valid 16-row pattern!
+        let malformedJSON = """
+        {
+          "version": 1,
+          "title": "Malformed Pack",
+          "createdAt": "2026-12-18T00:00:00Z",
+          "stamps": [
+            { "id": "bad-stamp", "name": "Broken", "category": "myStamps", "pixels": [255, 0, 0, 255], "isCustom": true }
+          ],
+          "patterns": [
+            { "id": "bad-pat", "name": "Short", "rows": [1, 2, 3] },
+            { "id": "good-pat", "name": "Good", "rows": [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16] }
+          ]
+        }
+        """
+        let rawDecoder = JSONDecoder()
+        rawDecoder.dateDecodingStrategy = .iso8601
+        let unvalidatedPack = try rawDecoder.decode(CustomAssetPack.self, from: Data(malformedJSON.utf8))
+        #expect(unvalidatedPack.stamps.count == 1 && unvalidatedPack.stamps[0].pixels.count == 4)
+
+        let session = CanvasSession(
+            width: 80,
+            height: 80,
+            stampLibrary: StampLibrary(storageURL: nil),
+            patternLibrary: PatternLibrary(storageURL: nil)
+        )
+        // Must skip the broken stamp and broken pattern without hitting StampItem precondition!
+        let imported = session.importCustomAssetPack(unvalidatedPack)
+        #expect(imported.stampsImported == 0)
+        #expect(imported.patternsImported == 1)
+        #expect(session.patternLibrary.patterns.contains(where: { $0.id == "good-pat" }))
+    }
+
+    @Test("v1.8.1: TileDeltaUndoStack updates step 0 label after trimming past maxSteps and resets on clear")
+    func v181UndoHistoryTrimmedLabelAccuracy() {
+        let stack = TileDeltaUndoStack(tileSize: 32, maxSteps: 3)
+        let buf = PixelBuffer(width: 64, height: 64, fillColor: .white)
+        #expect(stack.historyEntries.first?.label == "Starting Canvas")
+
+        for step in 0..<5 {
+            let before = PixelBuffer(copying: buf)
+            let dirty = buf.drawDisc(cx: 10 + step * 8, cy: 20, radius: 4, color: RGBAColor(r: UInt8(step * 40), g: 100, b: 200, a: 255))
+            stack.recordChange(label: "Step \(step + 1)", dirtyRect: dirty, before: before, after: buf)
+        }
+
+        #expect(stack.undoCount == 3)
+        #expect(stack.historyEntries.first?.label == "Earlier State (oldest kept)")
+
+        stack.clear()
+        #expect(stack.historyEntries.first?.label == "Starting Canvas")
+    }
+
+    @MainActor
+    @Test("v1.9.0: CanvasSession Leaky Pen dwell drips integrate cleanly into single Undo Guy step")
+    func v190SessionLeakyPenDwellDripsAndUndo() {
+        let session = CanvasSession(width: 160, height: 240)
+        session.selectTool(.wackyBrush)
+        session.activeWackyBrush = .leakyPen
+        session.activeColor = RGBAColor(hex: 0xE52521)
+
+        var emittedCues: [AudioCueID] = []
+        session.onAudioCue = { cue, _ in emittedCues.append(cue) }
+
+        session.beginPointer(PointerSample(x: 80, y: 40))
+        #expect(emittedCues.contains(.brushSplatterSquelch))
+        for _ in 0..<6 {
+            #expect(session.tickActiveStrokeDwell() == true)
+        }
+        session.endPointer(PointerSample(x: 80, y: 40))
+
+        // After mouseUp, dwell ticks must cleanly stop!
+        #expect(session.tickActiveStrokeDwell() == false)
+        // A single Undo Guy click removes BOTH the initial dab and all dwell-drip paint!
+        session.undo()
+        for y in 30..<220 {
+            #expect(session.committedBuffer.pixel(x: 80, y: y) == .white)
+        }
+    }
+
+    @MainActor
+    @Test("v1.9.0: CanvasSession pressureScaledWidth and bespoke per-brush audio cues work accurately")
+    func v190PressureWidthAndBespokeBrushCues() {
+        #expect(CanvasSession.pressureScaledWidth(base: 14, pressure: 1.0) == 14)
+        #expect(CanvasSession.pressureScaledWidth(base: 14, pressure: 0.3) < 14)
+        #expect(CanvasSession.pressureScaledWidth(base: 14, pressure: 1.6) > 14)
+
+        let session = CanvasSession(width: 160, height: 120)
+        session.selectTool(.wackyBrush)
+        var lastCue: AudioCueID?
+        session.onAudioCue = { cue, _ in lastCue = cue }
+
+        for (brush, expected) in [
+            (WackyBrushID.soapBubbles, AudioCueID.brushBubblePop),
+            (WackyBrushID.sprayCan, AudioCueID.brushSprayHiss),
+            (WackyBrushID.zigZagLightning, AudioCueID.brushZap),
+            (WackyBrushID.galaxyStars, AudioCueID.brushSparkleChime)
+        ] {
+            session.activeWackyBrush = brush
+            session.beginPointer(PointerSample(x: 80, y: 60))
+            session.endPointer(PointerSample(x: 80, y: 60))
+            #expect(lastCue == expected, "Brush \(brush) should emit \(expected)")
+        }
+    }
 }

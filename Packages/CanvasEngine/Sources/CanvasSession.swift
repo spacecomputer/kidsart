@@ -272,9 +272,10 @@ public final class CanvasSession {
 
         switch activeTool {
         case .wackyPencil:
+            let pressureWidth = Self.pressureScaledWidth(base: strokeWidth.pixelWidth, pressure: sample.pressure)
             let effectiveWidth = pencilStyle == .soundArt
                 ? max(4, Int((6.0 + soundArtLevel * 44.0).rounded()))
-                : strokeWidth.pixelWidth
+                : pressureWidth
             let color: RGBAColor = switch pencilStyle {
             case .rainbow: RGBAColor.fromHue(0)
             case .soundArt: RGBAColor.fromHue(soundArtPitch)
@@ -311,7 +312,7 @@ public final class CanvasSession {
             activeWackyStroke = brush
             activeStrokeDirtyRect.formUnion(dirty)
             canvasRevision &+= 1
-            onAudioCue?(.wackyBrushPop, 1.0)
+            onAudioCue?(activeWackyBrush.audioCueID, 1.0)
 
         case .electricMixer:
             let useAlt = electricMixerAlternateMode || sample.modifiers.option
@@ -453,9 +454,10 @@ public final class CanvasSession {
         switch activeTool {
         case .wackyPencil:
             let targetPoint = shiftAxisConstrained(start: start, sample: sample)
+            let pressureWidth = Self.pressureScaledWidth(base: strokeWidth.pixelWidth, pressure: sample.pressure)
             let effectiveWidth = pencilStyle == .soundArt
                 ? max(4, Int((6.0 + soundArtLevel * 44.0).rounded()))
-                : strokeWidth.pixelWidth
+                : pressureWidth
             let effectiveColor = pencilStyle == .soundArt
                 ? RGBAColor.fromHue(soundArtPitch)
                 : activeColor
@@ -481,7 +483,8 @@ public final class CanvasSession {
                 if !dirty.isEmpty {
                     activeStrokeDirtyRect.formUnion(dirty)
                     canvasRevision &+= 1
-                    onAudioCue?(.wackyBrushPop, 0.9)
+                    let velIntensity = 0.78 + min(0.65, sample.velocity / 2400.0)
+                    onAudioCue?(activeWackyBrush.audioCueID, velIntensity)
                 }
             }
             lastPointerPoint = (sample.x, sample.y)
@@ -580,6 +583,30 @@ public final class CanvasSession {
         activeWackyStroke = nil
         lastStampPoint = nil
         activeStrokeDirtyRect = DirtyRect(minX: 0, minY: 0, maxX: 0, maxY: 0)
+    }
+
+    /// Advances active post-stroke dwell physics (such as Leaky Pen gravity drips while holding mouse down).
+    @discardableResult
+    public func tickActiveStrokeDwell() -> Bool {
+        guard snapshotBeforeStroke != nil,
+              activeTool == .wackyBrush,
+              var brush = activeWackyStroke else {
+            return false
+        }
+        let dirty = brush.tickDwellDrip(into: committedBuffer)
+        activeWackyStroke = brush
+        guard !dirty.isEmpty else { return false }
+        activeStrokeDirtyRect.formUnion(dirty)
+        canvasRevision &+= 1
+        onAudioCue?(.brushSplatterSquelch, 0.72)
+        return true
+    }
+
+    /// Scales stroke width gently from Force Touch / Apple Pencil pressure while keeping standard mouse (`1.0`) unchanged.
+    public static func pressureScaledWidth(base: Int, pressure: Double) -> Int {
+        let clamped = max(0.25, min(1.8, pressure))
+        if abs(clamped - 1.0) < 0.01 { return base }
+        return max(2, Int((Double(base) * (0.55 + clamped * 0.55)).rounded()))
     }
 
     // MARK: - Undo Guy & Whole-Canvas Transforms

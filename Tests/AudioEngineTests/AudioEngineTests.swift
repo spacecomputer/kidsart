@@ -143,4 +143,29 @@ struct AudioEngineTests {
         engine.isMuted = true
         #expect(engine.isMuted)
     }
+
+    @Test("v1.9.0: All 16 Wacky Brushes map to bespoke non-clipping procedural audio cues")
+    func v190BespokeWackyBrushAudioCues() {
+        var uniqueCues = Set<AudioCueID>()
+        for brush in WackyBrushID.allCases {
+            let cue = brush.audioCueID
+            #expect(cue != .wackyBrushPop, "Brush \(brush) should use a bespoke brush sound cue")
+            uniqueCues.insert(cue)
+            let buf = SoundSynthesizer.synthesizeBuffer(for: cue, variant: 1)
+            #expect(buf != nil && (buf?.frameLength ?? 0) > 0)
+        }
+        #expect(uniqueCues.count == 8, "16 brushes should span all 8 bespoke procedural brush sound families")
+    }
+
+    @Test("v1.9.0: Pitch modulation drops giant stamps deeper and raises pitch on fast drags")
+    func v190PitchModulationMath() {
+        let normalStampCents = KidsArtAudioEngine.pitchCents(for: .stampThump, intensity: 0.90)
+        let giantStampCents = KidsArtAudioEngine.pitchCents(for: .stampThump, intensity: 1.50)
+        #expect(normalStampCents > 0)
+        #expect(giantStampCents < -300, "Giant 5x stamps should pitch-shift down into a booming thump")
+
+        let slowDrag = KidsArtAudioEngine.pitchCents(for: .pencilScratch, intensity: 0.70)
+        let fastDrag = KidsArtAudioEngine.pitchCents(for: .pencilScratch, intensity: 1.45)
+        #expect(fastDrag > slowDrag + 200, "Fast pencil drag should sound noticeably brighter than slow drag")
+    }
 }

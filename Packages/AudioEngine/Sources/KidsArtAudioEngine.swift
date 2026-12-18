@@ -12,7 +12,10 @@ public struct AudioCueDebouncer: Sendable {
     public func minimumInterval(for cue: AudioCueID) -> TimeInterval {
         switch cue {
         case .pencilScratch, .eraserScrub: 0.065
-        case .wackyBrushPop: 0.075
+        case .wackyBrushPop, .brushBubblePop, .brushSprayHiss, .brushLeafRustle,
+             .brushAuroraSynth, .brushSparkleChime, .brushZap, .brushFootstepThud,
+             .brushSplatterSquelch:
+            0.075
         case .shapeDrag, .truckVroom: 0.085
         case .mixerWhir: 0.12
         case .toolSelect, .colorPick, .paintSplash, .shapeCommit, .clearPop, .undoGuy,
@@ -54,6 +57,7 @@ public final class KidsArtAudioEngine {
 
     private let engine = AVAudioEngine()
     private var playerPool: [AVAudioPlayerNode] = []
+    private var pitchPool: [AVAudioUnitTimePitch] = []
     private var nextPlayerIndex: Int = 0
     private var cachedBuffers: [AudioCueID: [AVAudioPCMBuffer]] = [:]
     private var debouncer = AudioCueDebouncer()
@@ -85,9 +89,13 @@ public final class KidsArtAudioEngine {
         let poolSize = 8
         for _ in 0..<poolSize {
             let node = AVAudioPlayerNode()
+            let pitch = AVAudioUnitTimePitch()
             engine.attach(node)
-            engine.connect(node, to: engine.mainMixerNode, format: format)
+            engine.attach(pitch)
+            engine.connect(node, to: pitch, format: format)
+            engine.connect(pitch, to: engine.mainMixerNode, format: format)
             playerPool.append(node)
+            pitchPool.append(pitch)
         }
 
         for cue in AudioCueID.allCases {
@@ -112,6 +120,26 @@ public final class KidsArtAudioEngine {
         }
     }
 
+    /// Computes expressive pitch modulation (in cents) from pointer speed or stamp size intensity.
+    /// Larger stamps shift deeper for a giant booming thump; faster pencil/brush drags brighten subtly.
+    nonisolated public static func pitchCents(for cue: AudioCueID, intensity: Double) -> Float {
+        let clamped = max(0.5, min(1.6, intensity))
+        switch cue {
+        case .stampThump:
+            // Normal stamp (~0.90) -> +60 cents; Giant 5x stamp (~1.50) -> -420 cents booming thud!
+            let normalized = (clamped - 0.90) / 0.60
+            return Float(max(-480.0, min(180.0, 60.0 - normalized * 480.0)))
+        case .pencilScratch, .eraserScrub, .truckVroom, .shapeDrag,
+             .wackyBrushPop, .brushBubblePop, .brushSprayHiss, .brushLeafRustle,
+             .brushAuroraSynth, .brushSparkleChime, .brushZap, .brushFootstepThud,
+             .brushSplatterSquelch:
+            // Faster movement (higher intensity) raises pitch gently for lively feedback
+            return Float(max(-240.0, min(320.0, (clamped - 1.0) * 420.0)))
+        default:
+            return 0
+        }
+    }
+
     public func playCue(_ cue: AudioCueID, intensity: Double = 1.0) {
         guard !isMuted else { return }
         let now = ProcessInfo.processInfo.systemUptime
@@ -127,8 +155,12 @@ public final class KidsArtAudioEngine {
               let variants = cachedBuffers[cue],
               let buffer = variants.randomElement() else { return }
 
-        let node = playerPool[nextPlayerIndex]
+        let idx = nextPlayerIndex
+        let node = playerPool[idx]
         nextPlayerIndex = (nextPlayerIndex + 1) % playerPool.count
+        if idx < pitchPool.count {
+            pitchPool[idx].pitch = Self.pitchCents(for: cue, intensity: intensity)
+        }
         node.volume = Float(min(1.0, max(0.35, intensity * 0.85)))
         node.scheduleBuffer(buffer, at: nil, options: [], completionHandler: nil)
         if !node.isPlaying {

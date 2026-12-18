@@ -50,6 +50,7 @@ public final class TileDeltaUndoStack {
     public let maxSteps: Int
     private var undoFrames: [UndoFrame] = []
     private var redoFrames: [UndoFrame] = []
+    private var didTrimHistory: Bool = false
 
     public init(
         tileSize: Int = CanvasConstants.undoTileSize,
@@ -64,12 +65,12 @@ public final class TileDeltaUndoStack {
     public var undoCount: Int { undoFrames.count }
     public var redoCount: Int { redoFrames.count }
 
-    /// Ordered history timeline from step 0 ("Start") through all undoable and redoable actions.
+    /// Ordered history timeline from step 0 ("Starting Canvas" or "Earlier State") through all undoable/redoable actions.
     public var historyEntries: [UndoHistoryEntry] {
         var list: [UndoHistoryEntry] = [
             UndoHistoryEntry(
                 stepIndex: 0,
-                label: "Starting Canvas",
+                label: didTrimHistory ? "Earlier State (oldest kept)" : "Starting Canvas",
                 isCurrent: undoFrames.isEmpty,
                 isRedo: false
             )
@@ -100,6 +101,7 @@ public final class TileDeltaUndoStack {
     public func clear() {
         undoFrames.removeAll()
         redoFrames.removeAll()
+        didTrimHistory = false
     }
 
     /// Captures all 64x64 tiles intersecting `dirtyRect` between `before` and `after` snapshots.
@@ -148,6 +150,7 @@ public final class TileDeltaUndoStack {
         undoFrames.append(UndoFrame(label: label, tileDiffs: diffs))
         if undoFrames.count > maxSteps {
             undoFrames.removeFirst(undoFrames.count - maxSteps)
+            didTrimHistory = true
         }
         redoFrames.removeAll()
     }

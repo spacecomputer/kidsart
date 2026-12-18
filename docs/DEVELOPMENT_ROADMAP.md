@@ -107,7 +107,15 @@
 * [x] **Printable Coloring Book Pack PDF (`File → Export Coloring Book Pack (PDF)…`):** Generates a ready-to-print multi-page US Letter Landscape PDF featuring a clean-room Cover Page (`Artist Name: _____`) plus all **9 Coloring Pages** rendered off-main-thread via CoreGraphics/CoreText.
 * [x] **Shareable `.kidstamp` Custom Asset Packs (`CustomAssetPackCodec`):** Export and import custom 32×32 Rubber Stamps and 16×16 Patterns offline via `Goodies`, Finder double-click (`UTExportedTypeDeclarations`), or drag-and-drop onto the window—with strict dimension validation and built-in ID protection.
 * [x] **Undo Guy History Peek (`jumpToUndoStep`):** Discreet clock badge on Undo Guy opens a labeled history popover listing every action in the 40-step LZ4 stack so kids or teachers can jump backward or forward to any step in one click.
-* [x] **Expanded Creative Library (+4 New Scenes):** Added 2 new Coloring Pages (*Treehouse*, *Butterflies* — **9 total**) and 2 new Stampscapes (*Coral Reef*, *Candy Land* — **8 total**), verified by **94 automated tests** across all 6 Swift packages.
+* [x] **Expanded Creative Library (+4 New Scenes):** Added 2 new Coloring Pages (*Treehouse*, *Butterflies* — **9 total**) and 2 new Stampscapes (*Coral Reef*, *Candy Land* — **8 total**).
+* [x] **Milestones 9–10 Hardening (`v1.8.1`):** Fixed `UndoGuyView` History popover overlay hit-testing, hardened `.kidstamp` codec (`<= 16 MB` / `<= 256` cap + malformed pixel/row guards preventing `precondition` crashes), made Coloring Book Pack PDF atomic with parent-dir creation & zero force-unwraps + export re-entrancy guard, closed Small Kids Mode kiosk guards on `openDocumentURL`/`openBundle` + added `.kidstamp` to `⌘O`, updated trimmed Undo History step-0 labeling, synced `ARCHITECTURE.md`, and reached **99 automated tests** across all 6 Swift packages.
+
+### Milestone 11 — Tactile Audio, Dwell Physics, Custom Retina Cursors & Pressure (`v1.9.0`) — *Implemented*
+**Goal:** Deliver 100% of the tactile audio personality, cursor craft, and Apple Pencil / Force Touch responsiveness from `UI_UX_SPEC.md` and `ARCHITECTURE.md`.
+* [x] **Bespoke Per-Brush SFX & Real-Time Pitch Modulation (`AudioEngine`):** Added 8 new procedural brush sound families (`brushBubblePop`, `brushSprayHiss`, `brushLeafRustle`, `brushAuroraSynth`, `brushSparkleChime`, `brushZap`, `brushFootstepThud`, `brushSplatterSquelch`) mapped across all 16 Wacky Brushes, plus per-voice `AVAudioUnitTimePitch` modulation (giant `5×` stamps land with a booming `-420¢` bass thump; faster pencil/brush flicks brighten dynamically!).
+* [x] **Leaky Pen Gravity Dwell-Drip Simulation (`ProceduralBrushes` + `CanvasEngine`):** Holding `mouseDown` stationary with *Leaky Pen* extends wet gravity paint drips downward in real time, captured cleanly as a single Undo Guy step on release.
+* [x] **Custom Retina Clean-Room Tool `NSCursor`s (`ToolCursorFactory`):** Crisp vector-drawn Retina cursors with exact hotspots for Wacky Pencil, Tipped Paint Can, Pink Eraser, Wacky Brush, Electric Mixer, Eyedropper, and Help Mode (`?`).
+* [x] **Force Touch / Apple Pencil Pressure Scaling:** Real `NSEvent.pressure` modulates Wacky Pencil & Wacky Brush stroke width smoothly while preserving 100% standard `1.0` mouse behavior, verified by **105 automated tests** across all 6 Swift packages.
 
 ---
 

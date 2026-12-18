@@ -5,6 +5,7 @@ import StampKit
 public enum CustomAssetPackError: Error, Sendable {
     case invalidPackFormat
     case emptyPack
+    case fileTooLarge
 }
 
 /// Shareable offline classroom pack containing user-created 32x32 Rubber Stamps and 16x16 Patterns (`.kidstamp`).
@@ -37,6 +38,8 @@ public struct CustomAssetPack: Equatable, Sendable, Codable {
 /// JSON file codec for `.kidstamp` shareable custom stamp & pattern packs.
 public enum CustomAssetPackCodec {
     public static let fileExtension = "kidstamp"
+    public static let maxFileSizeBytes = 16 * 1024 * 1024
+    public static let maxItemsPerCategory = 256
 
     public static func encode(_ pack: CustomAssetPack) throws -> Data {
         guard !pack.isEmpty else {
@@ -49,15 +52,18 @@ public enum CustomAssetPackCodec {
     }
 
     public static func decode(_ data: Data) throws -> CustomAssetPack {
+        guard data.count <= maxFileSizeBytes else {
+            throw CustomAssetPackError.fileTooLarge
+        }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         guard var decoded = try? decoder.decode(CustomAssetPack.self, from: data) else {
             throw CustomAssetPackError.invalidPackFormat
         }
-        // Validate strict bitmap dimensions before importing into user libraries
+        // Validate strict bitmap dimensions and cap item counts to guard against malformed packs
         let expectedStampBytes = StampItem.gridSize * StampItem.gridSize * 4
-        decoded.stamps = decoded.stamps.filter { $0.pixels.count == expectedStampBytes }
-        decoded.patterns = decoded.patterns.filter { $0.rows.count == 16 }
+        decoded.stamps = Array(decoded.stamps.filter { $0.pixels.count == expectedStampBytes }.prefix(maxItemsPerCategory))
+        decoded.patterns = Array(decoded.patterns.filter { $0.rows.count == 16 }.prefix(maxItemsPerCategory))
         return decoded
     }
 
@@ -68,6 +74,10 @@ public enum CustomAssetPackCodec {
     }
 
     public static func read(from url: URL) throws -> CustomAssetPack {
+        if let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize,
+           size > maxFileSizeBytes {
+            throw CustomAssetPackError.fileTooLarge
+        }
         let data = try Data(contentsOf: url)
         return try decode(data)
     }
@@ -85,8 +95,10 @@ extension CanvasSession {
     @discardableResult
     public func importCustomAssetPack(_ pack: CustomAssetPack) -> (stampsImported: Int, patternsImported: Int) {
         let builtInStampIDs = Set(StampLibrary.generateBuiltInStamps().map(\.id))
+        let expectedStampBytes = StampItem.gridSize * StampItem.gridSize * 4
         var stampCount = 0
-        for rawStamp in pack.stamps {
+        for rawStamp in pack.stamps.prefix(CustomAssetPackCodec.maxItemsPerCategory) {
+            guard rawStamp.pixels.count == expectedStampBytes else { continue }
             let safeID = builtInStampIDs.contains(rawStamp.id)
                 ? "custom-imported-\(UUID().uuidString)"
                 : rawStamp.id
@@ -102,7 +114,8 @@ extension CanvasSession {
         }
 
         var patternCount = 0
-        for rawPattern in pack.patterns {
+        for rawPattern in pack.patterns.prefix(CustomAssetPackCodec.maxItemsPerCategory) {
+            guard rawPattern.rows.count == 16 else { continue }
             let safeID = patternLibrary.isBuiltIn(id: rawPattern.id)
                 ? "custom-pat-\(UUID().uuidString)"
                 : rawPattern.id

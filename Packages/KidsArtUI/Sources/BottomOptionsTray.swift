@@ -933,7 +933,8 @@ public struct UndoGuyView: View {
                 .help("Redo (⇧⌘Z)")
                 .accessibilityLabel("Redo")
             }
-
+        }
+        .overlay(alignment: .topLeading) {
             if session.canUndo || session.canRedo {
                 Button {
                     showHistoryPopover.toggle()
@@ -946,7 +947,6 @@ public struct UndoGuyView: View {
                 }
                 .buttonStyle(.plain)
                 .padding(4)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .help("Peek Undo History and jump to any step")
                 .accessibilityLabel("Undo History")
                 .popover(isPresented: $showHistoryPopover, arrowEdge: .top) {

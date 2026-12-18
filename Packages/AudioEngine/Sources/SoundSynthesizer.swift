@@ -40,6 +40,14 @@ public enum SoundSynthesizer {
         case .puppetBoing: duration = 0.26
         case .slideTransition: duration = 0.28
         case .cameraShutter: duration = 0.09
+        case .brushBubblePop: duration = 0.11
+        case .brushSprayHiss: duration = 0.12
+        case .brushLeafRustle: duration = 0.13
+        case .brushAuroraSynth: duration = 0.22
+        case .brushSparkleChime: duration = 0.18
+        case .brushZap: duration = 0.12
+        case .brushFootstepThud: duration = 0.11
+        case .brushSplatterSquelch: duration = 0.13
         }
 
         let frameCount = AVAudioFrameCount(duration * sampleRate)
@@ -201,6 +209,58 @@ public enum SoundSynthesizer {
                 let click = nextNoise() * Float(exp(-u * 18.0)) * 0.40
                 let snap = Float(sin(2.0 * Double.pi * 1200.0 * t)) * Float(exp(-u * 12.0)) * 0.18
                 sample = click + snap
+
+            case .brushBubblePop:
+                // Rising soap bubble bloop-pop
+                let freq = (360.0 + Double(variant % 4) * 90.0) * (1.0 + 1.45 * u * u)
+                sample = Float(sin(2.0 * Double.pi * freq * t)) * env * 0.28
+
+            case .brushSprayHiss:
+                // Soft airy aerosol spray can hiss
+                let hiss = nextNoise() * env * 0.22
+                let sheen = Float(sin(2.0 * Double.pi * (2400.0 + Double(variant % 3) * 320.0) * t)) * env * 0.05
+                sample = hiss + sheen
+
+            case .brushLeafRustle:
+                // Gentle woodland leaf rustle + woody tap
+                let rustle = nextNoise() * Float(sin(u * Double.pi * 2.0)) * 0.18
+                let wood = Float(sin(2.0 * Double.pi * (440.0 + Double(variant % 4) * 70.0) * t)) * decay * 0.16
+                sample = rustle + wood
+
+            case .brushAuroraSynth:
+                // Shimmering northern lights harmonic pad
+                let base = 440.0 + Double(variant % 4) * 110.0
+                let vib = sin(2.0 * Double.pi * 7.0 * t) * 12.0
+                let pad = sin(2.0 * Double.pi * (base + vib) * t)
+                let shimmer = sin(2.0 * Double.pi * (base * 1.5) * t) * 0.45
+                sample = Float(pad + shimmer) * env * 0.20
+
+            case .brushSparkleChime:
+                // High twinkling starlight glockenspiel
+                let notes = [1046.5, 1318.5, 1568.0, 2093.0]
+                let f = notes[variant % notes.count]
+                let bell = sin(2.0 * Double.pi * f * t) + sin(2.0 * Double.pi * f * 2.5 * t) * 0.25
+                sample = Float(bell) * Float(exp(-u * 6.5)) * 0.22
+
+            case .brushZap:
+                // Electric lightning sawtooth chirp
+                let freq = 1100.0 - u * 720.0 + sin(u * 40.0) * 120.0
+                let saw = Float((t * freq).truncatingRemainder(dividingBy: 1.0) * 2.0 - 1.0)
+                sample = (saw * 0.20 + nextNoise() * 0.08) * decay
+
+            case .brushFootstepThud:
+                // Playful alternating paw/boot pat
+                let freq = (165.0 + Double(variant % 2) * 35.0) * (1.0 - 0.55 * u)
+                let thump = Float(sin(2.0 * Double.pi * freq * t)) * Float(exp(-u * 9.0)) * 0.42
+                let pat = nextNoise() * Float(exp(-u * 16.0)) * 0.14
+                sample = thump + pat
+
+            case .brushSplatterSquelch:
+                // Wet paint droplet splat & drip
+                let sweep = 520.0 - 340.0 * u + sin(u * 26.0) * 85.0
+                let glop = Float(sin(2.0 * Double.pi * sweep * t)) * decay * 0.28
+                let wet = nextNoise() * Float(exp(-u * 10.0)) * 0.20
+                sample = glop + wet
             }
 
             channel[i] = max(-0.95, min(0.95, sample))

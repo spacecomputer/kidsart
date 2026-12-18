@@ -113,6 +113,7 @@ public enum KidsArtBundleCodec {
     }
 
     /// Exports a multi-page US Letter Landscape printable Coloring Book Pack PDF (cover + all coloring pages).
+    /// Writes atomically via a temporary PDF file and ensures parent directories exist.
     public static func exportColoringBookPackPDF(
         scenes: [BackgroundSceneID] = BackgroundSceneID.scenes(in: .coloringPages),
         bookTitle: String = "KidsArt Coloring Book",
@@ -123,8 +124,15 @@ public enum KidsArtBundleCodec {
             throw KidsArtBundleError.encodingFailed
         }
 
+        let fm = FileManager.default
+        try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+
+        let tempURL = fm.temporaryDirectory
+            .appendingPathComponent("KidsArtColoringBook-\(UUID().uuidString).pdf")
+        defer { try? fm.removeItem(at: tempURL) }
+
         var mediaBox = CGRect(origin: .zero, size: pageSize)
-        guard let ctx = CGContext(url as CFURL, mediaBox: &mediaBox, nil) else {
+        guard let ctx = CGContext(tempURL as CFURL, mediaBox: &mediaBox, nil) else {
             throw KidsArtBundleError.encodingFailed
         }
 
@@ -212,6 +220,12 @@ public enum KidsArtBundleCodec {
         }
 
         ctx.closePDF()
+
+        if fm.fileExists(atPath: url.path) {
+            _ = try fm.replaceItemAt(url, withItemAt: tempURL)
+        } else {
+            try fm.moveItem(at: tempURL, to: url)
+        }
     }
 
     private static func drawCenteredPDFText(
@@ -227,7 +241,9 @@ public enum KidsArtBundleCodec {
             kCTFontAttributeName: font,
             kCTForegroundColorAttributeName: CGColor(red: 0.08, green: 0.08, blue: 0.12, alpha: 1)
         ]
-        let attrStr = CFAttributedStringCreate(kCFAllocatorDefault, text as CFString, attrs as CFDictionary)!
+        guard let attrStr = CFAttributedStringCreate(kCFAllocatorDefault, text as CFString, attrs as CFDictionary) else {
+            return
+        }
         let line = CTLineCreateWithAttributedString(attrStr)
         let lineBounds = CTLineGetBoundsWithOptions(line, [])
         ctx.saveGState()

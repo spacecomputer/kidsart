@@ -49,6 +49,7 @@ public struct KidsArtWorkspaceView: View {
     @State private var showVoiceNoteSheet = false
     @State private var showArtworkGallery = false
     @State private var isDropTargeted = false
+    @State private var isExportingColoringBook = false
     @FocusState private var isTypewriterFocused: Bool
     @State private var typewriterDragStartAnchor: (x: Double, y: Double)?
 
@@ -498,7 +499,8 @@ public struct KidsArtWorkspaceView: View {
                         activeTool: session.activeTool,
                         eyedropperActive: session.eyedropperActive,
                         textToolMode: session.textToolMode,
-                        hasFloatingSelection: session.floatingSelection != nil
+                        hasFloatingSelection: session.floatingSelection != nil,
+                        helpModeActive: session.helpModeActive
                     )
 
                     if let bigEraser = session.activeBigEraserAnimation {
@@ -676,10 +678,12 @@ public struct KidsArtWorkspaceView: View {
     }
 
     private func openBundle() {
+        guard !smallKidsMode.isActive else { return }
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [
             UTType(filenameExtension: KidsArtBundleCodec.fileExtension) ?? .package,
             UTType(filenameExtension: SlideShowBundleCodec.fileExtension) ?? .package,
+            UTType(filenameExtension: CustomAssetPackCodec.fileExtension) ?? .json,
             .png
         ]
         panel.allowsMultipleSelection = false
@@ -689,9 +693,9 @@ public struct KidsArtWorkspaceView: View {
     }
 
     private func openDocumentURL(_ url: URL) {
+        guard !smallKidsMode.isActive else { return }
         let ext = url.pathExtension.lowercased()
         if ext == CustomAssetPackCodec.fileExtension {
-            guard !smallKidsMode.isActive else { return }
             importCustomAssetPackURL(url)
             return
         }
@@ -776,12 +780,15 @@ public struct KidsArtWorkspaceView: View {
     }
 
     private func exportColoringBookPackPDF() {
+        guard !isExportingColoringBook else { return }
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.pdf]
         panel.nameFieldStringValue = "KidsArt-Coloring-Book.pdf"
         guard panel.runModal() == .OK, let url = panel.url else { return }
+        isExportingColoringBook = true
         session.lastStatusBanner = "Creating Coloring Book Pack PDF…"
         Task {
+            defer { isExportingColoringBook = false }
             let result: Result<Int, Error> = await Task.detached(priority: .userInitiated) {
                 Result {
                     let scenes = BackgroundSceneID.scenes(in: .coloringPages)

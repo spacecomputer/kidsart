@@ -12,6 +12,9 @@ public struct WackyBrushStroke: Sendable {
     private var recentNodes: [(x: Double, y: Double)] = []
     private var arcDistance: Double = 0
     private var stepCount: Int = 0
+    private var activeDripOrigin: (x: Double, y: Double)?
+    private var activeDripDepth: Double = 0
+    private var activeDripColor: RGBAColor?
 
     public init(
         brushID: WackyBrushID,
@@ -29,8 +32,10 @@ public struct WackyBrushStroke: Sendable {
 
     @discardableResult
     public mutating func stamp(at sample: PointerSample, into buffer: PixelBuffer) -> DirtyRect {
-        let scale = sample.modifiers.shift ? 1.85 : (sample.modifiers.option ? 1.45 : 1.0)
-        let size = max(4, Int((Double(baseSize) * scale).rounded()))
+        let modifierScale = sample.modifiers.shift ? 1.85 : (sample.modifiers.option ? 1.45 : 1.0)
+        let clampedPressure = max(0.25, min(1.8, sample.pressure))
+        let pressureScale = abs(clampedPressure - 1.0) < 0.01 ? 1.0 : (0.55 + clampedPressure * 0.55)
+        let size = max(4, Int((Double(baseSize) * modifierScale * pressureScale).rounded()))
         let prev = lastPoint ?? (sample.x, sample.y)
         let dx = sample.x - prev.x
         let dy = sample.y - prev.y
@@ -53,6 +58,9 @@ public struct WackyBrushStroke: Sendable {
 
         switch brushID {
         case .leakyPen:
+            activeDripOrigin = (sample.x, sample.y)
+            activeDripDepth = 0
+            activeDripColor = baseColor
             var dirty = DirtyRect(minX: 0, minY: 0, maxX: 0, maxY: 0)
             var dummy = arcDistance
             dirty.formUnion(buffer.drawStrokeSegment(
@@ -318,6 +326,40 @@ public struct WackyBrushStroke: Sendable {
             ))
             return dirty
         }
+    }
+
+    /// Advances gravity paint drips downward while the pointer dwells stationary on `.leakyPen`.
+    @discardableResult
+    public mutating func tickDwellDrip(into buffer: PixelBuffer) -> DirtyRect {
+        guard brushID == .leakyPen, let origin = activeDripOrigin else {
+            return DirtyRect(minX: 0, minY: 0, maxX: 0, maxY: 0)
+        }
+        let maxDripDepth = Double(max(72, baseSize * 14))
+        guard activeDripDepth < maxDripDepth else {
+            return DirtyRect(minX: 0, minY: 0, maxX: 0, maxY: 0)
+        }
+
+        let prevY = origin.y + activeDripDepth
+        let stepLen = Double(rng.nextInt(6...14))
+        activeDripDepth = min(maxDripDepth, activeDripDepth + stepLen)
+        let nextY = origin.y + activeDripDepth
+        let dripW = max(2, baseSize / 4)
+        let color = activeDripColor ?? baseColor
+        var dArc = 0.0
+        var dirty = buffer.drawStrokeSegment(
+            from: (origin.x, prevY),
+            to: (origin.x, nextY),
+            strokeWidth: dripW,
+            color: color,
+            arcDistance: &dArc
+        )
+        dirty.formUnion(buffer.drawDisc(
+            cx: Int(origin.x.rounded()),
+            cy: Int(nextY.rounded()),
+            radius: max(2, dripW / 2 + 1),
+            color: color
+        ))
+        return dirty
     }
 
     // MARK: - Procedural Motif Helpers
