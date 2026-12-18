@@ -164,6 +164,45 @@ public final class PixelBuffer: @unchecked Sendable {
         return DirtyRect(minX: minX, minY: minY, maxX: maxX + 1, maxY: maxY + 1)
     }
 
+    /// Deterministic porous chalk/charcoal grain brush simulating pastel tooth on textured paper.
+    @discardableResult
+    public func drawChalkDisc(cx: Int, cy: Int, radius: Int, color: RGBAColor) -> DirtyRect {
+        let r = max(2, radius)
+        let rSq = r * r
+        let rFloat = Double(r)
+        let minX = max(0, cx - r)
+        let maxX = min(width - 1, cx + r)
+        let minY = max(0, cy - r)
+        let maxY = min(height - 1, cy + r)
+        guard minX <= maxX, minY <= maxY else { return DirtyRect(minX: 0, minY: 0, maxX: 0, maxY: 0) }
+
+        for py in minY...maxY {
+            let dy = py - cy
+            for px in minX...maxX {
+                let dx = px - cx
+                let distSq = dx * dx + dy * dy
+                guard distSq <= rSq else { continue }
+
+                let distNorm = sqrt(Double(distSq)) / rFloat
+                // Paper grain hash deterministic by canvas coordinate so strokes feel like real toothy paper
+                var h = UInt64(bitPattern: Int64(px &* 73_856_093 ^ py &* 19_349_663 ^ ((px &+ py) &* 83_492_791)))
+                h ^= h >> 33
+                h &*= 0xFF51_AFD7_ED55_8CCD
+                h ^= h >> 33
+                let grain = Double(h & 0xFFFF) / 65535.0
+
+                // Core deposits ~72% of grains; powdery outer edge fades out smoothly
+                let threshold = distNorm < 0.65 ? 0.72 : max(0.18, 0.72 * (1.0 - (distNorm - 0.65) / 0.35))
+                if grain <= threshold {
+                    let alphaScale = 0.55 + 0.40 * (1.0 - distNorm * 0.6)
+                    let chalkAlpha = UInt8(max(48, min(255, Int((Double(color.a) * alphaScale).rounded()))))
+                    setPixel(x: px, y: py, color: RGBAColor(r: color.r, g: color.g, b: color.b, a: chalkAlpha))
+                }
+            }
+        }
+        return DirtyRect(minX: minX, minY: minY, maxX: maxX + 1, maxY: maxY + 1)
+    }
+
     @discardableResult
     public func drawSquareBrush(cx: Int, cy: Int, size: Int, color: RGBAColor) -> DirtyRect {
         let half = max(1, size) / 2
@@ -225,6 +264,9 @@ public final class PixelBuffer: @unchecked Sendable {
                 let phase = arcDistance.truncatingRemainder(dividingBy: cycle)
                 shouldPaint = phase < max(2.0, Double(strokeWidth) * 0.45)
                 activeColor = color
+            case .chalk:
+                shouldPaint = true
+                activeColor = color
             case .rainbow:
                 shouldPaint = true
                 activeColor = RGBAColor.fromHue(arcDistance / 260.0)
@@ -236,7 +278,9 @@ public final class PixelBuffer: @unchecked Sendable {
             guard shouldPaint else { continue }
             let ix = Int(x.rounded())
             let iy = Int(y.rounded())
-            if isSquare {
+            if style == .chalk {
+                dirty.formUnion(drawChalkDisc(cx: ix, cy: iy, radius: max(2, radius), color: activeColor))
+            } else if isSquare {
                 dirty.formUnion(drawSquareBrush(cx: ix, cy: iy, size: strokeWidth, color: activeColor))
             } else {
                 dirty.formUnion(drawDisc(cx: ix, cy: iy, radius: radius, color: activeColor))
@@ -485,6 +529,134 @@ public final class PixelBuffer: @unchecked Sendable {
         }
 
         return DirtyRect(minX: minX, minY: minY, maxX: maxX + 1, maxY: maxY + 1)
+    }
+
+    /// Discovers a contiguous same-color region via iterative scanline search, returning a tight
+    /// bounding box and packed boolean mask (width * height) for Magic Wand and Gradient Flood Fill.
+    public func findContiguousRegion(
+        startX: Int,
+        startY: Int,
+        tolerance: Int = 12
+    ) -> (bounds: DirtyRect, mask: [Bool])? {
+        guard startX >= 0, startY >= 0, startX < width, startY < height else {
+            return nil
+        }
+
+        let target = pixel(x: startX, y: startY)
+        let tolSq = tolerance * tolerance
+        var visited = [Bool](repeating: false, count: width * height)
+
+        @inline(__always)
+        func matches(_ x: Int, _ y: Int) -> Bool {
+            let idx = y * width + x
+            if visited[idx] { return false }
+            let p = pixel(x: x, y: y)
+            return p.colorDistanceSquared(to: target) <= tolSq
+        }
+
+        var stack: [(Int, Int)] = [(startX, startY)]
+        var minX = startX
+        var maxX = startX
+        var minY = startY
+        var maxY = startY
+        var matchedCount = 0
+
+        while let (seedX, seedY) = stack.popLast() {
+            guard matches(seedX, seedY) else { continue }
+
+            var left = seedX
+            while left > 0, matches(left - 1, seedY) {
+                left -= 1
+            }
+
+            var right = seedX
+            while right + 1 < width, matches(right + 1, seedY) {
+                right += 1
+            }
+
+            minX = min(minX, left)
+            maxX = max(maxX, right)
+            minY = min(minY, seedY)
+            maxY = max(maxY, seedY)
+
+            var aboveAdded = false
+            var belowAdded = false
+
+            for x in left...right {
+                visited[seedY * width + x] = true
+                matchedCount += 1
+
+                if seedY > 0 {
+                    let upMatch = matches(x, seedY - 1)
+                    if upMatch && !aboveAdded {
+                        stack.append((x, seedY - 1))
+                        aboveAdded = true
+                    } else if !upMatch {
+                        aboveAdded = false
+                    }
+                }
+
+                if seedY + 1 < height {
+                    let downMatch = matches(x, seedY + 1)
+                    if downMatch && !belowAdded {
+                        stack.append((x, seedY + 1))
+                        belowAdded = true
+                    } else if !downMatch {
+                        belowAdded = false
+                    }
+                }
+            }
+        }
+
+        guard matchedCount > 0 else { return nil }
+        let bounds = DirtyRect(minX: minX, minY: minY, maxX: maxX + 1, maxY: maxY + 1)
+        var mask = [Bool](repeating: false, count: bounds.width * bounds.height)
+        for ly in 0..<bounds.height {
+            let globalRowOffset = (bounds.minY + ly) * width + bounds.minX
+            let localRowOffset = ly * bounds.width
+            for lx in 0..<bounds.width {
+                mask[localRowOffset + lx] = visited[globalRowOffset + lx]
+            }
+        }
+        return (bounds: bounds, mask: mask)
+    }
+
+    /// Fills a contiguous enclosed region with a smooth Linear (top-to-bottom) or Radial (center-to-edge) gradient.
+    @discardableResult
+    public func floodFillGradient(
+        startX: Int,
+        startY: Int,
+        startColor: RGBAColor,
+        endColor: RGBAColor,
+        radial: Bool,
+        tolerance: Int = 12
+    ) -> DirtyRect {
+        guard let region = findContiguousRegion(startX: startX, startY: startY, tolerance: tolerance) else {
+            return DirtyRect(minX: 0, minY: 0, maxX: 0, maxY: 0)
+        }
+
+        let bounds = region.bounds
+        let mask = region.mask
+        let cx = Double(bounds.width - 1) * 0.5
+        let cy = Double(bounds.height - 1) * 0.5
+        let maxR = max(1.0, hypot(cx, cy))
+        let denomY = Double(max(1, bounds.height - 1))
+
+        for ly in 0..<bounds.height {
+            let rowOffset = ly * bounds.width
+            let gy = bounds.minY + ly
+            for lx in 0..<bounds.width where mask[rowOffset + lx] {
+                let t: Double
+                if radial {
+                    t = min(1.0, hypot(Double(lx) - cx, Double(ly) - cy) / maxR)
+                } else {
+                    t = Double(ly) / denomY
+                }
+                setPixel(x: bounds.minX + lx, y: gy, color: startColor.lerp(to: endColor, t: t))
+            }
+        }
+
+        return bounds
     }
 
     public func flipHorizontal() {

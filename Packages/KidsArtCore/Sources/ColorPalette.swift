@@ -34,6 +34,50 @@ public struct RGBAColor: Equatable, Hashable, Sendable, Codable {
         return dr * dr + dg * dg + db * db + da * da
     }
 
+    /// Linearly interpolates between `self` and `other` for `t` in `[0, 1]`.
+    public func lerp(to other: RGBAColor, t: Double) -> RGBAColor {
+        let clamped = max(0.0, min(1.0, t))
+        let inv = 1.0 - clamped
+        return RGBAColor(
+            r: UInt8((Double(r) * inv + Double(other.r) * clamped).rounded()),
+            g: UInt8((Double(g) * inv + Double(other.g) * clamped).rounded()),
+            b: UInt8((Double(b) * inv + Double(other.b) * clamped).rounded()),
+            a: UInt8((Double(a) * inv + Double(other.a) * clamped).rounded())
+        )
+    }
+
+    /// Computes a playful, high-contrast companion color for Linear & Radial Paint Can gradients.
+    public func gradientPartner() -> RGBAColor {
+        let rf = Double(r) / 255.0
+        let gf = Double(g) / 255.0
+        let bf = Double(b) / 255.0
+        let maxC = max(rf, gf, bf)
+        let minC = min(rf, gf, bf)
+        let delta = maxC - minC
+        let luminance = 0.299 * rf + 0.587 * gf + 0.114 * bf
+
+        // Neutral / grayscale colors pair with a bright sky-gold or slate accent
+        if delta < 0.08 {
+            return luminance < 0.5
+                ? RGBAColor(hex: 0x5DADE2) // Sky blue partner for black/dark gray
+                : RGBAColor(hex: 0xFFD166) // Sunny gold partner for white/silver
+        }
+
+        var hue: Double
+        if maxC == rf {
+            hue = ((gf - bf) / delta).truncatingRemainder(dividingBy: 6.0) / 6.0
+        } else if maxC == gf {
+            hue = (((bf - rf) / delta) + 2.0) / 6.0
+        } else {
+            hue = (((rf - gf) / delta) + 4.0) / 6.0
+        }
+        if hue < 0 { hue += 1.0 }
+
+        // Shift hue ~55° for an analogous cheerful rainbow blend, brightened gently toward sunny white
+        let shifted = RGBAColor.fromHue(hue + 0.15)
+        return shifted.lerp(to: .white, t: luminance < 0.45 ? 0.35 : 0.20)
+    }
+
     /// Creates a saturated rainbow color from a normalized hue in [0, 1).
     public static func fromHue(_ hue: Double) -> RGBAColor {
         let h = (hue.truncatingRemainder(dividingBy: 1.0) + 1.0).truncatingRemainder(dividingBy: 1.0) * 6.0

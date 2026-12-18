@@ -276,12 +276,21 @@ public final class CanvasSession {
             case .soundArt: RGBAColor.fromHue(soundArtPitch)
             default: activeColor
             }
-            let dirty = committedBuffer.drawDisc(
-                cx: px,
-                cy: py,
-                radius: effectiveWidth / 2,
-                color: color
-            )
+            let dirty: DirtyRect = if pencilStyle == .chalk {
+                committedBuffer.drawChalkDisc(
+                    cx: px,
+                    cy: py,
+                    radius: max(2, effectiveWidth / 2),
+                    color: color
+                )
+            } else {
+                committedBuffer.drawDisc(
+                    cx: px,
+                    cy: py,
+                    radius: effectiveWidth / 2,
+                    color: color
+                )
+            }
             activeStrokeDirtyRect.formUnion(dirty)
             canvasRevision &+= 1
             onAudioCue?(.pencilScratch, 1.0)
@@ -367,17 +376,43 @@ public final class CanvasSession {
             onAudioCue?(.eraserScrub, 1.0)
 
         case .paintCan:
-            let pattern: Pattern16x16? = paintFillMode == .pattern ? activePattern : nil
-            let dirty = committedBuffer.floodFill(
-                startX: px,
-                startY: py,
-                fillColor: activeColor,
-                pattern: pattern
-            )
+            let dirty: DirtyRect
+            switch paintFillMode {
+            case .solid:
+                dirty = committedBuffer.floodFill(
+                    startX: px,
+                    startY: py,
+                    fillColor: activeColor,
+                    pattern: nil
+                )
+            case .pattern:
+                dirty = committedBuffer.floodFill(
+                    startX: px,
+                    startY: py,
+                    fillColor: activeColor,
+                    pattern: activePattern
+                )
+            case .linearGradient:
+                dirty = committedBuffer.floodFillGradient(
+                    startX: px,
+                    startY: py,
+                    startColor: activeColor,
+                    endColor: activeColor.gradientPartner(),
+                    radial: false
+                )
+            case .radialGradient:
+                dirty = committedBuffer.floodFillGradient(
+                    startX: px,
+                    startY: py,
+                    startColor: activeColor,
+                    endColor: activeColor.gradientPartner(),
+                    radial: true
+                )
+            }
             activeStrokeDirtyRect.formUnion(dirty)
             if let before = snapshotBeforeStroke, !activeStrokeDirtyRect.isEmpty {
                 undoStack.recordChange(
-                    label: "Paint Can",
+                    label: "Paint Can (\(paintFillMode.displayName))",
                     dirtyRect: activeStrokeDirtyRect,
                     before: before,
                     after: committedBuffer

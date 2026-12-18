@@ -182,6 +182,7 @@ public enum HiddenPictureID: String, CaseIterable, Identifiable, Sendable, Codab
 public enum MovingVanSelectionMode: String, CaseIterable, Identifiable, Sendable, Codable {
     case rectangle
     case lasso
+    case magicWand
 
     public var id: String { rawValue }
 
@@ -189,6 +190,7 @@ public enum MovingVanSelectionMode: String, CaseIterable, Identifiable, Sendable
         switch self {
         case .rectangle: "Box"
         case .lasso: "Lasso"
+        case .magicWand: "Magic Wand"
         }
     }
 }

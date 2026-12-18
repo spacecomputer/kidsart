@@ -40,15 +40,15 @@ public enum ToolID: String, CaseIterable, Identifiable, Sendable, Codable {
 
     public var spokenHelpText: String {
         switch self {
-        case .wackyPencil: "Wacky Pencil. Draw freehand lines, dots, dashes, or rainbow ink."
+        case .wackyPencil: "Wacky Pencil. Draw freehand lines, dots, dashes, chalk, rainbow, or sound art ink."
         case .line: "Line Tool. Drag to draw straight lines. Hold Shift to snap angles."
         case .rectangle: "Rectangle Tool. Drag to draw boxes. Hold Shift for a square."
         case .oval: "Oval Tool. Drag to draw circles and eggs. Hold Shift for a circle."
         case .wackyBrush: "Wacky Brush. Paint with 16 magic procedural tricks like bubbles, pine trees, and northern lights!"
         case .electricMixer: "Electric Mixer. Scramble, melt, swirl, or kaleido-fold your whole picture or brush area!"
-        case .paintCan: "Paint Can. Click inside any shape to pour color or patterns."
+        case .paintCan: "Paint Can. Click inside any shape to pour solid paint, patterns, or gradients."
         case .eraser: "Eraser. Scrub out mistakes, blow up the page with dynamite, or uncover a hidden picture!"
-        case .movingVan: "Moving Van. Draw a box or lasso around part of your picture and drive it somewhere new!"
+        case .movingVan: "Moving Van. Pick up part of your picture with a box, lasso, or magic wand and drive it somewhere new!"
         case .rubberStamp: "Rubber Stamp. Click or drag to stamp stickers. Hold Option or Shift for giant stamps!"
         case .talkingText: "Talking A B C. Stamp talking letters or type full sentences and hear them read aloud!"
         case .backgrounds: "Backgrounds. Pick coloring book pages to flood-fill or colorful Stampscapes!"
@@ -97,6 +97,7 @@ public enum PencilStyle: String, CaseIterable, Identifiable, Sendable, Codable {
     case solid
     case dashed
     case dotted
+    case chalk
     case rainbow
     case soundArt
 
@@ -107,6 +108,7 @@ public enum PencilStyle: String, CaseIterable, Identifiable, Sendable, Codable {
         case .solid: "Solid"
         case .dashed: "Dashed"
         case .dotted: "Dotted"
+        case .chalk: "Chalk"
         case .rainbow: "Rainbow"
         case .soundArt: "Sound Art"
         }
@@ -132,6 +134,8 @@ public enum ShapeFillMode: String, CaseIterable, Identifiable, Sendable, Codable
 public enum PaintFillMode: String, CaseIterable, Identifiable, Sendable, Codable {
     case solid
     case pattern
+    case linearGradient
+    case radialGradient
 
     public var id: String { rawValue }
 
@@ -139,6 +143,8 @@ public enum PaintFillMode: String, CaseIterable, Identifiable, Sendable, Codable
         switch self {
         case .solid: "Solid Paint"
         case .pattern: "Pattern Paint"
+        case .linearGradient: "Linear"
+        case .radialGradient: "Radial"
         }
     }
 }

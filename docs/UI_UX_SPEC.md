@@ -77,7 +77,7 @@ Selecting any tool in the Left Dock immediately swaps the Bottom Tray content:
 
 1. **Wacky Pencil:**
    * Stroke widths: `Thin (2px)`, `Medium (6px)`, `Thick (14px)`, `Jumbo (28px)`
-   * Line styles: Solid, Dashed, Dotted, Rainbow Ink, **Sound Art (Mic-Reactive)** *(planned enhancement: Chalk/Charcoal)*
+   * Line styles: Solid, Dashed, Dotted, **Chalk**, Rainbow Ink, **Sound Art (Mic-Reactive)**
 2. **Line / Rectangle / Oval:**
    * Stroke widths: `Thin`, `Medium`, `Thick`, `Jumbo`
    * Fill Mode (Rectangle & Oval): `Outline`, `Solid`, `Pattern`
@@ -89,14 +89,14 @@ Selecting any tool in the Left Dock immediately swaps the Bottom Tray content:
    * Scope toggle on left edge of tray: **Whole Page (Mega-Mixer)** (+ `"Mix Now!"` trigger) vs. **Mini Brush (Mini-Mixer)**
    * Preset tiles: *Scramble Tiles*, *Melt/Drip*, *Invert*, *Raindrops*, *Snowstorm*, *Kaleidoscope Fold*, *Swirl*, *Pixelate*, *Color Switcheroo*, *Hall of Mirrors*, *TV Static*, *Ocean Wave*
 5. **Paint Can:**
-   * Fill Mode: *Solid Paint*, *Pattern Paint* (with 16×16 pattern picker strip + `"Edit 16×16"` button) *(planned enhancement: Linear/Radial Gradient Fill)*
+   * Fill Mode: *Solid Paint*, *Pattern Paint* (with 16×16 pattern picker strip + `"Edit 16×16"` button), **Linear Gradient**, **Radial Gradient**
 6. **Eraser:**
    * Small Erasers: `Square` / `Round` × `Small`, `Medium`, `Big`
    * **Hidden Picture (Mystery Reveal)** 🔍: toggle + 4 mystery illustrations (*Butterfly*, *Rocket*, *Dino*, *Sailboat*)
    * **Big Screen-Clearing Erasers** (visually separated by a divider):
      * **Dynamite** 🧨, **Black Hole** 🕳️, **3-2-1 Blast** 🚀, **Giant Broom** 🧹, **Curtains** 🎭
 7. **Moving Van:**
-   * Selection Shape: *Box (Rectangle Marquee)*, *Lasso (Freehand)* *(planned enhancement: Magic Wand)*
+   * Selection Shape: *Box (Rectangle Marquee)*, *Lasso (Freehand)*, **Magic Wand (Contiguous Color)**
    * Quick action pill: *Copy Mode (`⌥`)* toggle + `"Drop Here"` button when a selection is floating
 8. **Rubber Stamp:**
    * Category pills: `Animals`, `Space`, `Dinos`, `Vehicles`, `Food`, `Nature`, `Monsters`, `My Stamps`

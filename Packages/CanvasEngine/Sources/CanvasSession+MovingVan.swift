@@ -18,6 +18,51 @@ extension CanvasSession {
             }
         }
 
+        if movingVanSelectionMode == .magicWand {
+            guard let region = committedBuffer.findContiguousRegion(startX: px, startY: py, tolerance: 18),
+                  region.bounds.width >= 2,
+                  region.bounds.height >= 2 else {
+                clearPreview()
+                return
+            }
+
+            let bounds = region.bounds
+            let mask = region.mask
+            let copyInsteadOfCut = movingVanCopyMode || sample.modifiers.option
+
+            snapshotBeforeMovingVan = PixelBuffer(copying: committedBuffer)
+            movingVanSourceRect = bounds
+            let lifted = PixelBuffer(width: bounds.width, height: bounds.height, fillColor: .clear)
+            for ly in 0..<bounds.height {
+                let rowOffset = ly * bounds.width
+                for lx in 0..<bounds.width where mask[rowOffset + lx] {
+                    let gx = bounds.minX + lx
+                    let gy = bounds.minY + ly
+                    lifted.setPixel(x: lx, y: ly, color: committedBuffer.pixel(x: gx, y: gy))
+                    if !copyInsteadOfCut {
+                        committedBuffer.setPixel(x: gx, y: gy, color: .white)
+                    }
+                }
+            }
+
+            let selection = MovingVanFloatingSelection(
+                pixels: lifted,
+                mask: mask,
+                originX: bounds.minX,
+                originY: bounds.minY
+            )
+            floatingSelection = selection
+            isDraggingFloatingSelection = true
+            movingVanDragOffset = (px - bounds.minX, py - bounds.minY)
+            previewBuffer.fillAll(with: .clear)
+            _ = selection.composite(into: previewBuffer, drawBorder: true)
+            hasPreviewContent = true
+            canvasRevision &+= 1
+            previewRevision &+= 1
+            onAudioCue?(.truckVroom, 0.9)
+            return
+        }
+
         // Start a brand new marquee or lasso selection
         strokeStartPoint = (sample.x, sample.y)
         lastPointerPoint = (sample.x, sample.y)

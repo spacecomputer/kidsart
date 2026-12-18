@@ -557,4 +557,130 @@ struct CanvasEngineTests {
         session.clearHoverPreview()
         #expect(!session.hasPreviewContent)
     }
+
+    @MainActor
+    @Test("v1.2.0: Wacky Pencil Chalk style renders porous paper-grain texture and undoes cleanly")
+    func v120ChalkPencilStrokeAndUndo() {
+        let session = CanvasSession(width: 160, height: 120)
+        session.selectTool(.wackyPencil)
+        session.pencilStyle = .chalk
+        session.strokeWidth = .thick
+        session.activeColor = RGBAColor(hex: 0x1D2B53)
+
+        session.beginPointer(PointerSample(x: 30, y: 60))
+        session.movePointer(PointerSample(x: 130, y: 60))
+        session.endPointer(PointerSample(x: 130, y: 60))
+
+        var paintedPixels = 0
+        var untouchedPaperPixels = 0
+        for y in 54...66 {
+            for x in 34...126 {
+                if session.committedBuffer.pixel(x: x, y: y) == .white {
+                    untouchedPaperPixels += 1
+                } else {
+                    paintedPixels += 1
+                }
+            }
+        }
+        #expect(paintedPixels > 200, "Chalk stroke should deposit substantial pigment along the stroke")
+        #expect(untouchedPaperPixels > 30, "Chalk stroke should preserve porous paper-tooth gaps")
+
+        session.undo()
+        for y in 50...70 {
+            for x in 20...140 {
+                #expect(session.committedBuffer.pixel(x: x, y: y) == .white)
+            }
+        }
+    }
+
+    @MainActor
+    @Test("v1.2.0: Paint Can Linear & Radial gradients stay enclosed, blend smoothly, and undo cleanly")
+    func v120PaintCanGradientFills() {
+        let session = CanvasSession(width: 160, height: 160)
+        session.selectTool(.rectangle)
+        session.shapeFillMode = .outline
+        session.strokeWidth = .medium
+        session.activeColor = .black
+        session.beginPointer(PointerSample(x: 20, y: 20))
+        session.endPointer(PointerSample(x: 120, y: 120))
+
+        // 1. Linear gradient inside the box
+        session.selectTool(.paintCan)
+        session.paintFillMode = .linearGradient
+        session.activeColor = RGBAColor(hex: 0xE52521)
+        session.beginPointer(PointerSample(x: 70, y: 70))
+        session.endPointer(PointerSample(x: 70, y: 70))
+
+        let topLinear = session.committedBuffer.pixel(x: 70, y: 26)
+        let midLinear = session.committedBuffer.pixel(x: 70, y: 70)
+        let botLinear = session.committedBuffer.pixel(x: 70, y: 114)
+        #expect(topLinear != botLinear)
+        #expect(midLinear != topLinear && midLinear != botLinear)
+        #expect(session.committedBuffer.pixel(x: 5, y: 5) == .white, "Gradient must not leak outside rectangle")
+
+        // Undo back to white interior before testing Radial gradient
+        session.undo()
+        #expect(session.committedBuffer.pixel(x: 70, y: 70) == .white)
+
+        // 2. Radial gradient inside the box
+        session.paintFillMode = .radialGradient
+        session.activeColor = RGBAColor(hex: 0x0066FF)
+        session.beginPointer(PointerSample(x: 70, y: 70))
+        session.endPointer(PointerSample(x: 70, y: 70))
+
+        let centerRadial = session.committedBuffer.pixel(x: 70, y: 70)
+        let edgeRadial = session.committedBuffer.pixel(x: 26, y: 26)
+        #expect(centerRadial != edgeRadial)
+        #expect(session.committedBuffer.pixel(x: 145, y: 145) == .white)
+
+        session.undo()
+        #expect(session.committedBuffer.pixel(x: 70, y: 70) == .white)
+    }
+
+    @MainActor
+    @Test("v1.2.0: Moving Van Magic Wand lifts contiguous shape without clobbering background and undoes cleanly")
+    func v120MovingVanMagicWand() {
+        let session = CanvasSession(width: 240, height: 180)
+        let red = RGBAColor(hex: 0xE52521)
+        let blue = RGBAColor(hex: 0x0066FF)
+
+        // Draw a red oval on the left
+        session.selectTool(.oval)
+        session.shapeFillMode = .solidFill
+        session.activeColor = red
+        session.beginPointer(PointerSample(x: 20, y: 40))
+        session.endPointer(PointerSample(x: 80, y: 100))
+        #expect(session.committedBuffer.pixel(x: 50, y: 70) == red)
+
+        // Draw a blue rectangle on the right where we'll drive the red oval nearby
+        session.selectTool(.rectangle)
+        session.shapeFillMode = .solidFill
+        session.activeColor = blue
+        session.beginPointer(PointerSample(x: 110, y: 40))
+        session.endPointer(PointerSample(x: 180, y: 100))
+        #expect(session.committedBuffer.pixel(x: 115, y: 45) == blue)
+
+        // Magic Wand click on the red oval and drag +90px right over the blue rectangle
+        session.selectTool(.movingVan)
+        session.movingVanSelectionMode = .magicWand
+        session.movingVanCopyMode = false
+        session.beginPointer(PointerSample(x: 50, y: 70))
+        #expect(session.floatingSelection != nil)
+        #expect(session.committedBuffer.pixel(x: 50, y: 70) == .white)
+
+        session.movePointer(PointerSample(x: 140, y: 70))
+        session.endPointer(PointerSample(x: 140, y: 70))
+        session.commitFloatingSelectionIfNeeded()
+
+        // Red oval center moved to (140, 70), while blue rectangle's top-left corner at (115, 45)
+        // stays blue because Magic Wand masked out the oval's transparent bounding corners!
+        #expect(session.committedBuffer.pixel(x: 140, y: 70) == red)
+        #expect(session.committedBuffer.pixel(x: 115, y: 45) == blue)
+        #expect(session.committedBuffer.pixel(x: 50, y: 70) == .white)
+
+        // Undo Guy restores red oval back to (50, 70) and leaves blue rectangle intact at (140, 70)
+        session.undo()
+        #expect(session.committedBuffer.pixel(x: 50, y: 70) == red)
+        #expect(session.committedBuffer.pixel(x: 140, y: 70) == blue)
+    }
 }

@@ -256,7 +256,12 @@ public struct BottomOptionsTray: View {
                     title: mode.displayName,
                     isSelected: session.movingVanSelectionMode == mode
                 ) {
-                    Image(systemName: mode == .rectangle ? "rectangle.dashed" : "lasso")
+                    let symbolName: String = switch mode {
+                    case .rectangle: "rectangle.dashed"
+                    case .lasso: "lasso"
+                    case .magicWand: "wand.and.stars"
+                    }
+                    Image(systemName: symbolName)
                         .font(.system(size: 20, weight: .semibold))
                 } action: {
                     session.movingVanSelectionMode = mode
@@ -286,7 +291,12 @@ public struct BottomOptionsTray: View {
                 }
                 .buttonStyle(.borderedProminent)
             } else {
-                infoBadge(icon: "box.truck.fill", text: "Drag to select, then drag to drive it!")
+                infoBadge(
+                    icon: session.movingVanSelectionMode == .magicWand ? "wand.and.stars" : "box.truck.fill",
+                    text: session.movingVanSelectionMode == .magicWand
+                        ? "Click any colored shape to pick it up and drive it!"
+                        : "Drag to select, then drag to drive it!"
+                )
             }
         }
     }
@@ -581,6 +591,19 @@ public struct BottomOptionsTray: View {
                             Circle().fill(session.activeColor.swiftUIColor).frame(width: 6, height: 6)
                             Circle().fill(session.activeColor.swiftUIColor).frame(width: 6, height: 6)
                         }
+                    case .chalk:
+                        ZStack {
+                            Capsule()
+                                .fill(session.activeColor.swiftUIColor.opacity(0.65))
+                                .frame(width: 34, height: 9)
+                            HStack(spacing: 3) {
+                                Circle().fill(.white.opacity(0.75)).frame(width: 2.5, height: 2.5).offset(y: -1.5)
+                                Circle().fill(.white.opacity(0.65)).frame(width: 2, height: 2).offset(y: 1.5)
+                                Circle().fill(.white.opacity(0.8)).frame(width: 2.5, height: 2.5).offset(y: -1)
+                                Circle().fill(.white.opacity(0.7)).frame(width: 2, height: 2).offset(y: 2)
+                                Circle().fill(.white.opacity(0.75)).frame(width: 2.5, height: 2.5).offset(y: -1.5)
+                            }
+                        }
                     case .rainbow:
                         Capsule()
                             .fill(
@@ -651,17 +674,41 @@ public struct BottomOptionsTray: View {
                     title: mode.displayName,
                     isSelected: session.paintFillMode == mode
                 ) {
-                    if mode == .solid {
+                    let primary = session.activeColor.swiftUIColor
+                    let partner = session.activeColor.gradientPartner().swiftUIColor
+                    switch mode {
+                    case .solid:
                         RoundedRectangle(cornerRadius: 4)
-                            .fill(session.activeColor.swiftUIColor)
+                            .fill(primary)
                             .frame(width: 30, height: 26)
-                    } else {
+                    case .pattern:
                         PatternThumbnailView(
                             pattern: session.activePattern,
                             foreground: session.activeColor
                         )
                         .frame(width: 30, height: 26)
                         .clipShape(RoundedRectangle(cornerRadius: 4))
+                    case .linearGradient:
+                        RoundedRectangle(cornerRadius: 4)
+                            .fill(
+                                LinearGradient(
+                                    colors: [primary, partner],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                            )
+                            .frame(width: 30, height: 26)
+                    case .radialGradient:
+                        RoundedRectangle(cornerRadius: 4)
+                            .fill(
+                                RadialGradient(
+                                    colors: [primary, partner],
+                                    center: .center,
+                                    startRadius: 1,
+                                    endRadius: 18
+                                )
+                            )
+                            .frame(width: 30, height: 26)
                     }
                 } action: {
                     session.paintFillMode = mode

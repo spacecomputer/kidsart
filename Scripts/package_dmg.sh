@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Builds an optimized Release KidsArt.app bundle and packages it into a compressed
-# drag-to-Applications macOS DMG installer (`build/KidsArt-1.1.0.dmg`).
+# drag-to-Applications macOS DMG installer (`build/KidsArt-<version>.dmg`).
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT_DIR"
@@ -19,12 +19,20 @@ ln -s /Applications "$STAGING_DIR/Applications"
 
 rm -f "$DMG_PATH"
 echo "Creating compressed DMG at $DMG_PATH..."
-hdiutil create \
-    -volname "KidsArt ${VERSION}" \
-    -srcfolder "$STAGING_DIR" \
-    -ov \
-    -format UDZO \
-    "$DMG_PATH" >/dev/null
+if diskutil help image create from >/dev/null 2>&1; then
+    diskutil image create from \
+        --format UDZO \
+        --volumeName "KidsArt ${VERSION}" \
+        "$STAGING_DIR" \
+        "$DMG_PATH" >/dev/null
+else
+    hdiutil create \
+        -volname "KidsArt ${VERSION}" \
+        -srcfolder "$STAGING_DIR" \
+        -ov \
+        -format UDZO \
+        "$DMG_PATH" >/dev/null
+fi
 
 ls -lh "$DMG_PATH"
 echo "Installer ready: $DMG_PATH"
