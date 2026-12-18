@@ -158,7 +158,7 @@ public enum StudioMediaExporter {
 
         // Write clean-room synthesized AAC soundtrack matching exact video duration
         if let aInput = audioInput, soundtrack != .none {
-            let totalDuration = max(0.5, Double(frames.count) / Double(safeFPS))
+            let totalDuration = max(0.05, Double(frames.count) / Double(safeFPS))
             let totalSamples = Int((totalDuration * sampleRate).rounded())
             let chunkSize = 4096
             var writtenSamples = 0
@@ -174,7 +174,11 @@ public enum StudioMediaExporter {
                     sampleCount: count,
                     sampleRate: sampleRate
                 ) {
-                    _ = aInput.append(sampleBuf)
+                    if !aInput.append(sampleBuf) {
+                        throw StudioExportError.writerFailed(
+                            writer.error?.localizedDescription ?? "Failed appending synthesized audio samples."
+                        )
+                    }
                 }
                 writtenSamples += count
             }

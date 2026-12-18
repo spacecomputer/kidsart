@@ -80,6 +80,26 @@ public struct StudioStatusBannerView: View {
     }
 }
 
+/// Compact shared soundtrack selector for MP4 exports across all 4 Studio modules.
+public struct StudioSoundtrackPicker: View {
+    @Binding public var selection: StudioSoundtrackStyle
+
+    public init(selection: Binding<StudioSoundtrackStyle>) {
+        self._selection = selection
+    }
+
+    public var body: some View {
+        Picker("Music", selection: $selection) {
+            ForEach(StudioSoundtrackStyle.allCases) { style in
+                Text(style.displayName).tag(style)
+            }
+        }
+        .labelsHidden()
+        .frame(width: 118)
+        .help("Background soundtrack muxed into exported MP4 movies")
+    }
+}
+
 @MainActor
 public enum StudioExportPanels {
     public static func pickSaveURL(contentType: UTType, defaultFileName: String) -> URL? {

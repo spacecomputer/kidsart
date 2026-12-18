@@ -177,11 +177,7 @@ public final class CanvasSession {
         eyedropperActive = false
         activeTool = tool
         onAudioCue?(.toolSelect, 1.0)
-        if !tool.isImplemented {
-            lastStatusBanner = "\(tool.displayName) arrives in Milestone 2!"
-        } else {
-            lastStatusBanner = nil
-        }
+        lastStatusBanner = nil
     }
 
     public func triggerIdeaMachine() {

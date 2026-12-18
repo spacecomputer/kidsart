@@ -12,6 +12,8 @@ public struct MetalCanvasView: NSViewRepresentable {
     public let useCrispNearestSampling: Bool
     public let activeTool: ToolID
     public let eyedropperActive: Bool
+    public let textToolMode: TextToolMode
+    public let hasFloatingSelection: Bool
 
     public init(
         session: CanvasSession,
@@ -19,7 +21,9 @@ public struct MetalCanvasView: NSViewRepresentable {
         previewRevision: UInt64,
         useCrispNearestSampling: Bool,
         activeTool: ToolID,
-        eyedropperActive: Bool
+        eyedropperActive: Bool,
+        textToolMode: TextToolMode = .talkingAlphabet,
+        hasFloatingSelection: Bool = false
     ) {
         self.session = session
         self.canvasRevision = canvasRevision
@@ -27,6 +31,8 @@ public struct MetalCanvasView: NSViewRepresentable {
         self.useCrispNearestSampling = useCrispNearestSampling
         self.activeTool = activeTool
         self.eyedropperActive = eyedropperActive
+        self.textToolMode = textToolMode
+        self.hasFloatingSelection = hasFloatingSelection
     }
 
     public func makeNSView(context: Context) -> CanvasMTKHostView {
@@ -316,6 +322,19 @@ public final class CanvasMTKHostView: MTKView, MTKViewDelegate {
         guard !session.isTypewriterBoxVisible else {
             super.keyDown(with: event)
             return
+        }
+        // Moving Van floating selection keyboard controls: Escape cancels, Delete/Backspace discards.
+        if session.floatingSelection != nil {
+            if event.keyCode == 53 { // Escape
+                session.cancelFloatingSelection()
+                syncFromSession()
+                return
+            }
+            if event.keyCode == 51 || event.keyCode == 117 { // Backspace / Forward Delete
+                session.deleteFloatingSelection()
+                syncFromSession()
+                return
+            }
         }
         // Ignore modifier chords (e.g. Cmd+C, Cmd+N, Cmd+R) so menu commands pass through.
         let nonShiftModifiers = event.modifierFlags.intersection([.command, .control, .option])

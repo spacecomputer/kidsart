@@ -15,6 +15,7 @@ public struct StampimatorWorkspaceView: View {
     @State private var statusMessage: String?
     @State private var isExporting: Bool = false
     @State private var isRecordingPath: Bool = false
+    @State private var selectedSoundtrack: StudioSoundtrackStyle = .playfulMarimba
 
     public init(
         stampimator: StampimatorSession,
@@ -239,13 +240,16 @@ public struct StampimatorWorkspaceView: View {
                 .buttonStyle(.bordered)
                 .disabled(isExporting)
 
+                StudioSoundtrackPicker(selection: $selectedSoundtrack)
+
                 Button("Export MP4") {
                     guard let url = StudioExportPanels.pickSaveURL(contentType: .mpeg4Movie, defaultFileName: "Stampimator.mp4") else { return }
                     let frames = stampimator.renderLoopFrames(frameCount: 30, stampLibrary: paintSession.stampLibrary)
+                    let soundtrack = selectedSoundtrack
                     isExporting = true
                     statusMessage = "Exporting Stampimator MP4…"
                     Task {
-                        statusMessage = await StudioExportPanels.exportMP4Async(frames: frames, fps: 12, to: url)
+                        statusMessage = await StudioExportPanels.exportMP4Async(frames: frames, fps: 12, soundtrack: soundtrack, to: url)
                         isExporting = false
                     }
                 }

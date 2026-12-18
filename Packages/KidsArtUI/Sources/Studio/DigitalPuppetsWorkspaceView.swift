@@ -11,6 +11,7 @@ public struct DigitalPuppetsWorkspaceView: View {
     @State private var tickRevision: UInt64 = 0
     @State private var statusMessage: String?
     @State private var isExporting: Bool = false
+    @State private var selectedSoundtrack: StudioSoundtrackStyle = .playfulMarimba
     @FocusState private var isStageFocused: Bool
 
     public init(
@@ -199,13 +200,16 @@ public struct DigitalPuppetsWorkspaceView: View {
                 .buttonStyle(.bordered)
                 .disabled(isExporting)
 
+                StudioSoundtrackPicker(selection: $selectedSoundtrack)
+
                 Button("MP4") {
                     guard let url = StudioExportPanels.pickSaveURL(contentType: .mpeg4Movie, defaultFileName: "PuppetShow.mp4") else { return }
                     let frames = puppets.renderPerformanceFrames(fps: 10)
+                    let soundtrack = selectedSoundtrack
                     isExporting = true
                     statusMessage = "Exporting Puppet MP4…"
                     Task {
-                        statusMessage = await StudioExportPanels.exportMP4Async(frames: frames, fps: 10, to: url)
+                        statusMessage = await StudioExportPanels.exportMP4Async(frames: frames, fps: 10, soundtrack: soundtrack, to: url)
                         isExporting = false
                     }
                 }

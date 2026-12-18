@@ -22,6 +22,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         return .terminateNow
     }
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        guard let first = urls.first else { return }
+        NotificationCenter.default.post(name: .kidsArtOpenURL, object: first)
+    }
 }
 
 @main

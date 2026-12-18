@@ -9,7 +9,7 @@
 ### 1.1 Toolchain Requirements
 * **Hardware:** Apple Silicon Mac (M1 or newer) recommended; Universal Binary (`arm64` + `x86_64`) builds supported for Intel Macs still on macOS 15+.
 * **OS:** macOS 15 (Sequoia), macOS 26 (Tahoe), or macOS 27+.
-* **IDE & Compiler:** Xcode 16.3+ / Xcode 26+ with **Swift 6.2+** toolchain.
+* **IDE & Compiler:** Xcode 16.3+ / Xcode 27+ with **Swift 6.2+** toolchain.
 * **No External Heavy Dependencies:** Built purely on Apple system frameworks (`SwiftUI`, `AppKit`, `Metal`, `MetalKit`, `CoreImage`, `AVFoundation`, `Accelerate`, `ImageIO`, `UniformTypeIdentifiers`) so `git clone` -> `open KidsArt.xcodeproj` (or `swift test`) works out of the box with zero third-party dependency headaches.
 
 ### 1.2 Recommended Project Bootstrap Steps (First Commit Scaffold)
@@ -55,6 +55,14 @@
 * [x] **Digital Puppets (`StudioTimeline`):** Keyboard-performed live puppet theater (*Robo-Bop*, *Barnaby Monster*, *Pip Astro-Cat*) with 8 live pose/disco actions (`A/D/W/S/Space/J/K/L`) and performance recording.
 * [x] **SlideShow & Wacky TV:** Storyboard sequencer combining Paint, Moopies, Stampimator, and Puppet clips with 6 transitions (`Cut`, `Dissolve`, `Wipe`, `Iris`, `Checker`, `Curtains`), spoken slide narration, retro **Wacky TV** playback effects (`Normal`, `Reverse`, `Upside Down`, `Mirror`, `Kaleido`, `0.5×/1×/2×` speed), and **Animated GIF (`ImageIO`) + H.264 `.mp4` (`AVAssetWriter`) export**.
 * [x] Native macOS `.app` bundle packager (`Packaging/Info.plist`, `Scripts/build_app.sh`) and GitHub Actions CI (`.github/workflows/ci.yml`). *(Notarization & Homebrew Cask submission ready once signed with a Developer ID certificate.)*
+
+### Milestone 4 — Studio Delights, 100% UI/UX Spec Parity & Release Polish (`v1.1.0` – `v1.2.1`) — *Implemented*
+**Goal:** Complete every remaining feature in `UI_UX_SPEC.md`, add Studio project persistence & music, and ship a polished macOS DMG installer.
+* [x] **`.kidshow` Storyboard Projects:** Full save/open package bundle codec (`SlideShowBundleCodec`), UTType registration, Finder double-click (`.onOpenURL` / `application(_:open:)`), workspace-aware `⌘S`/`⌘O`, inline slide title editing, and off-main-thread PNG decoding.
+* [x] **Synthesized AAC Soundtracks for MP4 Exports:** Clean-room 44.1 kHz AAC soundtrack muxing (`No Music`, `Playful Marimba`, `Retro Chiptune`, `Space Synth`) across SlideShow, Moopies, Stampimator, and Digital Puppets.
+* [x] **Custom Puppet Colors:** One-click color swatch customization for all 3 Digital Puppets.
+* [x] **100% UI/UX Spec Parity:** Added **Wacky Pencil → Chalk** (deterministic porous paper-grain stippling), **Paint Can → Linear & Radial Gradients** (smooth enclosed gradient fills), and **Moving Van → Magic Wand** (contiguous masked region lifting with blank-canvas guard, Copy mode, and `Esc`/`Delete` keyboard controls).
+* [x] **macOS Distribution Polish:** Clean-room `AppIcon.icns` generator (`Scripts/generate_icon.swift`), modern `diskutil image create` DMG packager (`Scripts/package_dmg.sh`), `MIT` `LICENSE`, `CONTRIBUTING.md`, and **54 automated Swift Testing tests** running in CI.
 
 ---
 

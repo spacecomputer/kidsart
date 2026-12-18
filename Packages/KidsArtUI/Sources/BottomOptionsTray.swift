@@ -113,20 +113,8 @@ public struct BottomOptionsTray: View {
             }
             .buttonStyle(.borderedProminent)
 
-        default:
-            HStack(spacing: 8) {
-                Image(systemName: session.activeTool.systemSymbolName)
-                    .font(.title2)
-                    .foregroundStyle(.orange)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(session.activeTool.displayName)
-                        .font(.headline)
-                    Text("Scheduled for Milestone 2 in the 2027 roadmap.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .padding(.horizontal, 8)
+        case .help:
+            infoBadge(icon: "questionmark.circle.fill", text: "Help Mode: Click any tool on the left to hear what it does!")
         }
     }
 

@@ -114,14 +114,7 @@ public struct SlideShowWorkspaceView: View {
 
                 Spacer()
 
-                Picker("Music", selection: $selectedSoundtrack) {
-                    ForEach(StudioSoundtrackStyle.allCases) { style in
-                        Text(style.displayName).tag(style)
-                    }
-                }
-                .labelsHidden()
-                .frame(width: 118)
-                .help("Background soundtrack muxed into exported MP4 movies")
+                StudioSoundtrackPicker(selection: $selectedSoundtrack)
 
                 Button {
                     let timeline = slideShow.buildFlattenedTimeline(fps: 10)
@@ -205,9 +198,19 @@ public struct SlideShowWorkspaceView: View {
             // Selected Slide Inspector Bar
             if let selIdx = slideShow.slides.firstIndex(where: { $0.id == slideShow.selectedSlideID }) {
                 Divider()
-                HStack(spacing: 14) {
-                    Text("Slide #\(selIdx + 1)")
+                HStack(spacing: 12) {
+                    Text("#\(selIdx + 1)")
                         .font(.headline)
+
+                    TextField(
+                        "Slide title",
+                        text: Binding(
+                            get: { slideShow.slides[selIdx].title },
+                            set: { slideShow.slides[selIdx].title = $0 }
+                        )
+                    )
+                    .textFieldStyle(.roundedBorder)
+                    .frame(width: 130)
 
                     Picker("Transition", selection: Binding(
                         get: { slideShow.slides[selIdx].transition },
@@ -217,7 +220,7 @@ public struct SlideShowWorkspaceView: View {
                             Text(tr.displayName).tag(tr)
                         }
                     }
-                    .frame(width: 185)
+                    .frame(width: 175)
 
                     HStack(spacing: 4) {
                         Text("Time \(String(format: "%.1fs", slideShow.slides[selIdx].durationSeconds))")
@@ -253,6 +256,13 @@ public struct SlideShowWorkspaceView: View {
                 .padding(.horizontal, 14)
                 .frame(height: 58)
                 .background(Color(nsColor: .windowBackgroundColor))
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .kidsArtSaveSlideShow)) { _ in
+            if slideShow.slides.isEmpty {
+                statusMessage = "Add at least one slide before saving a .kidshow project!"
+            } else {
+                saveSlideShowBundle()
             }
         }
         .sheet(isPresented: $showWackyTV) {
@@ -293,14 +303,22 @@ public struct SlideShowWorkspaceView: View {
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = true
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        do {
-            let loaded = try SlideShowBundleCodec.readBundle(from: url)
-            slideShow.slides = loaded
-            slideShow.selectedSlideID = loaded.first?.id
-            audioEngine.playCue(.backgroundChime)
-            statusMessage = "Opened \(url.lastPathComponent) (\(loaded.count) slides)!"
-        } catch {
-            statusMessage = "Could not open storyboard: \(error.localizedDescription)"
+        isExporting = true
+        statusMessage = "Opening \(url.lastPathComponent)…"
+        Task {
+            let result: Result<[SlideShowItem], Error> = await Task.detached(priority: .userInitiated) {
+                Result { try SlideShowBundleCodec.readBundle(from: url) }
+            }.value
+            switch result {
+            case .success(let loaded):
+                slideShow.slides = loaded
+                slideShow.selectedSlideID = loaded.first?.id
+                audioEngine.playCue(.backgroundChime)
+                statusMessage = "Opened \(url.lastPathComponent) (\(loaded.count) slides)!"
+            case .failure(let error):
+                statusMessage = "Could not open storyboard: \(error.localizedDescription)"
+            }
+            isExporting = false
         }
     }
 
@@ -313,23 +331,37 @@ public struct SlideShowWorkspaceView: View {
         panel.allowsMultipleSelection = true
         panel.canChooseDirectories = true
         guard panel.runModal() == .OK else { return }
+        let urls = panel.urls
+        guard !urls.isEmpty else { return }
 
-        var importedCount = 0
-        for url in panel.urls {
-            let name = url.deletingPathExtension().lastPathComponent
-            if url.pathExtension.lowercased() == "png" {
-                if let data = try? Data(contentsOf: url), let buf = PixelBuffer.fromPNGData(data) {
-                    slideShow.addPaintingSlide(from: buf, title: name)
-                    importedCount += 1
+        isExporting = true
+        statusMessage = "Importing slides…"
+        Task {
+            let decoded: [(String, PixelBuffer)] = await Task.detached(priority: .userInitiated) {
+                var items: [(String, PixelBuffer)] = []
+                for url in urls {
+                    let name = url.deletingPathExtension().lastPathComponent
+                    if url.pathExtension.lowercased() == "png" {
+                        if let data = try? Data(contentsOf: url), let buf = PixelBuffer.fromPNGData(data) {
+                            items.append((name, buf))
+                        }
+                    } else if let (buf, _) = try? KidsArtBundleCodec.readBundle(from: url) {
+                        items.append((name, buf))
+                    }
                 }
-            } else if let (buf, _) = try? KidsArtBundleCodec.readBundle(from: url) {
+                return items
+            }.value
+
+            for (name, buf) in decoded {
                 slideShow.addPaintingSlide(from: buf, title: name)
-                importedCount += 1
             }
-        }
-        if importedCount > 0 {
-            audioEngine.playCue(.cameraShutter)
-            statusMessage = "Imported \(importedCount) slide\(importedCount == 1 ? "" : "s")!"
+            if !decoded.isEmpty {
+                audioEngine.playCue(.cameraShutter)
+                statusMessage = "Imported \(decoded.count) slide\(decoded.count == 1 ? "" : "s")!"
+            } else {
+                statusMessage = "No valid .kidart or .png images found."
+            }
+            isExporting = false
         }
     }
 

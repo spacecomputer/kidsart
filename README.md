@@ -25,16 +25,17 @@
 | **[Audit & Milestone 2 Blueprint](docs/AUDIT_AND_MILESTONE2_PLAN.md)** | Engineers & Reviewers | Post-Milestone 1 audit report, bug fixes & refactoring summary, and Milestone 2 (`v0.3.0-rc`) engineering blueprint. |
 | **[Milestone 2 Audit & Fix Plan](docs/MILESTONE2_AUDIT_AND_FIX_PLAN.md)** | Engineers & QA | Deep Milestone 2 audit findings (autosave debounce, TCC mic bundle guard, kiosk fullscreen, Typewriter UX, pattern contrast) and completed hardening sprint. |
 | **[Milestone 3 Audit & Fix Plan](docs/MILESTONE3_AUDIT_AND_FIX_PLAN.md)** | Engineers & QA | Post-v1.0.0 Studio audit findings (off-main-thread GIF/MP4 export, Puppet backdrop cache & focus, Wacky TV narration guard, SlideShow file import) and v1.0.0 hardening plan. |
+| **[Milestone 4 Audit & Fix Plan](docs/MILESTONE4_AUDIT_AND_FIX_PLAN.md)** | Engineers & QA | Post-v1.1/v1.2 audit findings (Finder `.kidart`/`.kidshow` open, workspace-aware `⌘S`, Magic Wand background guard + `Esc`/`Delete`, async `.kidshow` open/import, Studio soundtrack pickers) and `v1.2.1` hardening plan. |
 
 ---
 
 ## Quick Start for Contributors
 
-1. **Run KidsArt Studio (`v1.2.0` — 100% UI/UX Spec Parity, Full 5-Module Studio Suite, All 14 Classic Tools, `.kidshow` Projects & AAC Soundtracks!) Right Now:**
+1. **Run KidsArt Studio (`v1.2.1` — 100% UI/UX Spec Parity, Full 5-Module Studio Suite, All 14 Classic Tools, `.kidshow` Projects & AAC Soundtracks!) Right Now:**
    ```bash
-   swift test                       # Runs all 45 tests across Core, ProceduralBrushes, StampKit, CanvasEngine, StudioTimeline, AudioEngine
+   swift test                       # Runs all 54 tests across Core, ProceduralBrushes, StampKit, CanvasEngine, StudioTimeline, AudioEngine
    ./Scripts/build_app.sh release   # Builds optimized native KidsArt.app bundle (with AppIcon.icns, mic Info.plist & .kidart/.kidshow UTTypes)
-   ./Scripts/package_dmg.sh         # Packages drag-to-Applications build/KidsArt-1.2.0.dmg installer
+   ./Scripts/package_dmg.sh         # Packages drag-to-Applications build/KidsArt-1.2.1.dmg installer
    open build/KidsArt.app           # Launches KidsArt Studio as a native macOS app
    ```
    See [CONTRIBUTING.md](CONTRIBUTING.md) and [LICENSE](LICENSE) (MIT) to get involved!

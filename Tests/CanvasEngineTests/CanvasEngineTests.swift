@@ -683,4 +683,113 @@ struct CanvasEngineTests {
         #expect(session.committedBuffer.pixel(x: 50, y: 70) == red)
         #expect(session.committedBuffer.pixel(x: 140, y: 70) == blue)
     }
+
+    @MainActor
+    @Test("v1.2.1: Magic Wand Copy mode clones shape while preserving original pixels")
+    func v121MagicWandCopyMode() {
+        let session = CanvasSession(width: 220, height: 140)
+        let green = RGBAColor(hex: 0x2ECC40)
+
+        session.selectTool(.oval)
+        session.shapeFillMode = .solidFill
+        session.activeColor = green
+        session.beginPointer(PointerSample(x: 20, y: 30))
+        session.endPointer(PointerSample(x: 70, y: 80))
+
+        session.selectTool(.movingVan)
+        session.movingVanSelectionMode = .magicWand
+        session.movingVanCopyMode = true
+        session.beginPointer(PointerSample(x: 45, y: 55))
+        #expect(session.floatingSelection != nil)
+        // Copy mode leaves the original green oval untouched!
+        #expect(session.committedBuffer.pixel(x: 45, y: 55) == green)
+
+        session.movePointer(PointerSample(x: 150, y: 55))
+        session.endPointer(PointerSample(x: 150, y: 55))
+        session.commitFloatingSelectionIfNeeded()
+
+        #expect(session.committedBuffer.pixel(x: 45, y: 55) == green)
+        #expect(session.committedBuffer.pixel(x: 150, y: 55) == green)
+    }
+
+    @MainActor
+    @Test("v1.2.1: Magic Wand refuses lifting blank full-canvas white background")
+    func v121MagicWandBlankBackgroundGuard() {
+        let session = CanvasSession(width: 160, height: 120)
+        session.selectTool(.movingVan)
+        session.movingVanSelectionMode = .magicWand
+        session.beginPointer(PointerSample(x: 80, y: 60))
+
+        #expect(session.floatingSelection == nil, "Magic Wand should not lift full blank white paper background")
+        #expect(session.lastStatusBanner != nil)
+    }
+
+    @MainActor
+    @Test("v1.2.1: Moving Van Escape cancels cleanly without Undo entry and Delete removes with Undo rescue")
+    func v121MovingVanCancelAndDelete() {
+        let session = CanvasSession(width: 200, height: 140)
+        let orange = RGBAColor(hex: 0xFF7B00)
+
+        session.selectTool(.rectangle)
+        session.shapeFillMode = .solidFill
+        session.activeColor = orange
+        session.beginPointer(PointerSample(x: 30, y: 30))
+        session.endPointer(PointerSample(x: 80, y: 80))
+        let undoCountBeforeVan = session.undoStack.undoCount
+
+        // 1. Lift with Magic Wand, drag away, then Cancel (Escape) -> restores exact pixels & no new Undo entry
+        session.selectTool(.movingVan)
+        session.movingVanSelectionMode = .magicWand
+        session.beginPointer(PointerSample(x: 55, y: 55))
+        session.movePointer(PointerSample(x: 140, y: 55))
+        session.endPointer(PointerSample(x: 140, y: 55))
+        #expect(session.floatingSelection != nil)
+
+        session.cancelFloatingSelection()
+        #expect(session.floatingSelection == nil)
+        #expect(session.committedBuffer.pixel(x: 55, y: 55) == orange)
+        #expect(session.committedBuffer.pixel(x: 140, y: 55) == .white)
+        #expect(session.undoStack.undoCount == undoCountBeforeVan)
+
+        // 2. Lift again and Delete -> clears shape and Undo Guy rescues it!
+        session.beginPointer(PointerSample(x: 55, y: 55))
+        session.endPointer(PointerSample(x: 55, y: 55))
+        session.deleteFloatingSelection()
+        #expect(session.floatingSelection == nil)
+        #expect(session.committedBuffer.pixel(x: 55, y: 55) == .white)
+        #expect(session.undoStack.undoCount == undoCountBeforeVan + 1)
+
+        session.undo()
+        #expect(session.committedBuffer.pixel(x: 55, y: 55) == orange)
+    }
+
+    @MainActor
+    @Test("v1.2.1: Thin 2px Chalk deposits visible grain and Paint Can Gradient handles out-of-bounds safely")
+    func v121ThinChalkAndGradientBoundsSafety() {
+        let session = CanvasSession(width: 120, height: 100)
+        session.selectTool(.wackyPencil)
+        session.pencilStyle = .chalk
+        session.strokeWidth = .thin
+        session.activeColor = .black
+
+        session.beginPointer(PointerSample(x: 20, y: 50))
+        session.movePointer(PointerSample(x: 90, y: 50))
+        session.endPointer(PointerSample(x: 90, y: 50))
+
+        var painted = 0
+        for y in 46...54 {
+            for x in 20...90 where session.committedBuffer.pixel(x: x, y: y) != .white {
+                painted += 1
+            }
+        }
+        #expect(painted > 40, "Thin 2px Chalk stroke should still visibly render paper grain")
+
+        // Out-of-bounds Paint Can Gradient click should be a safe no-op
+        let bytesBefore = session.committedBuffer.bytes
+        session.selectTool(.paintCan)
+        session.paintFillMode = .radialGradient
+        session.beginPointer(PointerSample(x: -25, y: 500))
+        session.endPointer(PointerSample(x: -25, y: 500))
+        #expect(session.committedBuffer.bytes == bytesBefore)
+    }
 }

@@ -20,6 +20,8 @@
 ```text
 kidsart/
 ├── README.md
+├── LICENSE                           # MIT License
+├── CONTRIBUTING.md                   # Clean-room contributor guidelines
 ├── Package.swift                     # Root Swift 6.2+ multi-target package (macOS 15+)
 ├── docs/
 │   ├── RESEARCH_KID_PIX.md
@@ -27,21 +29,26 @@ kidsart/
 │   ├── UI_UX_SPEC.md
 │   ├── DEVELOPMENT_ROADMAP.md
 │   ├── AUDIT_AND_MILESTONE2_PLAN.md
-│   └── MILESTONE2_AUDIT_AND_FIX_PLAN.md
+│   ├── MILESTONE2_AUDIT_AND_FIX_PLAN.md
+│   ├── MILESTONE3_AUDIT_AND_FIX_PLAN.md
+│   └── MILESTONE4_AUDIT_AND_FIX_PLAN.md
 ├── Packaging/
-│   └── Info.plist                    # App bundle metadata, NSMicrophoneUsageDescription, .kidart UTType
+│   ├── Info.plist                    # App bundle metadata, NSMicrophoneUsageDescription, .kidart & .kidshow UTTypes
+│   └── AppIcon.icns                  # Clean-room generated macOS app icon bundle
 ├── Scripts/
-│   └── build_app.sh                  # Packages native macOS build/KidsArt.app bundle
+│   ├── build_app.sh                  # Packages native macOS build/KidsArt.app bundle
+│   ├── generate_icon.swift           # Clean-room vector/raster AppIcon.icns generator
+│   └── package_dmg.sh                # Creates compressed drag-to-Applications DMG (diskutil / hdiutil)
 ├── .github/workflows/
-│   └── ci.yml                        # macOS CI running swift test & release app bundle build
-├── App/                              # Native macOS @main executable target & menu bar commands (incl. Switcheroo ⌘1–⌘5)
+│   └── ci.yml                        # macOS CI running swift test, release app bundle build & DMG packaging
+├── App/                              # Native macOS @main executable target, Finder open URLs & Switcheroo menus (⌘1–⌘5)
 │   └── KidsArtApp.swift
 ├── Packages/
-│   ├── KidsArtCore/                  # ToolTypes, ColorPalette, PatternLibrary, PixelBuffer, Milestone1/2/3 Types
+│   ├── KidsArtCore/                  # ToolTypes, ColorPalette (lerp/gradients), PatternLibrary, PixelBuffer (Chalk, Gradients, Contiguous Region), Milestone1/2/3 Types
 │   ├── ProceduralBrushes/            # 16 Wacky Brushes, 12 Electric Mixers, HiddenPictureGenerator, BackgroundGenerator, DeterministicRNG
 │   ├── StampKit/                     # Clean-room 32x32 StampItem, persistent StampLibrary (7 categories + My Stamps)
-│   ├── CanvasEngine/                 # CanvasSession (+MovingVan, +SpecialTools, +Milestone2), TextRasterizer, 64x64 LZ4 UndoHistory, BundleCodec, Metal shaders
-│   ├── StudioTimeline/               # MoopiesEngine, StampimatorEngine, DigitalPuppetsEngine, SlideShowEngine, WackyTVFilter, StudioMediaExporter (GIF + H.264 MP4)
+│   ├── CanvasEngine/                 # CanvasSession (+MovingVan Box/Lasso/Magic Wand, +SpecialTools, +Milestone2), TextRasterizer, 64x64 LZ4 UndoHistory, BundleCodec, Metal shaders
+│   ├── StudioTimeline/               # MoopiesEngine, StampimatorEngine, DigitalPuppetsEngine, SlideShowEngine, SlideShowBundleCodec (.kidshow), WackyTVFilter, StudioMediaExporter (GIF + H.264/AAC MP4)
 │   ├── AudioEngine/                  # AVAudioEngine SFX mixer, SoundSynthesizer, AVSpeechSynthesizer, MicrophoneLevelMonitor (vDSP Sound Art)
 │   └── KidsArtUI/                    # LeftToolDock, BottomOptionsTray, MetalCanvasView, Stamp/Pattern Editors, SmallKidsModeController, Studio/* views & WackyTVModalView
 └── Tests/
@@ -92,12 +99,12 @@ A 1600×1200 RGBA8 texture is ~7.68 MB uncompressed. Storing 50 full snapshots n
   * In "Classic 1-Click Toggle Mode" (optional preference), clicking Undo Guy twice toggles undo/redo, while `⌘Z` / `⇧⌘Z` always performs full multi-step undo/redo.
 
 ### 3.4 Flood Fill (Paint Can) & Moving Van
-* **Paint Can Flood Fill:** Runs an iterative scanline flood-fill on a CPU-readable staging buffer (`MTLTexture.getBytes` or `MTLBuffer` shared memory on Apple Silicon **Unified Memory Architecture**—zero-copy!). Supports optional **Pattern Masking** (16×16 bitwise/texture tiling) and anti-aliased **edge tolerance** (`0–32` Euclidean RGB distance).
+* **Paint Can Flood Fill:** Runs an iterative scanline flood-fill supporting **Solid**, **16×16 Tiling Pattern**, **Linear Gradient** (top-to-bottom), and **Radial Gradient** (center-to-edge) fills with harmonious companion color blending (`RGBAColor.gradientPartner()`) and Euclidean RGB tolerance checks.
 * **Moving Van Selection:**
-  1. User draws a rectangular or freehand lasso path.
-  2. Selected pixels are copied into a floating `MTLTexture` (`selectionTexture`), and the source region is cleared to background color (unless `⌥ Option` is held, which clones without cutting!).
-  3. Dragging updates the floating sprite transform at 120 fps and loops the truck engine sound.
-  4. Releasing composites `selectionTexture` back into `committedTexture` and triggers the brake-screech SFX.
+  1. User selects a region via **Box** (rectangular marquee), **Lasso** (even-odd ray-cast polygon), or **Magic Wand** (iterative scanline contiguous color region with blank-background guard).
+  2. Selected masked pixels are lifted into a floating `MovingVanFloatingSelection`, and the source region is cleared to white paper (unless `⌥ Option` or the **Copy** tray toggle is active, which clones without cutting!).
+  3. Dragging updates the preview overlay smoothly while emitting truck engine cues; pressing **Escape** cancels and restores the pre-lift canvas cleanly, and pressing **Delete/Backspace** discards the lifted selection with Undo Guy rescue.
+  4. Dropping (clicking outside or pressing **Drop Here**) composites masked pixels back into `committedBuffer` and records a single tile-diff Undo step.
 
 ---
 
@@ -153,25 +160,18 @@ Audio is **half the magic** of Kid Pix. Never block the main thread with synchro
 
 ---
 
-## 6. Document Bundle Format (`.kidart`) & Export
+## 6. Document Bundle Formats (`.kidart` & `.kidshow`) & Export
 
-### 6.1 Native Bundle Format (UTType: `org.kidsart.document`)
-Use a macOS **FileWrapper / Package Bundle** (appears as a single `.kidart` file in Finder, internally structured as clean directories):
-```text
-MyMasterpiece.kidart/
-├── manifest.json          # Format version, canvas dimensions, creation date, active palette
-├── canvas.png             # Lossless RGBA PNG of the committed artwork
-├── hidden_picture.png     # Optional reveal layer state
-├── audio/                 # Optional attached voice recordings (.m4a)
-└── studio/                # Phase 2 Studio metadata (moopies frames, stampimator paths, slideshow.json)
-```
-* **Why a Bundle?** Zero fragile binary blobs, trivial to inspect/recover, native macOS QuickLook (`QLPreviewProvider` extension) thumbnail support using `canvas.png`, and effortless `NSDocument` autosave/versions support.
+### 6.1 Native Bundle Formats
+1. **Paint Document (`org.kidsart.document`, `.kidart`):** A macOS FileWrapper package bundle containing `manifest.json` (format version, dimensions, palette ID, timestamps) and lossless `canvas.png`.
+2. **SlideShow Storyboard (`org.kidsart.slideshow`, `.kidshow`):** A macOS FileWrapper package bundle written/read by `SlideShowBundleCodec` containing `manifest.json` (slide metadata, transitions, durations, spoken narrations, `sourceKind`) and `frames/slide_<n>_frame_<m>.png` preserving both static paintings and multi-frame Moopies/Stampimator/Puppet clips.
+3. Both `.kidart` and `.kidshow` are registered in `Packaging/Info.plist` and open directly via Finder double-click (`.onOpenURL` / `application(_:open:)`) or `File → Open…` (`⌘O`), automatically routing to Paint or SlideShow mode.
 
 ### 6.2 Standard Exports
-* **Images:** PNG (lossless), JPEG, PDF (1-page centered printable sheet), and native macOS Print (`NSPrintOperation`) so kids can print coloring pages directly.
-* **Animations / SlideShows (Phase 2):**
-  * **Animated GIF / APNG** via `ImageIO` (`CGImageDestination`).
-  * **HEVC / H.264 `.mov` / `.mp4`** via `AVAssetWriter` + `AVAssetWriterInputPixelBufferAdaptor`, muxing recorded voiceovers and SFX tracks cleanly.
+* **Images:** Lossless PNG and native macOS Print (`NSPrintOperation`) so kids can print coloring pages directly.
+* **Animations / SlideShows:**
+  * **Animated GIF** via `ImageIO` (`CGImageDestination`) off the main thread.
+  * **H.264 `.mp4`** via `AVAssetWriter` + `AVAssetWriterInputPixelBufferAdaptor`, optionally muxing clean-room 44.1 kHz AAC synthesized soundtracks (`No Music`, `Playful Marimba`, `Retro Chiptune`, `Space Synth`) matching exact video duration.
 
 ---
 

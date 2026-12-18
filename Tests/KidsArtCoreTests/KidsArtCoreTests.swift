@@ -68,4 +68,46 @@ struct KidsArtCoreTests {
             #expect(next != first)
         }
     }
+
+    @Test("v1.2.1: RGBAColor lerp clamps bounds and gradientPartner produces distinct colors across palette")
+    func colorLerpAndGradientPartner() {
+        let red = RGBAColor(r: 200, g: 0, b: 0, a: 255)
+        let blue = RGBAColor(r: 0, g: 0, b: 200, a: 255)
+
+        #expect(red.lerp(to: blue, t: -0.5) == red)
+        #expect(red.lerp(to: blue, t: 0.0) == red)
+        #expect(red.lerp(to: blue, t: 1.0) == blue)
+        #expect(red.lerp(to: blue, t: 1.5) == blue)
+
+        let mid = red.lerp(to: blue, t: 0.5)
+        #expect(mid.r == 100 && mid.g == 0 && mid.b == 100)
+
+        // Every color in Classic 16 (including black, white, gray) gets a visibly distinct partner
+        for color in ColorPalette.classic16.colors {
+            let partner = color.gradientPartner()
+            #expect(partner.colorDistanceSquared(to: color) > 2500, "Gradient partner for \(color) should be clearly distinct")
+        }
+    }
+
+    @Test("v1.2.1: PixelBuffer findContiguousRegion handles out-of-bounds, 1x1 pixels, and tolerance")
+    func contiguousRegionEdgeCases() {
+        let buf = PixelBuffer(width: 40, height: 40, fillColor: .white)
+        #expect(buf.findContiguousRegion(startX: -1, startY: 10) == nil)
+        #expect(buf.findContiguousRegion(startX: 40, startY: 10) == nil)
+        #expect(buf.findContiguousRegion(startX: 10, startY: 40) == nil)
+
+        // Isolated 1x1 red pixel
+        let red = RGBAColor(r: 220, g: 20, b: 20, a: 255)
+        buf.setPixel(x: 15, y: 15, color: red)
+        let single = buf.findContiguousRegion(startX: 15, startY: 15, tolerance: 8)
+        #expect(single != nil)
+        #expect(single?.bounds == DirtyRect(minX: 15, minY: 15, maxX: 16, maxY: 16))
+        #expect(single?.mask == [true])
+
+        // Adjacent near-red pixel matches when tolerance is >= 10
+        buf.setPixel(x: 16, y: 15, color: RGBAColor(r: 215, g: 25, b: 20, a: 255))
+        let pair = buf.findContiguousRegion(startX: 15, startY: 15, tolerance: 12)
+        #expect(pair?.bounds == DirtyRect(minX: 15, minY: 15, maxX: 17, maxY: 16))
+        #expect(pair?.mask == [true, true])
+    }
 }

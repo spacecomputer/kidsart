@@ -9,6 +9,7 @@ public struct MoopiesWorkspaceView: View {
     public let onSendToSlideShow: ([PixelBuffer], String) -> Void
     @State private var statusMessage: String?
     @State private var isExporting: Bool = false
+    @State private var selectedSoundtrack: StudioSoundtrackStyle = .playfulMarimba
 
     public init(
         moopies: MoopiesSession,
@@ -181,14 +182,17 @@ public struct MoopiesWorkspaceView: View {
                 .buttonStyle(.bordered)
                 .disabled(isExporting)
 
+                StudioSoundtrackPicker(selection: $selectedSoundtrack)
+
                 Button("Export MP4") {
                     guard let url = StudioExportPanels.pickSaveURL(contentType: .mpeg4Movie, defaultFileName: "MyMoopie.mp4") else { return }
                     let loopFrames = moopies.frames + moopies.frames + moopies.frames
                     let fps = Int(moopies.fps)
+                    let soundtrack = selectedSoundtrack
                     isExporting = true
                     statusMessage = "Exporting Moopie MP4…"
                     Task {
-                        statusMessage = await StudioExportPanels.exportMP4Async(frames: loopFrames, fps: fps, to: url)
+                        statusMessage = await StudioExportPanels.exportMP4Async(frames: loopFrames, fps: fps, soundtrack: soundtrack, to: url)
                         isExporting = false
                     }
                 }

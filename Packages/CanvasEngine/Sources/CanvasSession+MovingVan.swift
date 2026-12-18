@@ -28,6 +28,17 @@ extension CanvasSession {
 
             let bounds = region.bounds
             let mask = region.mask
+            let totalCanvasPixels = max(1, committedBuffer.width * committedBuffer.height)
+            let matchedPixels = mask.reduce(0) { $0 + ($1 ? 1 : 0) }
+            let sampledPixel = committedBuffer.pixel(x: px, y: py)
+            let isWhitePaper = sampledPixel.colorDistanceSquared(to: .white) <= 18 * 18
+            if isWhitePaper && Double(matchedPixels) / Double(totalCanvasPixels) >= 0.85 {
+                clearPreview()
+                lastStatusBanner = "Click inside a colored shape or enclosed area to pick it up with Magic Wand!"
+                onAudioCue?(.toolSelect, 0.8)
+                return
+            }
+
             let copyInsteadOfCut = movingVanCopyMode || sample.modifiers.option
 
             snapshotBeforeMovingVan = PixelBuffer(copying: committedBuffer)
@@ -199,6 +210,43 @@ extension CanvasSession {
         isDraggingFloatingSelection = false
         clearPreview()
         canvasRevision &+= 1
+    }
+
+    /// Cancels an active floating Moving Van selection (e.g. pressing Escape), restoring
+    /// the original pre-lift canvas cleanly without recording an Undo step.
+    public func cancelFloatingSelection() {
+        guard floatingSelection != nil else { return }
+        if let before = snapshotBeforeMovingVan {
+            committedBuffer = before
+        }
+        floatingSelection = nil
+        snapshotBeforeMovingVan = nil
+        movingVanSourceRect = DirtyRect(minX: 0, minY: 0, maxX: 0, maxY: 0)
+        isDraggingFloatingSelection = false
+        clearPreview()
+        canvasRevision &+= 1
+        onAudioCue?(.toolSelect, 0.9)
+    }
+
+    /// Discards the currently floating Moving Van selection (e.g. pressing Delete/Backspace)
+    /// and records the removal on the Undo stack if pixels were cut from the canvas.
+    public func deleteFloatingSelection() {
+        guard floatingSelection != nil else { return }
+        if let before = snapshotBeforeMovingVan, !movingVanSourceRect.isEmpty, before.bytes != committedBuffer.bytes {
+            undoStack.recordChange(
+                label: "Delete Selection",
+                dirtyRect: movingVanSourceRect,
+                before: before,
+                after: committedBuffer
+            )
+        }
+        floatingSelection = nil
+        snapshotBeforeMovingVan = nil
+        movingVanSourceRect = DirtyRect(minX: 0, minY: 0, maxX: 0, maxY: 0)
+        isDraggingFloatingSelection = false
+        clearPreview()
+        canvasRevision &+= 1
+        onAudioCue?(.eraserScrub, 1.0)
     }
 
     private func renderMovingVanMarqueePreview(to sample: PointerSample) {

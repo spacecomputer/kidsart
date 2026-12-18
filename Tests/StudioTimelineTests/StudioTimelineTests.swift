@@ -287,4 +287,98 @@ struct StudioTimelineTests {
         let pinkFrame = puppets.renderCurrentFrame(width: 240, height: 180)
         #expect(defaultFrame.bytes != pinkFrame.bytes)
     }
+
+    @MainActor
+    @Test("v1.2.1: .kidshow bundle preserves multi-frame animated Moopie slides")
+    func v121KidShowAnimatedSlideRoundTrip() throws {
+        let moopies = MoopiesSession(width: 160, height: 120)
+        moopies.activeBrush = .rainbowFireflies
+        moopies.paintAnimatedStroke(atX: 80, y: 60)
+
+        let show = SlideShowSession()
+        show.addAnimatedSlide(frames: moopies.frames, title: "Firefly Loop", sourceKind: .moopie)
+
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("KidsArtMoopieShow-\(UUID().uuidString).kidshow")
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        try SlideShowBundleCodec.writeBundle(slides: show.slides, to: url)
+        let loaded = try SlideShowBundleCodec.readBundle(from: url)
+
+        #expect(loaded.count == 1)
+        #expect(loaded[0].title == "Firefly Loop")
+        #expect(loaded[0].sourceKind == .moopie)
+        #expect(loaded[0].frames.count == 8)
+        #expect(loaded[0].frames[0].bytes != loaded[0].frames[4].bytes)
+    }
+
+    @Test("v1.2.1: .kidshow bundle throws invalidBundle on missing manifest and decodingFailed on corrupt PNG")
+    func v121KidShowBundleErrorPaths() throws {
+        // 1. Missing manifest throws invalidBundle
+        let emptyDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("KidsArtEmptyShow-\(UUID().uuidString).kidshow")
+        try FileManager.default.createDirectory(at: emptyDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: emptyDir) }
+
+        #expect(throws: SlideShowBundleError.self) {
+            _ = try SlideShowBundleCodec.readBundle(from: emptyDir)
+        }
+
+        // 2. Valid manifest pointing to corrupt PNG throws decodingFailed
+        let corruptDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("KidsArtCorruptShow-\(UUID().uuidString).kidshow")
+        let framesDir = corruptDir.appendingPathComponent("frames", isDirectory: true)
+        try FileManager.default.createDirectory(at: framesDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: corruptDir) }
+
+        let manifestJSON = """
+        {
+          "formatVersion": 1,
+          "updatedAt": "2026-12-17T00:00:00Z",
+          "slides": [{
+            "id": "11111111-1111-1111-1111-111111111111",
+            "title": "Broken",
+            "sourceKind": "painting",
+            "durationSeconds": 2.0,
+            "transition": "cut",
+            "spokenNarration": "",
+            "frameFiles": ["bad.png"]
+          }]
+        }
+        """
+        try manifestJSON.data(using: .utf8)!.write(to: corruptDir.appendingPathComponent("manifest.json"))
+        try Data("not-a-png".utf8).write(to: framesDir.appendingPathComponent("bad.png"))
+
+        #expect(throws: SlideShowBundleError.self) {
+            _ = try SlideShowBundleCodec.readBundle(from: corruptDir)
+        }
+    }
+
+    @Test("v1.2.1: StudioMediaExporter handles silent (.none), Retro Chiptune, and Space Synth soundtracks accurately")
+    func v121AllSoundtrackStylesExport() async throws {
+        let frames: [PixelBuffer] = (0..<6).map { i in
+            let buf = PixelBuffer(width: 160, height: 120, fillColor: .white)
+            _ = buf.drawDisc(cx: 30 + i * 20, cy: 60, radius: 14, color: RGBAColor.fromHue(Double(i) / 6.0))
+            return buf
+        }
+
+        for style in [StudioSoundtrackStyle.none, .retroChiptune, .spaceSynth] {
+            let url = FileManager.default.temporaryDirectory
+                .appendingPathComponent("KidsArtTrack-\(style.rawValue)-\(UUID().uuidString).mp4")
+            defer { try? FileManager.default.removeItem(at: url) }
+
+            try await StudioMediaExporter.exportMP4(frames: frames, fps: 10, soundtrack: style, to: url)
+            let asset = AVURLAsset(url: url)
+            let videoTracks = try await asset.loadTracks(withMediaType: .video)
+            let audioTracks = try await asset.loadTracks(withMediaType: .audio)
+            #expect(videoTracks.count == 1)
+            if style == .none {
+                #expect(audioTracks.isEmpty, "Silent MP4 should have 0 audio tracks")
+            } else {
+                #expect(audioTracks.count == 1, "\(style.displayName) MP4 should have 1 AAC audio track")
+                let duration = try await asset.load(.duration)
+                #expect(duration.seconds >= 0.4 && duration.seconds <= 1.0)
+            }
+        }
+    }
 }

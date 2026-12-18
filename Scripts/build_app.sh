@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Builds a native macOS KidsArt.app bundle with Info.plist (mic permission & .kidart UTType)
-# and all SwiftPM resource bundles (Metal shaders, etc.).
+# Builds a native macOS KidsArt.app bundle with Info.plist (mic permission, .kidart & .kidshow UTTypes),
+# AppIcon.icns, and all SwiftPM resource bundles (Metal shaders, etc.).
 
 CONFIG="${1:-debug}"
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"

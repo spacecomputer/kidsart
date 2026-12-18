@@ -9,7 +9,9 @@ import UniformTypeIdentifiers
 
 public extension Notification.Name {
     static let kidsArtOpenDocument = Notification.Name("org.kidsart.openDocument")
+    static let kidsArtOpenURL = Notification.Name("org.kidsart.openURL")
     static let kidsArtSaveDocument = Notification.Name("org.kidsart.saveDocument")
+    static let kidsArtSaveSlideShow = Notification.Name("org.kidsart.saveSlideShow")
     static let kidsArtExportPNG = Notification.Name("org.kidsart.exportPNG")
     static let kidsArtPrintCanvas = Notification.Name("org.kidsart.printCanvas")
     static let kidsArtOpenStampEditor = Notification.Name("org.kidsart.openStampEditor")
@@ -43,6 +45,44 @@ public struct KidsArtWorkspaceView: View {
     }
 
     public var body: some View {
+        workspaceWithLifecycleBindings
+            .onKeyPress(characters: CharacterSet(charactersIn: "cnrCNR")) { press in
+                handleColorShortcut(press)
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .kidsArtOpenDocument)) { _ in
+                openBundle()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .kidsArtOpenURL)) { note in
+                if let url = note.object as? URL {
+                    openDocumentURL(url)
+                }
+            }
+            .onOpenURL { url in
+                openDocumentURL(url)
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .kidsArtSaveDocument)) { _ in
+                handleSaveCommand()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .kidsArtExportPNG)) { _ in
+                exportPNG()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .kidsArtPrintCanvas)) { _ in
+                printCanvas()
+            }
+            .confirmationDialog(
+                "Start a Fresh White Canvas?",
+                isPresented: $showClearConfirm
+            ) {
+                Button("Clear Canvas", role: .destructive) {
+                    session.clearCanvas()
+                }
+                Button("Keep Drawing", role: .cancel) {}
+            } message: {
+                Text("Don't worry—Undo Guy can still bring your drawing back!")
+            }
+    }
+
+    private var workspaceWithLifecycleBindings: some View {
         VStack(spacing: 0) {
             headerBar
             Divider()
@@ -84,16 +124,7 @@ public struct KidsArtWorkspaceView: View {
             session.soundArtPitch = reading.normalizedPitch
         }
         .onChange(of: micMonitor.permissionState) { _, state in
-            switch state {
-            case .denied:
-                session.lastStatusBanner = "Microphone access denied — enable it in System Settings to use Sound Art."
-            case .missingUsageDescription:
-                session.lastStatusBanner = "Run via KidsArt.app (Scripts/build_app.sh) to enable live Microphone Sound Art."
-            case .unavailable:
-                session.lastStatusBanner = "No microphone input detected for Sound Art."
-            default:
-                break
-            }
+            handleMicPermissionState(state)
         }
         .onChange(of: session.isTypewriterBoxVisible) { _, visible in
             if visible {
@@ -111,31 +142,26 @@ public struct KidsArtWorkspaceView: View {
             micMonitor.stopMonitoring()
             smallKidsMode.exit(window: NSApplication.shared.keyWindow)
         }
-        .onKeyPress(characters: CharacterSet(charactersIn: "cnrCNR")) { press in
-            handleColorShortcut(press)
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .kidsArtOpenDocument)) { _ in
-            openBundle()
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .kidsArtSaveDocument)) { _ in
+    }
+
+    private func handleSaveCommand() {
+        if workspaceMode == .slideShow {
+            NotificationCenter.default.post(name: .kidsArtSaveSlideShow, object: nil)
+        } else {
             saveBundle()
         }
-        .onReceive(NotificationCenter.default.publisher(for: .kidsArtExportPNG)) { _ in
-            exportPNG()
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .kidsArtPrintCanvas)) { _ in
-            printCanvas()
-        }
-        .confirmationDialog(
-            "Start a Fresh White Canvas?",
-            isPresented: $showClearConfirm
-        ) {
-            Button("Clear Canvas", role: .destructive) {
-                session.clearCanvas()
-            }
-            Button("Keep Drawing", role: .cancel) {}
-        } message: {
-            Text("Don't worry—Undo Guy can still bring your drawing back!")
+    }
+
+    private func handleMicPermissionState(_ state: MicrophonePermissionState) {
+        switch state {
+        case .denied:
+            session.lastStatusBanner = "Microphone access denied — enable it in System Settings to use Sound Art."
+        case .missingUsageDescription:
+            session.lastStatusBanner = "Run via KidsArt.app (Scripts/build_app.sh) to enable live Microphone Sound Art."
+        case .unavailable:
+            session.lastStatusBanner = "No microphone input detected for Sound Art."
+        default:
+            break
         }
     }
 
@@ -364,7 +390,9 @@ public struct KidsArtWorkspaceView: View {
                         previewRevision: session.previewRevision,
                         useCrispNearestSampling: session.useCrispNearestSampling,
                         activeTool: session.activeTool,
-                        eyedropperActive: session.eyedropperActive
+                        eyedropperActive: session.eyedropperActive,
+                        textToolMode: session.textToolMode,
+                        hasFloatingSelection: session.floatingSelection != nil
                     )
 
                     if let bigEraser = session.activeBigEraserAnimation {
@@ -544,22 +572,48 @@ public struct KidsArtWorkspaceView: View {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [
             UTType(filenameExtension: KidsArtBundleCodec.fileExtension) ?? .package,
+            UTType(filenameExtension: SlideShowBundleCodec.fileExtension) ?? .package,
             .png
         ]
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = true
         guard panel.runModal() == .OK, let url = panel.url else { return }
+        openDocumentURL(url)
+    }
+
+    private func openDocumentURL(_ url: URL) {
+        let ext = url.pathExtension.lowercased()
+        if ext == SlideShowBundleCodec.fileExtension {
+            Task {
+                let result: Result<[SlideShowItem], Error> = await Task.detached(priority: .userInitiated) {
+                    Result { try SlideShowBundleCodec.readBundle(from: url) }
+                }.value
+                switch result {
+                case .success(let loaded):
+                    slideShow.slides = loaded
+                    slideShow.selectedSlideID = loaded.first?.id
+                    workspaceMode = .slideShow
+                    audioEngine.playCue(.backgroundChime)
+                case .failure(let error):
+                    session.lastStatusBanner = "Could not open storyboard: \(error.localizedDescription)"
+                }
+            }
+            return
+        }
+
         do {
-            if url.pathExtension.lowercased() == "png" {
+            if ext == "png" {
                 let data = try Data(contentsOf: url)
                 if let buf = PixelBuffer.fromPNGData(data) {
                     session.load(buffer: buf, manifest: KidsArtManifest(width: buf.width, height: buf.height))
                     currentFileURL = nil
+                    workspaceMode = .paint
                 }
             } else {
                 let (buf, manifest) = try KidsArtBundleCodec.readBundle(from: url)
                 session.load(buffer: buf, manifest: manifest)
                 currentFileURL = url
+                workspaceMode = .paint
             }
         } catch {
             session.lastStatusBanner = "Could not open file: \(error.localizedDescription)"
