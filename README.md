@@ -35,11 +35,11 @@
 
 ## Quick Start for Contributors
 
-1. **Run KidsArt Studio (`v1.9.0` — Bespoke Per-Brush SFX & Pitch Modulation, Custom Retina Cursors, Pressure Support, 4:3 & 16:9 Canvas, Artwork Gallery, Coloring Book Pack PDF, `.kidstamp` Packs, Full 5-Module Studio Suite!) Right Now:**
+1. **Run KidsArt Studio (`v1.10.0` — Multilingual Classrooms, Photo-to-Coloring-Page, Bespoke Brush SFX, Custom Retina Cursors, 4:3 & 16:9 Canvas, Artwork Gallery, Coloring Book Pack PDF, `.kidstamp` Packs, Full 5-Module Studio Suite!) Right Now:**
    ```bash
-   swift test                       # Runs all 105 tests across Core, ProceduralBrushes, StampKit, CanvasEngine, StudioTimeline, AudioEngine
+   swift test                       # Runs all 111 tests across Core, ProceduralBrushes, StampKit, CanvasEngine, StudioTimeline, AudioEngine
    ./Scripts/build_app.sh release   # Builds optimized native KidsArt.app bundle (with AppIcon.icns, mic Info.plist & .kidart/.kidshow/.kidstamp UTTypes)
-   ./Scripts/package_dmg.sh         # Packages drag-to-Applications build/KidsArt-1.9.0.dmg installer
+   ./Scripts/package_dmg.sh         # Packages drag-to-Applications build/KidsArt-1.10.0.dmg installer
    open build/KidsArt.app           # Launches KidsArt Studio as a native macOS app
    ```
    See [CONTRIBUTING.md](CONTRIBUTING.md) and [LICENSE](LICENSE) (MIT) to get involved!

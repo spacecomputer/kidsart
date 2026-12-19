@@ -35,12 +35,16 @@ struct KidsArtApp: App {
     @State private var session = CanvasSession()
     @State private var audioEngine = KidsArtAudioEngine()
     @AppStorage("KidsArt.classicUndoGuyToggleMode") private var storedClassicUndoGuyMode = false
+    @AppStorage("KidsArt.classroomLanguage") private var storedClassroomLanguage = ClassroomLanguage.english.rawValue
 
     var body: some Scene {
         WindowGroup("KidsArt") {
             KidsArtWorkspaceView(session: session, audioEngine: audioEngine)
                 .onAppear {
                     session.classicUndoGuyToggleMode = storedClassicUndoGuyMode
+                    let lang = ClassroomLanguage(rawValue: storedClassroomLanguage) ?? .english
+                    session.classroomLanguage = lang
+                    audioEngine.classroomLanguage = lang
                     session.onAudioCue = { cue, intensity in
                         audioEngine.playCue(cue, intensity: intensity)
                     }
@@ -163,6 +167,18 @@ struct KidsArtApp: App {
                     NotificationCenter.default.post(name: .kidsArtImportStampPack, object: nil)
                 }
 
+                Button("Import Photo as Backdrop…") {
+                    NotificationCenter.default.post(name: .kidsArtImportPhotoBackdrop, object: false)
+                }
+
+                Button("Import Photo as Coloring Page…") {
+                    NotificationCenter.default.post(name: .kidsArtImportPhotoBackdrop, object: true)
+                }
+
+                Button("Turn Canvas into Coloring Page") {
+                    session.convertCanvasToColoringPage()
+                }
+
                 Button("Record Voice Note…") {
                     NotificationCenter.default.post(name: .kidsArtOpenVoiceNote, object: nil)
                 }
@@ -199,6 +215,24 @@ struct KidsArtApp: App {
 
                 Button("Next Color Palette") {
                     session.cyclePalette(forward: true)
+                }
+
+                Menu("Classroom Language (\(session.classroomLanguage.displayName))") {
+                    ForEach(ClassroomLanguage.allCases) { lang in
+                        Button {
+                            session.classroomLanguage = lang
+                            audioEngine.classroomLanguage = lang
+                            storedClassroomLanguage = lang.rawValue
+                            session.lastStatusBanner = "Language: \(lang.displayName)"
+                            audioEngine.speak(lang.displayName)
+                        } label: {
+                            if session.classroomLanguage == lang {
+                                Label(lang.displayName, systemImage: "checkmark")
+                            } else {
+                                Text(lang.displayName)
+                            }
+                        }
+                    }
                 }
 
                 Toggle("Classic 1-Click Undo Guy", isOn: Binding(

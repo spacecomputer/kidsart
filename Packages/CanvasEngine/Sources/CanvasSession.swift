@@ -88,6 +88,8 @@ public final class CanvasSession {
     public var classicUndoGuyToggleMode: Bool = false
     /// When enabled (or while holding Option), Electric Mixer runs alternate variations (Confetti, RGB Static, Solarize, etc.).
     public var electricMixerAlternateMode: Bool = false
+    /// Active classroom language for Idea Machine prompts & spoken feedback.
+    public var classroomLanguage: ClassroomLanguage = .english
 
     /// Hook called by CanvasSession whenever a tool emits a sound cue.
     public var onAudioCue: ((AudioCueID, Double) -> Void)?
@@ -189,7 +191,7 @@ public final class CanvasSession {
     }
 
     public func triggerIdeaMachine() {
-        let prompt = IdeaPrompts.randomPrompt(excluding: currentIdeaPrompt)
+        let prompt = IdeaPrompts.randomPrompt(for: classroomLanguage, excluding: currentIdeaPrompt)
         currentIdeaPrompt = prompt
         lastStatusBanner = prompt
         onAudioCue?(.ideaChime, 1.0)
@@ -718,6 +720,42 @@ public final class CanvasSession {
         performWholeCanvasTransform(label: "Invert Colors", cue: .clearPop) {
             committedBuffer.invertColors()
         }
+    }
+
+    /// Imports an external photo scaled cleanly onto the canvas, optionally converting it into a coloring page.
+    public func importPhotoBackdrop(_ photo: PixelBuffer, asColoringPage: Bool) {
+        let fitted = photo.scaledToFill(width: committedBuffer.width, height: committedBuffer.height)
+        let finalBuffer = asColoringPage ? fitted.toColoringPageLineArt() : fitted
+        performWholeCanvasTransform(
+            label: asColoringPage ? "Photo Coloring Page" : "Photo Backdrop",
+            cue: .backgroundChime
+        ) {
+            committedBuffer.writeTile(
+                x: 0,
+                y: 0,
+                tileWidth: committedBuffer.width,
+                tileHeight: committedBuffer.height,
+                data: finalBuffer.bytes
+            )
+        }
+        lastStatusBanner = asColoringPage
+            ? "Converted photo into a Paint-Can Coloring Page!"
+            : "Loaded photo onto your canvas!"
+    }
+
+    /// Applies the Sobel edge-detection line-art filter to turn the current canvas into a coloring page.
+    public func convertCanvasToColoringPage() {
+        performWholeCanvasTransform(label: "Coloring Page Filter", cue: .mixerWhir) {
+            let lineArt = committedBuffer.toColoringPageLineArt()
+            committedBuffer.writeTile(
+                x: 0,
+                y: 0,
+                tileWidth: committedBuffer.width,
+                tileHeight: committedBuffer.height,
+                data: lineArt.bytes
+            )
+        }
+        lastStatusBanner = "Turned canvas into a Paint-Can Coloring Page!"
     }
 
     private func performWholeCanvasTransform(

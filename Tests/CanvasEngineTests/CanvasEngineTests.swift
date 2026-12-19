@@ -1424,4 +1424,58 @@ struct CanvasEngineTests {
             #expect(lastCue == expected, "Brush \(brush) should emit \(expected)")
         }
     }
+
+    @MainActor
+    @Test("v1.10.0: Photo backdrop import, Coloring Page filter, and localized Idea Machine integrate with Undo Guy")
+    func v1100PhotoImportColoringFilterAndLocalizedIdeas() {
+        let session = CanvasSession(width: 200, height: 150)
+
+        // 1. Localized Idea Machine prompts follow classroomLanguage
+        session.classroomLanguage = .spanish
+        session.triggerIdeaMachine()
+        #expect(IdeaPrompts.spanish.contains(session.currentIdeaPrompt ?? ""))
+
+        session.classroomLanguage = .japanese
+        session.triggerIdeaMachine()
+        #expect(IdeaPrompts.japanese.contains(session.currentIdeaPrompt ?? ""))
+
+        // 2. Import photo as backdrop, convert to coloring page, and verify Undo Guy steps back cleanly
+        let photo = PixelBuffer(width: 120, height: 90, fillColor: RGBAColor(hex: 0x00A8E8))
+        _ = photo.drawRectangle(x0: 30, y0: 20, x1: 90, y1: 70, borderWidth: 1, strokeColor: .black, fillMode: .solidFill, pattern: nil)
+
+        session.importPhotoBackdrop(photo, asColoringPage: false)
+        #expect(session.committedBuffer.pixel(x: 5, y: 5).b > 200)
+
+        session.convertCanvasToColoringPage()
+        #expect(session.committedBuffer.pixel(x: 5, y: 5) == .white)
+        #expect(session.committedBuffer.pixel(x: 100, y: 75) == .white)
+
+        // Undo Coloring Page filter -> restores blue photo; Undo Photo Import -> restores blank white canvas!
+        session.undo()
+        #expect(session.committedBuffer.pixel(x: 5, y: 5).b > 200)
+        session.undo()
+        #expect(session.committedBuffer.pixel(x: 5, y: 5) == .white)
+    }
+
+    @Test("v1.10.0: Studio Poster snapshot saves cleanly into ArtworkGalleryStore and loads back with thumbnail")
+    func v1100StudioPosterGallerySave() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("KidsArtStudioPoster-\(UUID().uuidString)", isDirectory: true)
+        let galleryDir = root.appendingPathComponent("Gallery", isDirectory: true)
+        let autosaveDir = root.appendingPathComponent("Autosave", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let poster = PixelBuffer(width: 800, height: 600, fillColor: RGBAColor(hex: 0x8A2BE2))
+        let manifest = KidsArtManifest(width: 800, height: 600)
+        let savedURL = try ArtworkGalleryStore.saveToGallery(
+            buffer: poster,
+            manifest: manifest,
+            title: "Puppet Trio Poster",
+            galleryDirectory: galleryDir
+        )
+        let entries = ArtworkGalleryStore.loadEntries(galleryDirectory: galleryDir, autosaveDirectory: autosaveDir)
+        #expect(entries.count == 1)
+        #expect(entries[0].url.resolvingSymlinksInPath() == savedURL.resolvingSymlinksInPath())
+        #expect(entries[0].thumbnailPNGData != nil)
+    }
 }

@@ -117,6 +117,12 @@
 * [x] **Custom Retina Clean-Room Tool `NSCursor`s (`ToolCursorFactory`):** Crisp vector-drawn Retina cursors with exact hotspots for Wacky Pencil, Tipped Paint Can, Pink Eraser, Wacky Brush, Electric Mixer, Eyedropper, and Help Mode (`?`).
 * [x] **Force Touch / Apple Pencil Pressure Scaling:** Real `NSEvent.pressure` modulates Wacky Pencil & Wacky Brush stroke width smoothly while preserving 100% standard `1.0` mouse behavior, verified by **105 automated tests** across all 6 Swift packages.
 
+### Milestone 12 — International Classrooms, Photo-to-Coloring-Page & Studio Gallery Posters (`v1.10.0`) — *Implemented*
+**Goal:** Bring KidsArt to international classrooms and let kids turn any photo into a Paint-Can coloring sheet or save Studio stage snapshots directly to My Artwork Gallery.
+* [x] **Multilingual Classroom Speech Pack (`ClassroomLanguage`):** `Goodies → Classroom Language` (`English`, `Español`, `Français`, `日本語`, persisted via `@AppStorage`) switches `AVSpeechSynthesisVoice` locale, Undo Guy catchphrases, and Idea Machine creative prompts across all 4 languages.
+* [x] **Photo Backdrop Import & Photo-to-Coloring-Page Sobel Filter (`PixelBuffer` + `CanvasSession`):** `Goodies → Import Photo as Backdrop…`, `Import Photo as Coloring Page…`, and `Turn Canvas into Coloring Page` scale photos smoothly (`scaledToFill`) and convert images into bold pure-black-on-white Paint-Can coloring sheets (`toColoringPageLineArt`) with full Undo Guy rescue.
+* [x] **Studio Poster Quick-Save to Gallery:** One-click **Gallery** button inside Moopies, Stampimator, and Digital Puppets saves any stage snapshot directly into `~/Pictures/KidsArt Gallery/` off `@MainActor`, backed by **111 automated tests** across all 6 Swift packages.
+
 ---
 
 ## 3. Testing & Quality Strategy

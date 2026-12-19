@@ -233,6 +233,23 @@ public struct DigitalPuppetsWorkspaceView: View {
                 .buttonStyle(.borderedProminent)
                 .tint(.purple)
 
+                Button {
+                    let poster = puppets.renderCurrentFrame()
+                    let posterTitle = puppets.castCount == 3 ? "Puppet Trio Poster" : "\(puppets.character.displayName) Poster"
+                    isExporting = true
+                    statusMessage = "Saving Puppet poster to Gallery…"
+                    Task {
+                        statusMessage = await StudioExportPanels.savePosterToGalleryAsync(buffer: poster, title: posterTitle)
+                        audioEngine.playCue(.cameraShutter)
+                        isExporting = false
+                    }
+                } label: {
+                    Label("Gallery", systemImage: "photo.on.rectangle.angled")
+                }
+                .buttonStyle(.bordered)
+                .disabled(isExporting)
+                .help("Save current Puppet stage into My Artwork Gallery")
+
                 Button("GIF") {
                     guard let url = StudioExportPanels.pickSaveURL(contentType: .gif, defaultFileName: "PuppetShow.gif") else { return }
                     let frames = puppets.renderPerformanceFrames(fps: 10)

@@ -227,6 +227,26 @@ public struct StampimatorWorkspaceView: View {
                 .buttonStyle(.borderedProminent)
                 .tint(.purple)
 
+                Button {
+                    let poster = stampimator.renderFrame(
+                        atNormalizedTime: stampimator.normalizedTime,
+                        stampLibrary: paintSession.stampLibrary,
+                        includeGuides: false
+                    )
+                    isExporting = true
+                    statusMessage = "Saving Stampimator poster to Gallery…"
+                    Task {
+                        statusMessage = await StudioExportPanels.savePosterToGalleryAsync(buffer: poster, title: "Stampimator Poster")
+                        audioEngine.playCue(.cameraShutter)
+                        isExporting = false
+                    }
+                } label: {
+                    Label("Gallery", systemImage: "photo.on.rectangle.angled")
+                }
+                .buttonStyle(.bordered)
+                .disabled(isExporting)
+                .help("Save current Stampimator stage into My Artwork Gallery")
+
                 Button("Export GIF") {
                     guard let url = StudioExportPanels.pickSaveURL(contentType: .gif, defaultFileName: "Stampimator.gif") else { return }
                     let frames = stampimator.renderLoopFrames(frameCount: 24, stampLibrary: paintSession.stampLibrary)

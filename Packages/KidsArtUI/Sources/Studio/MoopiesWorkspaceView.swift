@@ -168,6 +168,22 @@ public struct MoopiesWorkspaceView: View {
                 .buttonStyle(.borderedProminent)
                 .tint(.purple)
 
+                Button {
+                    let poster = moopies.frames[moopies.currentFrameIndex % max(1, moopies.frames.count)]
+                    isExporting = true
+                    statusMessage = "Saving Moopie poster to Gallery…"
+                    Task {
+                        statusMessage = await StudioExportPanels.savePosterToGalleryAsync(buffer: poster, title: "Moopie Poster")
+                        audioEngine.playCue(.cameraShutter)
+                        isExporting = false
+                    }
+                } label: {
+                    Label("Gallery", systemImage: "photo.on.rectangle.angled")
+                }
+                .buttonStyle(.bordered)
+                .disabled(isExporting)
+                .help("Save current Moopie frame into My Artwork Gallery")
+
                 Button("Export GIF") {
                     guard let url = StudioExportPanels.pickSaveURL(contentType: .gif, defaultFileName: "MyMoopie.gif") else { return }
                     let frames = moopies.frames

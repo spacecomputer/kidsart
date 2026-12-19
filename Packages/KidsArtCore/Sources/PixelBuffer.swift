@@ -897,4 +897,113 @@ public final class PixelBuffer: @unchecked Sendable {
     public static func fromPNGData(_ data: Data, preserveTransparency: Bool = false) -> PixelBuffer? {
         fromImageData(data, preserveTransparency: preserveTransparency)
     }
+
+    /// Scales and center-crops this buffer to completely fill `(targetWidth, targetHeight)` with bilinear smoothing.
+    public func scaledToFill(width targetWidth: Int, height targetHeight: Int) -> PixelBuffer {
+        let outW = max(1, targetWidth)
+        let outH = max(1, targetHeight)
+        let out = PixelBuffer(width: outW, height: outH, fillColor: .white)
+        guard width > 0, height > 0 else { return out }
+
+        let scale = max(Double(outW) / Double(width), Double(outH) / Double(height))
+        let cropW = Double(outW) / scale
+        let cropH = Double(outH) / scale
+        let originX = (Double(width) - cropW) * 0.5
+        let originY = (Double(height) - cropH) * 0.5
+
+        for y in 0..<outH {
+            let sy = originY + (Double(y) + 0.5) / scale - 0.5
+            let y0 = max(0, min(height - 1, Int(floor(sy))))
+            let y1 = max(0, min(height - 1, y0 + 1))
+            let fy = max(0.0, min(1.0, sy - Double(y0)))
+
+            for x in 0..<outW {
+                let sx = originX + (Double(x) + 0.5) / scale - 0.5
+                let x0 = max(0, min(width - 1, Int(floor(sx))))
+                let x1 = max(0, min(width - 1, x0 + 1))
+                let fx = max(0.0, min(1.0, sx - Double(x0)))
+
+                let c00 = pixel(x: x0, y: y0)
+                let c10 = pixel(x: x1, y: y0)
+                let c01 = pixel(x: x0, y: y1)
+                let c11 = pixel(x: x1, y: y1)
+
+                let w00 = (1.0 - fx) * (1.0 - fy)
+                let w10 = fx * (1.0 - fy)
+                let w01 = (1.0 - fx) * fy
+                let w11 = fx * fy
+
+                let r = UInt8(max(0, min(255, Int((Double(c00.r) * w00 + Double(c10.r) * w10 + Double(c01.r) * w01 + Double(c11.r) * w11).rounded()))))
+                let g = UInt8(max(0, min(255, Int((Double(c00.g) * w00 + Double(c10.g) * w10 + Double(c01.g) * w01 + Double(c11.g) * w11).rounded()))))
+                let b = UInt8(max(0, min(255, Int((Double(c00.b) * w00 + Double(c10.b) * w10 + Double(c01.b) * w01 + Double(c11.b) * w11).rounded()))))
+                out.setPixel(x: x, y: y, color: RGBAColor(r: r, g: g, b: b, a: 255))
+            }
+        }
+        return out
+    }
+
+    /// Converts any photo or drawing into crisp pure-black-on-white Paint-Can coloring book line art
+    /// using a noise-smoothed 3x3 Sobel edge detector with bold outline thickening.
+    public func toColoringPageLineArt(edgeThreshold: Int = 72) -> PixelBuffer {
+        let out = PixelBuffer(width: width, height: height, fillColor: .white)
+        guard width >= 3, height >= 3 else { return out }
+
+        let count = width * height
+        var luma = [Int](repeating: 255, count: count)
+        for i in 0..<count {
+            let idx = i * 4
+            let a = Int(bytes[idx + 3])
+            // Flatten semi-transparent pixels over white paper first
+            let r = (Int(bytes[idx]) * a + 255 * (255 - a)) / 255
+            let g = (Int(bytes[idx + 1]) * a + 255 * (255 - a)) / 255
+            let b = (Int(bytes[idx + 2]) * a + 255 * (255 - a)) / 255
+            luma[i] = (77 * r + 150 * g + 29 * b) >> 8
+        }
+
+        // Light 3x3 box blur suppresses camera/JPEG speckle noise while preserving major shape edges
+        var smooth = luma
+        for y in 1..<(height - 1) {
+            let row = y * width
+            for x in 1..<(width - 1) {
+                let sum =
+                    luma[row - width + x - 1] + luma[row - width + x] + luma[row - width + x + 1] +
+                    luma[row + x - 1]         + luma[row + x]         + luma[row + x + 1] +
+                    luma[row + width + x - 1] + luma[row + width + x] + luma[row + width + x + 1]
+                smooth[row + x] = sum / 9
+            }
+        }
+
+        // Sobel gradient magnitude + 1px dilation for crisp, Paint-Can-friendly coloring lines
+        let thresh = max(16, edgeThreshold)
+        var edges = [Bool](repeating: false, count: count)
+        for y in 1..<(height - 1) {
+            let row = y * width
+            for x in 1..<(width - 1) {
+                let tl = smooth[row - width + x - 1]
+                let tc = smooth[row - width + x]
+                let tr = smooth[row - width + x + 1]
+                let ml = smooth[row + x - 1]
+                let mr = smooth[row + x + 1]
+                let bl = smooth[row + width + x - 1]
+                let bc = smooth[row + width + x]
+                let br = smooth[row + width + x + 1]
+
+                let gx = -tl + tr - 2 * ml + 2 * mr - bl + br
+                let gy = -tl - 2 * tc - tr + bl + 2 * bc + br
+                if abs(gx) + abs(gy) >= thresh {
+                    edges[row + x] = true
+                }
+            }
+        }
+
+        for y in 1..<(height - 1) {
+            let row = y * width
+            for x in 1..<(width - 1) where edges[row + x] {
+                out.setPixel(x: x, y: y, color: .black)
+                out.setPixel(x: x + 1, y: y, color: .black)
+                out.setPixel(x: x, y: y + 1, color: .black)
+            }
+        }
+        return out
+    }
 }

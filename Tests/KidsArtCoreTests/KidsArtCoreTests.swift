@@ -282,4 +282,53 @@ struct KidsArtCoreTests {
         #expect(!reloaded.patterns.contains(where: { $0.id == custom.id }))
         #expect(IdeaPrompts.all.count >= 16)
     }
+
+    @Test("v1.10.0: ClassroomLanguage provides localized Undo Guy lines and Idea Machine prompts for all 4 locales")
+    func v1100MultilingualClassroomPack() {
+        #expect(ClassroomLanguage.allCases.count == 4)
+        for lang in ClassroomLanguage.allCases {
+            #expect(!lang.undoGuyLines.isEmpty)
+            let prompts = IdeaPrompts.prompts(for: lang)
+            #expect(prompts.count >= 6)
+            let first = IdeaPrompts.randomPrompt(for: lang)
+            let second = IdeaPrompts.randomPrompt(for: lang, excluding: first)
+            #expect(prompts.contains(first))
+            #expect(prompts.contains(second))
+            #expect(first != second)
+        }
+    }
+
+    @Test("v1.10.0: PixelBuffer.scaledToFill center-crops cleanly across portrait and widescreen ratios")
+    func v1100ScaledToFillAspectCrop() {
+        // Portrait 100x200 with a bright red square strictly in the center (y = 75..125)
+        let portrait = PixelBuffer(width: 100, height: 200, fillColor: .black)
+        let red = RGBAColor(hex: 0xE52521)
+        _ = portrait.drawRectangle(x0: 25, y0: 75, x1: 75, y1: 125, borderWidth: 1, strokeColor: red, fillMode: .solidFill, pattern: nil)
+
+        let landscape = portrait.scaledToFill(width: 160, height: 120)
+        #expect(landscape.width == 160 && landscape.height == 120)
+        // Center stays bright red after center-crop scaling
+        let center = landscape.pixel(x: 80, y: 60)
+        #expect(center.r > 200 && center.g < 60 && center.b < 60)
+    }
+
+    @Test("v1.10.0: PixelBuffer.toColoringPageLineArt extracts Paint-Can-enclosed black outlines on white paper")
+    func v1100PhotoToColoringPageSobelFilter() {
+        let photo = PixelBuffer(width: 200, height: 160, fillColor: RGBAColor(hex: 0x74C0FC))
+        _ = photo.drawRectangle(
+            x0: 50, y0: 40, x1: 150, y1: 120,
+            borderWidth: 1, strokeColor: RGBAColor(hex: 0x1D2B53), fillMode: .solidFill, pattern: nil
+        )
+
+        let lineArt = photo.toColoringPageLineArt()
+        // Interior and exterior should be crisp pure white, separated by pure black edges
+        #expect(lineArt.pixel(x: 100, y: 80) == .white)
+        #expect(lineArt.pixel(x: 10, y: 10) == .white)
+
+        // Paint Can flood-fill inside the extracted box stays enclosed without leaking into the exterior!
+        let fillYellow = RGBAColor(hex: 0xFFD500)
+        _ = lineArt.floodFill(startX: 100, startY: 80, fillColor: fillYellow)
+        #expect(lineArt.pixel(x: 100, y: 80) == fillYellow)
+        #expect(lineArt.pixel(x: 10, y: 10) == .white, "Sobel coloring page border must enclose Paint Can fills")
+    }
 }

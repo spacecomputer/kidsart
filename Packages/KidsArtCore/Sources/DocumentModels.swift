@@ -68,6 +68,39 @@ public enum AudioCueID: String, CaseIterable, Sendable {
     case brushSplatterSquelch
 }
 
+/// Classroom speech language presets for Talking Alphabet, Undo Guy, and Idea Machine prompts.
+public enum ClassroomLanguage: String, CaseIterable, Identifiable, Sendable, Codable {
+    case english = "en-US"
+    case spanish = "es-ES"
+    case french = "fr-FR"
+    case japanese = "ja-JP"
+
+    public var id: String { rawValue }
+    public var voiceLocale: String { rawValue }
+
+    public var displayName: String {
+        switch self {
+        case .english: "English"
+        case .spanish: "Español"
+        case .french: "Français"
+        case .japanese: "日本語"
+        }
+    }
+
+    public var undoGuyLines: [String] {
+        switch self {
+        case .english:
+            ["Uh-oh!", "Oops!", "I made a boo-boo!", "Wait a minute!", "Oh no!", "My bad!", "Yikes!"]
+        case .spanish:
+            ["¡Ups!", "¡Ay no!", "¡Me equivoqué!", "¡Espera un momento!", "¡Qué lío!", "¡Caramba!"]
+        case .french:
+            ["Oups !", "Oh là là !", "J'ai fait une bêtise !", "Attends une seconde !", "Aïe aïe aïe !"]
+        case .japanese:
+            ["あちゃー！", "おっと！", "まちがえちゃった！", "ちょっと待って！", "やりなおし！"]
+        }
+    }
+}
+
 /// Whimsical creative prompts for the Idea Machine ("Pick a Draw Me").
 public enum IdeaPrompts {
     public static let all: [String] = [
@@ -89,8 +122,48 @@ public enum IdeaPrompts {
         "Draw a superhero owl rescuing a runaway kite in a rainbow storm!"
     ]
 
-    public static func randomPrompt(excluding previous: String? = nil) -> String {
-        let candidates = all.filter { $0 != previous }
-        return candidates.randomElement() ?? all[0]
+    public static let spanish: [String] = [
+        "¡Dibuja un dinosaurio morado andando en patineta en la luna!",
+        "¡Dibuja un pulpo simpático horneando tres pasteles gigantes!",
+        "¡Dibuja un castillo hecho de sandía y ladrillos de arcoíris!",
+        "¡Dibuja un barco pirata navegando en un plato de sopa de tomate!",
+        "¡Dibuja un pingüino astronauta tocando el saxofón en Marte!",
+        "¡Dibuja un gato mago convirtiendo brócoli en helados brillantes!"
+    ]
+
+    public static let french: [String] = [
+        "Dessine un dinosaure violet faisant du skateboard sur la lune !",
+        "Dessine une pieuvre gentille qui prépare trois gâteaux géants !",
+        "Dessine un château fait de pastèques et de briques arc-en-ciel !",
+        "Dessine un bateau pirate voguant sur un bol de soupe à la tomate !",
+        "Dessine un pingouin astronaute jouant du saxophone sur Mars !",
+        "Dessine un chat magicien transformant des brocolis en glaces !"
+    ]
+
+    public static let japanese: [String] = [
+        "月の上でスケボーに乗るむらさき色のきょうりゅうをかこう！",
+        "大きなバースデーケーキを３つやくやさしいタコをかこう！",
+        "スイカとにじ色のレンガでできたおしろをかこう！",
+        "トマトスープの海をすすむかいぞくせんをかこう！",
+        "火星でサックスをふくうちゅうペンギンをかこう！",
+        "アイスクリームのおしろを守るダンスロボットをかこう！"
+    ]
+
+    public static func prompts(for language: ClassroomLanguage) -> [String] {
+        switch language {
+        case .english: all
+        case .spanish: spanish
+        case .french: french
+        case .japanese: japanese
+        }
+    }
+
+    public static func randomPrompt(
+        for language: ClassroomLanguage = .english,
+        excluding previous: String? = nil
+    ) -> String {
+        let pool = prompts(for: language)
+        let candidates = pool.filter { $0 != previous }
+        return candidates.randomElement() ?? pool[0]
     }
 }

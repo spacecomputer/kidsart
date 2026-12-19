@@ -54,6 +54,7 @@ public final class KidsArtAudioEngine {
         }
     }
     public var isSpeechEnabled: Bool = true
+    public var classroomLanguage: ClassroomLanguage = .english
 
     private let engine = AVAudioEngine()
     private var playerPool: [AVAudioPlayerNode] = []
@@ -225,6 +226,7 @@ public final class KidsArtAudioEngine {
             speechSynthesizer.stopSpeaking(at: .immediate)
         }
         let utterance = AVSpeechUtterance(string: text)
+        utterance.voice = AVSpeechSynthesisVoice(language: classroomLanguage.voiceLocale)
         utterance.pitchMultiplier = pitch
         utterance.rate = rate
         utterance.volume = 0.85
@@ -232,7 +234,7 @@ public final class KidsArtAudioEngine {
     }
 
     private func speakRandomUndoLine() {
-        let lines = Self.undoGuyLines
+        let lines = classroomLanguage.undoGuyLines
         guard !lines.isEmpty else { return }
         var idx = Int.random(in: 0..<lines.count)
         if lines.count > 1 && idx == lastUndoLineIndex {

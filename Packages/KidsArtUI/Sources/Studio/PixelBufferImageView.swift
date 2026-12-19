@@ -1,4 +1,5 @@
 import AppKit
+import CanvasEngine
 import KidsArtCore
 import StudioTimeline
 import SwiftUI
@@ -146,6 +147,27 @@ public enum StudioExportPanels {
                 return "Exported H.264 Movie to \(url.lastPathComponent)!"
             } catch {
                 return "MP4 export failed: \(error.localizedDescription)"
+            }
+        }.value
+    }
+
+    /// Saves a crisp snapshot of any Studio module stage directly into My Artwork Gallery (`.kidart`).
+    public static func savePosterToGalleryAsync(
+        buffer: PixelBuffer,
+        title: String
+    ) async -> String {
+        let snapshot = PixelBuffer(copying: buffer)
+        return await Task.detached(priority: .userInitiated) {
+            do {
+                let manifest = KidsArtManifest(width: snapshot.width, height: snapshot.height)
+                let savedURL = try ArtworkGalleryStore.saveToGallery(
+                    buffer: snapshot,
+                    manifest: manifest,
+                    title: title
+                )
+                return "Saved poster to Gallery (\(savedURL.deletingPathExtension().lastPathComponent))!"
+            } catch {
+                return "Gallery save failed: \(error.localizedDescription)"
             }
         }.value
     }

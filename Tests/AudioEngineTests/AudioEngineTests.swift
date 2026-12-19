@@ -168,4 +168,16 @@ struct AudioEngineTests {
         let fastDrag = KidsArtAudioEngine.pitchCents(for: .pencilScratch, intensity: 1.45)
         #expect(fastDrag > slowDrag + 200, "Fast pencil drag should sound noticeably brighter than slow drag")
     }
+
+    @MainActor
+    @Test("v1.10.0: KidsArtAudioEngine supports all 4 ClassroomLanguage presets safely when muted")
+    func v1100AudioEngineClassroomLanguages() {
+        let engine = KidsArtAudioEngine(preload: false)
+        engine.isMuted = true
+        for lang in ClassroomLanguage.allCases {
+            engine.classroomLanguage = lang
+            engine.speak(lang.displayName)
+            #expect(engine.classroomLanguage == lang)
+        }
+    }
 }

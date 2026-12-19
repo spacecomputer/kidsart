@@ -19,6 +19,7 @@ public extension Notification.Name {
     static let kidsArtExportColoringBookPDF = Notification.Name("org.kidsart.exportColoringBookPDF")
     static let kidsArtExportStampPack = Notification.Name("org.kidsart.exportStampPack")
     static let kidsArtImportStampPack = Notification.Name("org.kidsart.importStampPack")
+    static let kidsArtImportPhotoBackdrop = Notification.Name("org.kidsart.importPhotoBackdrop")
     static let kidsArtPrintCanvas = Notification.Name("org.kidsart.printCanvas")
     static let kidsArtCut = Notification.Name("org.kidsart.cut")
     static let kidsArtCopy = Notification.Name("org.kidsart.copy")
@@ -134,6 +135,11 @@ public struct KidsArtWorkspaceView: View {
             .onReceive(NotificationCenter.default.publisher(for: .kidsArtImportStampPack)) { _ in
                 guard !smallKidsMode.isActive else { return }
                 importCustomAssetPack()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .kidsArtImportPhotoBackdrop)) { note in
+                guard !smallKidsMode.isActive else { return }
+                let asColoringPage = (note.object as? Bool) ?? false
+                importPhotoBackdrop(asColoringPage: asColoringPage)
             }
             .onReceive(NotificationCenter.default.publisher(for: .kidsArtPrintCanvas)) { _ in
                 printCanvas()
@@ -846,6 +852,26 @@ public struct KidsArtWorkspaceView: View {
                 }
             case .failure(let error):
                 session.lastStatusBanner = "Could not import .kidstamp pack: \(error.localizedDescription)"
+            }
+        }
+    }
+
+    private func importPhotoBackdrop(asColoringPage: Bool) {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.png, .jpeg, .tiff, .heic, .image]
+        panel.allowsMultipleSelection = false
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        session.lastStatusBanner = asColoringPage ? "Converting photo into Coloring Page…" : "Loading photo…"
+        Task {
+            let decoded: PixelBuffer? = await Task.detached(priority: .userInitiated) {
+                guard let data = try? Data(contentsOf: url) else { return nil }
+                return PixelBuffer.fromImageData(data, preserveTransparency: false)
+            }.value
+            if let photo = decoded {
+                workspaceMode = .paint
+                session.importPhotoBackdrop(photo, asColoringPage: asColoringPage)
+            } else {
+                session.lastStatusBanner = "Could not decode image \(url.lastPathComponent)."
             }
         }
     }
