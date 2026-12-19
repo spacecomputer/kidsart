@@ -25,7 +25,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func application(_ application: NSApplication, open urls: [URL]) {
         guard let first = urls.first else { return }
-        NotificationCenter.default.post(name: .kidsArtOpenURL, object: first)
+        Task { @MainActor in
+            PendingOpenURLStore.shared.store(first)
+            NotificationCenter.default.post(name: .kidsArtOpenURL, object: first)
+        }
     }
 }
 
@@ -176,7 +179,7 @@ struct KidsArtApp: App {
                 }
 
                 Button("Turn Canvas into Coloring Page") {
-                    session.convertCanvasToColoringPage()
+                    NotificationCenter.default.post(name: .kidsArtConvertToColoringPage, object: nil)
                 }
 
                 Button("Record Voice Note…") {
@@ -192,23 +195,23 @@ struct KidsArtApp: App {
                 Divider()
 
                 Button("Flip Horizontal") {
-                    session.flipHorizontal()
+                    NotificationCenter.default.post(name: .kidsArtCanvasTransform, object: "flipH")
                 }
 
                 Button("Flip Vertical") {
-                    session.flipVertical()
+                    NotificationCenter.default.post(name: .kidsArtCanvasTransform, object: "flipV")
                 }
 
                 Button("Rotate 90° Clockwise") {
-                    session.rotate90Clockwise()
+                    NotificationCenter.default.post(name: .kidsArtCanvasTransform, object: "rotCW")
                 }
 
                 Button("Rotate 90° Counter-Clockwise") {
-                    session.rotate90CounterClockwise()
+                    NotificationCenter.default.post(name: .kidsArtCanvasTransform, object: "rotCCW")
                 }
 
                 Button("Invert Colors") {
-                    session.invertColors()
+                    NotificationCenter.default.post(name: .kidsArtCanvasTransform, object: "invert")
                 }
 
                 Divider()

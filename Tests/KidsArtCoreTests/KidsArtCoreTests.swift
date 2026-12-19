@@ -331,4 +331,16 @@ struct KidsArtCoreTests {
         #expect(lineArt.pixel(x: 100, y: 80) == fillYellow)
         #expect(lineArt.pixel(x: 10, y: 10) == .white, "Sobel coloring page border must enclose Paint Can fills")
     }
+
+    @Test("v2.0.0 Pre-Launch: All 14 classic Left Dock ToolIDs expose complete labels, symbols, and spoken help text")
+    func v200PreLaunchToolRosterCompleteness() {
+        #expect(ToolID.allCases.count == 14)
+        let uniqueIDs = Set(ToolID.allCases.map(\.id))
+        #expect(uniqueIDs.count == 14)
+        for tool in ToolID.allCases {
+            #expect(!tool.displayName.isEmpty)
+            #expect(!tool.systemSymbolName.isEmpty)
+            #expect(!tool.spokenHelpText.isEmpty)
+        }
+    }
 }

@@ -31,6 +31,7 @@
 | **[Milestone 9 Audit & Fix Plan](docs/MILESTONE9_AUDIT_AND_FIX_PLAN.md)** | Engineers & QA | Post-v1.7.0 audit (Neon Chalkboard `Alt + Invert`, normalized `Alt + Kaleidoscope`, auto-cropped Moving Van-to-Stamp, Wacky TV soundtrack caching/sync & screen-clamped Theater, confirmed editor deletes, Trio puppet spacing) and `v1.7.1` hardening plan. |
 | **[Milestones 9–10 Audit & Fix Plan](docs/MILESTONES_9_TO_10_AUDIT_AND_FIX_PLAN.md)** | Engineers & QA | Post-v1.8.0 audit (Undo Guy overlay hit-testing, `.kidstamp` size/malformed-asset crash guards, atomic Coloring Book PDF export, Small Kids Mode open URL kiosk lock, trimmed history labels) and `v1.8.1` hardening plan. |
 | **[Feature Completeness & Release Plan](docs/REMAINING_TASKS_AND_RELEASE_PLAN.md)** | Maintainers & Contributors | Complete feature-completeness scorecard across all docs and the 3-phase `v1.9.0 → v2.0.0` flagship release plan (all 3 phases implemented!). |
+| **[v2.0.0 Pre-Launch Audit & Launch Plan](docs/V2_0_0_PRELAUNCH_AUDIT_AND_LAUNCH_PLAN.md)** | Maintainers & Release QA | Final end-to-end pre-launch audit (upright AppKit `NSCursor` geometry, off-main-thread Sobel/photo scaling, cold-launch Finder URL queue, cached Metal compute textures, GPU-vs-CPU parity) and public distribution checklist. |
 
 ---
 
@@ -38,10 +39,10 @@
 
 1. **Run KidsArt Studio (`v2.0.0` — Flagship 2027 Mac Release: GPU Metal Compute Mixers, Bespoke Brush SFX & Pitch, Custom Retina Cursors, Multilingual Classrooms, Photo-to-Coloring-Page, Artwork Gallery, Coloring Book Pack PDF, `.kidstamp` Packs, Full 5-Module Studio Suite!) Right Now:**
    ```bash
-   swift test                       # Runs all 117 tests across Core, ProceduralBrushes, StampKit, CanvasEngine, StudioTimeline, AudioEngine
+   swift test                       # Runs all 121 tests across Core, ProceduralBrushes, StampKit, CanvasEngine, StudioTimeline, AudioEngine
    ./Scripts/build_app.sh release   # Builds optimized KidsArt.app (add --universal for arm64 + x86_64; supports DEVELOPER_ID signing)
    ./Scripts/package_dmg.sh         # Packages drag-to-Applications build/KidsArt-2.0.0.dmg (supports NOTARY_PROFILE)
-   ./Scripts/qa_smoke.sh            # Verifies Info.plist UTTypes, App Sandbox entitlements, shaders, Cask & DMG checksum
+   ./Scripts/qa_smoke.sh            # Verifies Info.plist UTTypes, App Sandbox entitlements, codesign, shaders, Cask & DMG SHA-256
    open build/KidsArt.app           # Launches KidsArt Studio as a native macOS app
    ```
    See [CONTRIBUTING.md](CONTRIBUTING.md) and [LICENSE](LICENSE) (MIT) to get involved!

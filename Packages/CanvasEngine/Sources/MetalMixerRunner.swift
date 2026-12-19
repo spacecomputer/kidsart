@@ -20,6 +20,9 @@ public final class MetalMixerRunner {
     private let commandQueue: (any MTLCommandQueue)?
     private let library: (any MTLLibrary)?
     private var pipelineCache: [String: any MTLComputePipelineState] = [:]
+    private var cachedSrcTexture: (any MTLTexture)?
+    private var cachedDstTexture: (any MTLTexture)?
+    private var cachedTexSize: (width: Int, height: Int) = (0, 0)
 
     public init(device: (any MTLDevice)? = MTLCreateSystemDefaultDevice()) {
         self.device = device
@@ -88,26 +91,7 @@ public final class MetalMixerRunner {
         let w = buffer.width
         let h = buffer.height
 
-        let srcDesc = MTLTextureDescriptor.texture2DDescriptor(
-            pixelFormat: .rgba8Unorm,
-            width: w,
-            height: h,
-            mipmapped: false
-        )
-        srcDesc.usage = [.shaderRead]
-        srcDesc.storageMode = .shared
-
-        let dstDesc = MTLTextureDescriptor.texture2DDescriptor(
-            pixelFormat: .rgba8Unorm,
-            width: w,
-            height: h,
-            mipmapped: false
-        )
-        dstDesc.usage = [.shaderWrite]
-        dstDesc.storageMode = .shared
-
-        guard let srcTex = device.makeTexture(descriptor: srcDesc),
-              let dstTex = device.makeTexture(descriptor: dstDesc),
+        guard let (srcTex, dstTex) = scratchTextures(device: device, width: w, height: h),
               let cmdBuffer = commandQueue.makeCommandBuffer(),
               let encoder = cmdBuffer.makeComputeCommandEncoder() else {
             return false
@@ -154,6 +138,45 @@ public final class MetalMixerRunner {
         }
         buffer.writeTile(x: 0, y: 0, tileWidth: w, tileHeight: h, data: outputBytes)
         return true
+    }
+
+    private func scratchTextures(
+        device: any MTLDevice,
+        width: Int,
+        height: Int
+    ) -> (any MTLTexture, any MTLTexture)? {
+        if cachedTexSize.width == width,
+           cachedTexSize.height == height,
+           let src = cachedSrcTexture,
+           let dst = cachedDstTexture {
+            return (src, dst)
+        }
+        let srcDesc = MTLTextureDescriptor.texture2DDescriptor(
+            pixelFormat: .rgba8Unorm,
+            width: width,
+            height: height,
+            mipmapped: false
+        )
+        srcDesc.usage = [.shaderRead]
+        srcDesc.storageMode = .shared
+
+        let dstDesc = MTLTextureDescriptor.texture2DDescriptor(
+            pixelFormat: .rgba8Unorm,
+            width: width,
+            height: height,
+            mipmapped: false
+        )
+        dstDesc.usage = [.shaderWrite]
+        dstDesc.storageMode = .shared
+
+        guard let src = device.makeTexture(descriptor: srcDesc),
+              let dst = device.makeTexture(descriptor: dstDesc) else {
+            return nil
+        }
+        cachedSrcTexture = src
+        cachedDstTexture = dst
+        cachedTexSize = (width, height)
+        return (src, dst)
     }
 
     private func pipelineState(named functionName: String) -> (any MTLComputePipelineState)? {

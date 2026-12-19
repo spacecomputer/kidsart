@@ -233,6 +233,11 @@ public final class CanvasMTKHostView: MTKView, MTKViewDelegate {
         }
     }
 
+    public override func resignFirstResponder() -> Bool {
+        stopDwellTimer()
+        return super.resignFirstResponder()
+    }
+
     private func startDwellTimerIfNeeded() {
         stopDwellTimer()
         guard session.activeTool == .wackyBrush && session.activeWackyBrush == .leakyPen else { return }
@@ -241,6 +246,8 @@ public final class CanvasMTKHostView: MTKView, MTKViewDelegate {
                 guard let self else { return }
                 if self.session.tickActiveStrokeDwell() {
                     self.syncFromSession()
+                } else {
+                    self.stopDwellTimer()
                 }
             }
         }

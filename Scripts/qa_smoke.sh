@@ -33,11 +33,16 @@ grep -q "NSMicrophoneUsageDescription" "$PLIST"
 echo "==> Checking bundled Metal shader source..."
 find "$APP_BUNDLE/Contents/Resources" -name "CanvasShaders.metal" | grep -q "CanvasShaders.metal"
 
+echo "==> Verifying code signature integrity..."
+codesign --verify --deep --strict "$APP_BUNDLE"
+
 DMG_PATH="$ROOT_DIR/build/KidsArt-${VERSION}.dmg"
 if [ -f "$DMG_PATH" ]; then
     echo "==> Verifying DMG integrity: $DMG_PATH..."
     hdiutil verify "$DMG_PATH" >/dev/null
+    DMG_SHA256="$(shasum -a 256 "$DMG_PATH" | awk '{print $1}')"
     echo "    DMG checksum & structure verified!"
+    echo "    SHA-256 (for Packaging/kidsart.rb): ${DMG_SHA256}"
 fi
 
 echo "==> Checking Homebrew Cask formula syntax..."

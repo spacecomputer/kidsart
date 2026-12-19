@@ -722,40 +722,54 @@ public final class CanvasSession {
         }
     }
 
+    /// Commits a precomputed canvas-sized `PixelBuffer` (e.g., from background photo scaling / Sobel filtering)
+    /// in one Undo Guy step without blocking `@MainActor`.
+    public func applyPrecomputedCanvas(
+        _ precomputed: PixelBuffer,
+        label: String,
+        cue: AudioCueID = .backgroundChime,
+        banner: String? = nil
+    ) {
+        let fitted = (precomputed.width == committedBuffer.width && precomputed.height == committedBuffer.height)
+            ? precomputed
+            : precomputed.scaledToFill(width: committedBuffer.width, height: committedBuffer.height)
+        performWholeCanvasTransform(label: label, cue: cue) {
+            committedBuffer.writeTile(
+                x: 0,
+                y: 0,
+                tileWidth: committedBuffer.width,
+                tileHeight: committedBuffer.height,
+                data: fitted.bytes
+            )
+        }
+        if let banner {
+            lastStatusBanner = banner
+        }
+    }
+
     /// Imports an external photo scaled cleanly onto the canvas, optionally converting it into a coloring page.
     public func importPhotoBackdrop(_ photo: PixelBuffer, asColoringPage: Bool) {
         let fitted = photo.scaledToFill(width: committedBuffer.width, height: committedBuffer.height)
         let finalBuffer = asColoringPage ? fitted.toColoringPageLineArt() : fitted
-        performWholeCanvasTransform(
+        applyPrecomputedCanvas(
+            finalBuffer,
             label: asColoringPage ? "Photo Coloring Page" : "Photo Backdrop",
-            cue: .backgroundChime
-        ) {
-            committedBuffer.writeTile(
-                x: 0,
-                y: 0,
-                tileWidth: committedBuffer.width,
-                tileHeight: committedBuffer.height,
-                data: finalBuffer.bytes
-            )
-        }
-        lastStatusBanner = asColoringPage
-            ? "Converted photo into a Paint-Can Coloring Page!"
-            : "Loaded photo onto your canvas!"
+            cue: .backgroundChime,
+            banner: asColoringPage
+                ? "Converted photo into a Paint-Can Coloring Page!"
+                : "Loaded photo onto your canvas!"
+        )
     }
 
     /// Applies the Sobel edge-detection line-art filter to turn the current canvas into a coloring page.
     public func convertCanvasToColoringPage() {
-        performWholeCanvasTransform(label: "Coloring Page Filter", cue: .mixerWhir) {
-            let lineArt = committedBuffer.toColoringPageLineArt()
-            committedBuffer.writeTile(
-                x: 0,
-                y: 0,
-                tileWidth: committedBuffer.width,
-                tileHeight: committedBuffer.height,
-                data: lineArt.bytes
-            )
-        }
-        lastStatusBanner = "Turned canvas into a Paint-Can Coloring Page!"
+        let lineArt = committedBuffer.toColoringPageLineArt()
+        applyPrecomputedCanvas(
+            lineArt,
+            label: "Coloring Page Filter",
+            cue: .mixerWhir,
+            banner: "Turned canvas into a Paint-Can Coloring Page!"
+        )
     }
 
     private func performWholeCanvasTransform(
@@ -826,5 +840,23 @@ public final class CanvasSession {
         self.lastStatusBanner = preset == .widescreen16x9
             ? "New Widescreen 16:9 Canvas (1920×1080)!"
             : nil
+    }
+}
+
+/// Buffers Finder double-clicked URLs received before SwiftUI mounts `KidsArtWorkspaceView` on cold launch.
+@MainActor
+public final class PendingOpenURLStore {
+    public static let shared = PendingOpenURLStore()
+    private var pendingURL: URL?
+
+    public init() {}
+
+    public func store(_ url: URL) {
+        pendingURL = url
+    }
+
+    public func drain() -> URL? {
+        defer { pendingURL = nil }
+        return pendingURL
     }
 }

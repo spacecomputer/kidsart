@@ -20,6 +20,8 @@ public extension Notification.Name {
     static let kidsArtExportStampPack = Notification.Name("org.kidsart.exportStampPack")
     static let kidsArtImportStampPack = Notification.Name("org.kidsart.importStampPack")
     static let kidsArtImportPhotoBackdrop = Notification.Name("org.kidsart.importPhotoBackdrop")
+    static let kidsArtConvertToColoringPage = Notification.Name("org.kidsart.convertToColoringPage")
+    static let kidsArtCanvasTransform = Notification.Name("org.kidsart.canvasTransform")
     static let kidsArtPrintCanvas = Notification.Name("org.kidsart.printCanvas")
     static let kidsArtCut = Notification.Name("org.kidsart.cut")
     static let kidsArtCopy = Notification.Name("org.kidsart.copy")
@@ -51,6 +53,7 @@ public struct KidsArtWorkspaceView: View {
     @State private var showArtworkGallery = false
     @State private var isDropTargeted = false
     @State private var isExportingColoringBook = false
+    @State private var isProcessingPhoto = false
     @FocusState private var isTypewriterFocused: Bool
     @State private var typewriterDragStartAnchor: (x: Double, y: Double)?
 
@@ -104,12 +107,19 @@ public struct KidsArtWorkspaceView: View {
                 }
             }
             .onReceive(NotificationCenter.default.publisher(for: .kidsArtOpenURL)) { note in
+                _ = PendingOpenURLStore.shared.drain()
                 if let url = note.object as? URL {
                     openDocumentURL(url)
                 }
             }
             .onOpenURL { url in
+                _ = PendingOpenURLStore.shared.drain()
                 openDocumentURL(url)
+            }
+            .onAppear {
+                if let coldLaunchURL = PendingOpenURLStore.shared.drain() {
+                    openDocumentURL(coldLaunchURL)
+                }
             }
     }
 
@@ -140,6 +150,22 @@ public struct KidsArtWorkspaceView: View {
                 guard !smallKidsMode.isActive else { return }
                 let asColoringPage = (note.object as? Bool) ?? false
                 importPhotoBackdrop(asColoringPage: asColoringPage)
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .kidsArtConvertToColoringPage)) { _ in
+                guard !smallKidsMode.isActive else { return }
+                convertCanvasToColoringPageAsync()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .kidsArtCanvasTransform)) { note in
+                guard !smallKidsMode.isActive, let kind = note.object as? String else { return }
+                workspaceMode = .paint
+                switch kind {
+                case "flipH": session.flipHorizontal()
+                case "flipV": session.flipVertical()
+                case "rotCW": session.rotate90Clockwise()
+                case "rotCCW": session.rotate90CounterClockwise()
+                case "invert": session.invertColors()
+                default: break
+                }
             }
             .onReceive(NotificationCenter.default.publisher(for: .kidsArtPrintCanvas)) { _ in
                 printCanvas()
@@ -857,22 +883,58 @@ public struct KidsArtWorkspaceView: View {
     }
 
     private func importPhotoBackdrop(asColoringPage: Bool) {
+        guard !isProcessingPhoto else { return }
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.png, .jpeg, .tiff, .heic, .image]
         panel.allowsMultipleSelection = false
         guard panel.runModal() == .OK, let url = panel.url else { return }
+        isProcessingPhoto = true
+        let targetW = session.committedBuffer.width
+        let targetH = session.committedBuffer.height
         session.lastStatusBanner = asColoringPage ? "Converting photo into Coloring Page…" : "Loading photo…"
         Task {
-            let decoded: PixelBuffer? = await Task.detached(priority: .userInitiated) {
-                guard let data = try? Data(contentsOf: url) else { return nil }
-                return PixelBuffer.fromImageData(data, preserveTransparency: false)
+            defer { isProcessingPhoto = false }
+            let processed: PixelBuffer? = await Task.detached(priority: .userInitiated) {
+                guard let data = try? Data(contentsOf: url),
+                      let decoded = PixelBuffer.fromImageData(data, preserveTransparency: false) else {
+                    return nil
+                }
+                let fitted = decoded.scaledToFill(width: targetW, height: targetH)
+                return asColoringPage ? fitted.toColoringPageLineArt() : fitted
             }.value
-            if let photo = decoded {
+            if let finalBuffer = processed {
                 workspaceMode = .paint
-                session.importPhotoBackdrop(photo, asColoringPage: asColoringPage)
+                session.applyPrecomputedCanvas(
+                    finalBuffer,
+                    label: asColoringPage ? "Photo Coloring Page" : "Photo Backdrop",
+                    cue: .backgroundChime,
+                    banner: asColoringPage
+                        ? "Converted photo into a Paint-Can Coloring Page!"
+                        : "Loaded photo onto your canvas!"
+                )
             } else {
                 session.lastStatusBanner = "Could not decode image \(url.lastPathComponent)."
             }
+        }
+    }
+
+    private func convertCanvasToColoringPageAsync() {
+        guard !isProcessingPhoto else { return }
+        isProcessingPhoto = true
+        workspaceMode = .paint
+        let snapshot = PixelBuffer(copying: session.committedBuffer)
+        session.lastStatusBanner = "Creating Coloring Page outlines…"
+        Task {
+            defer { isProcessingPhoto = false }
+            let lineArt: PixelBuffer = await Task.detached(priority: .userInitiated) {
+                snapshot.toColoringPageLineArt()
+            }.value
+            session.applyPrecomputedCanvas(
+                lineArt,
+                label: "Coloring Page Filter",
+                cue: .mixerWhir,
+                banner: "Turned canvas into a Paint-Can Coloring Page!"
+            )
         }
     }
 

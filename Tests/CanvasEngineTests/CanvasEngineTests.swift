@@ -3,6 +3,7 @@ import CoreGraphics
 import Foundation
 import KidsArtCore
 import Metal
+import ProceduralBrushes
 import StampKit
 import Testing
 
@@ -1596,5 +1597,65 @@ struct CanvasEngineTests {
         let thumbData = try Data(contentsOf: thumbURL)
         let thumbBuf = PixelBuffer.fromPNGData(thumbData)
         #expect(thumbBuf != nil && max(thumbBuf?.width ?? 0, thumbBuf?.height ?? 0) <= 512)
+    }
+
+    @MainActor
+    @Test("v2.0.0 Pre-Launch: GPU MetalMixerRunner matches CPU ElectricMixerEngine within <= 1/255 and reuses cached textures")
+    func v200PreLaunchGPUvsCPUParityAndTextureCache() {
+        let runner = MetalMixerRunner()
+        let base = PixelBuffer(width: 144, height: 108, fillColor: .white)
+        _ = base.drawRectangle(x0: 16, y0: 14, x1: 128, y1: 94, borderWidth: 1, strokeColor: RGBAColor(hex: 0x2ECC40), fillMode: .solidFill, pattern: nil)
+        _ = base.drawDisc(cx: 54, cy: 48, radius: 20, color: RGBAColor(hex: 0xE52521))
+        _ = base.drawRectangle(x0: 76, y0: 54, x1: 112, y1: 82, borderWidth: 1, strokeColor: .black, fillMode: .solidFill, pattern: nil)
+
+        for (mode, alt) in [
+            (ElectricMixerMode.invert, false),
+            (ElectricMixerMode.invert, true),
+            (ElectricMixerMode.pixelate, false),
+            (ElectricMixerMode.hallOfMirrors, false),
+            (ElectricMixerMode.kaleidoscopeFold, false)
+        ] {
+            let gpuBuf = PixelBuffer(copying: base)
+            let cpuBuf = PixelBuffer(copying: base)
+            _ = runner.applyMegaMixer(mode: mode, to: gpuBuf, seed: 7, alternateVariant: alt)
+            _ = ElectricMixerEngine.apply(mode: mode, to: cpuBuf, seed: 7, alternateVariant: alt)
+
+            var maxDelta = 0
+            for i in 0..<gpuBuf.bytes.count {
+                let d = abs(Int(gpuBuf.bytes[i]) - Int(cpuBuf.bytes[i]))
+                if d > maxDelta { maxDelta = d }
+            }
+            #expect(maxDelta <= 1, "GPU and CPU output for \(mode) (alt=\(alt)) diverged by \(maxDelta)/255")
+        }
+
+        // Verify scratch texture cache resizes cleanly when switching canvas dimensions (4:3 -> 16:9)
+        let wide = PixelBuffer(width: 192, height: 108, fillColor: RGBAColor(hex: 0x0066FF))
+        _ = runner.applyMegaMixer(mode: .invert, to: wide, seed: 1, alternateVariant: false)
+        #expect(wide.pixel(x: 96, y: 54) == RGBAColor(r: 255, g: 153, b: 0, a: 255))
+    }
+
+    @MainActor
+    @Test("v2.0.0 Pre-Launch: CanvasSession.applyPrecomputedCanvas commits cleanly with Undo Guy rescue")
+    func v200PreLaunchApplyPrecomputedCanvasUndo() {
+        let session = CanvasSession(width: 160, height: 120)
+        let precomputed = PixelBuffer(width: 160, height: 120, fillColor: RGBAColor(hex: 0xFF4F9A))
+
+        session.applyPrecomputedCanvas(precomputed, label: "Async Photo", cue: .backgroundChime, banner: "Done!")
+        #expect(session.committedBuffer.pixel(x: 80, y: 60) == RGBAColor(hex: 0xFF4F9A))
+        #expect(session.lastStatusBanner == "Done!")
+
+        session.undo()
+        #expect(session.committedBuffer.pixel(x: 80, y: 60) == .white)
+    }
+
+    @MainActor
+    @Test("v2.0.0 Pre-Launch: PendingOpenURLStore buffers cold-launch Finder URLs and drains exactly once")
+    func v200PreLaunchPendingOpenURLStore() {
+        let store = PendingOpenURLStore()
+        let url = URL(fileURLWithPath: "/tmp/ColdLaunchTest.kidart")
+        #expect(store.drain() == nil)
+        store.store(url)
+        #expect(store.drain() == url)
+        #expect(store.drain() == nil, "Second drain after consuming cold-launch URL must return nil")
     }
 }

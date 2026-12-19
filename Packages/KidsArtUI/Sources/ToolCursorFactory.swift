@@ -2,6 +2,8 @@ import AppKit
 import KidsArtCore
 
 /// Synthesizes and caches crisp Retina clean-room `NSCursor` artwork with accurate tool hotspots.
+/// Uses standard non-flipped AppKit coordinates (`flipped: false`, Y-up) so WindowServer always renders
+/// cursors upright, paired with top-left `NSCursor` hotspots (`y_topLeft = size.height - y_up`).
 @MainActor
 public enum ToolCursorFactory {
     private static var cache: [String: NSCursor] = [:]
@@ -55,14 +57,13 @@ public enum ToolCursorFactory {
 
     private static func makePencilCursor() -> NSCursor {
         let size = NSSize(width: 28, height: 28)
-        let img = NSImage(size: size, flipped: true) { _ in
+        let img = NSImage(size: size, flipped: false) { _ in
             guard let ctx = NSGraphicsContext.current?.cgContext else { return false }
             ctx.saveGState()
-            // Angled yellow pencil body pointing down-left toward (3, 25)
+            // Y-up: +45 deg points (-15.5, 0) to bottom-left (3, 3) -> top-left hotspot (3, 25)
             ctx.translateBy(x: 14, y: 14)
-            ctx.rotate(by: -CGFloat.pi / 4)
+            ctx.rotate(by: CGFloat.pi / 4)
 
-            // White crisp halo outline for visibility on dark backgrounds
             NSColor.white.setStroke()
             let body = NSBezierPath(roundedRect: NSRect(x: -10, y: -3.5, width: 18, height: 7), xRadius: 1.5, yRadius: 1.5)
             body.lineWidth = 3.0
@@ -74,7 +75,6 @@ public enum ToolCursorFactory {
             body.lineWidth = 1.2
             body.stroke()
 
-            // Pink eraser cap
             let cap = NSBezierPath(roundedRect: NSRect(x: 6, y: -3.5, width: 5, height: 7), xRadius: 1.5, yRadius: 1.5)
             NSColor(red: 1.0, green: 0.45, blue: 0.65, alpha: 1).setFill()
             cap.fill()
@@ -82,7 +82,6 @@ public enum ToolCursorFactory {
             cap.lineWidth = 1.2
             cap.stroke()
 
-            // Sharpened wood cone & graphite tip
             let tip = NSBezierPath()
             tip.move(to: NSPoint(x: -10, y: -3.5))
             tip.line(to: NSPoint(x: -15.5, y: 0))
@@ -110,11 +109,11 @@ public enum ToolCursorFactory {
 
     private static func makePaintCanCursor() -> NSCursor {
         let size = NSSize(width: 28, height: 28)
-        let img = NSImage(size: size, flipped: true) { _ in
+        let img = NSImage(size: size, flipped: false) { _ in
             guard let ctx = NSGraphicsContext.current?.cgContext else { return false }
             ctx.saveGState()
-            ctx.translateBy(x: 15, y: 13)
-            ctx.rotate(by: -CGFloat.pi / 4)
+            ctx.translateBy(x: 15, y: 15)
+            ctx.rotate(by: CGFloat.pi / 4)
 
             let bucket = NSBezierPath(roundedRect: NSRect(x: -6, y: -7, width: 13, height: 14), xRadius: 2, yRadius: 2)
             NSColor.white.setStroke()
@@ -127,8 +126,8 @@ public enum ToolCursorFactory {
             bucket.stroke()
             ctx.restoreGState()
 
-            // Vivid paint droplet pouring out of left lip at hotspot (5, 22)
-            let drop = NSBezierPath(ovalIn: NSRect(x: 2.5, y: 18, width: 6, height: 7.5))
+            // Vivid paint droplet pouring at bottom-left Y-up (5.5, 4) -> top-left hotspot (5, 24)
+            let drop = NSBezierPath(ovalIn: NSRect(x: 2.5, y: 2.5, width: 6, height: 7.5))
             NSColor.white.setStroke()
             drop.lineWidth = 2.4
             drop.stroke()
@@ -139,16 +138,16 @@ public enum ToolCursorFactory {
             drop.stroke()
             return true
         }
-        return NSCursor(image: img, hotSpot: NSPoint(x: 5, y: 22))
+        return NSCursor(image: img, hotSpot: NSPoint(x: 5, y: 24))
     }
 
     private static func makeEraserCursor() -> NSCursor {
         let size = NSSize(width: 28, height: 28)
-        let img = NSImage(size: size, flipped: true) { _ in
+        let img = NSImage(size: size, flipped: false) { _ in
             guard let ctx = NSGraphicsContext.current?.cgContext else { return false }
             ctx.saveGState()
             ctx.translateBy(x: 14, y: 14)
-            ctx.rotate(by: -CGFloat.pi / 5)
+            ctx.rotate(by: CGFloat.pi / 5)
 
             let body = NSBezierPath(roundedRect: NSRect(x: -10, y: -5.5, width: 20, height: 11), xRadius: 2.5, yRadius: 2.5)
             NSColor.white.setStroke()
@@ -167,16 +166,16 @@ public enum ToolCursorFactory {
             ctx.restoreGState()
             return true
         }
-        return NSCursor(image: img, hotSpot: NSPoint(x: 6, y: 21))
+        return NSCursor(image: img, hotSpot: NSPoint(x: 6, y: 20))
     }
 
     private static func makeWackyBrushCursor() -> NSCursor {
         let size = NSSize(width: 28, height: 28)
-        let img = NSImage(size: size, flipped: true) { _ in
+        let img = NSImage(size: size, flipped: false) { _ in
             guard let ctx = NSGraphicsContext.current?.cgContext else { return false }
             ctx.saveGState()
             ctx.translateBy(x: 14, y: 14)
-            ctx.rotate(by: -CGFloat.pi / 4)
+            ctx.rotate(by: CGFloat.pi / 4)
 
             let handle = NSBezierPath(roundedRect: NSRect(x: -5, y: -2.5, width: 16, height: 5), xRadius: 2, yRadius: 2)
             NSColor.white.setStroke()
@@ -205,7 +204,7 @@ public enum ToolCursorFactory {
 
     private static func makeElectricMixerCursor() -> NSCursor {
         let size = NSSize(width: 28, height: 28)
-        let img = NSImage(size: size, flipped: true) { _ in
+        let img = NSImage(size: size, flipped: false) { _ in
             let ring = NSBezierPath(ovalIn: NSRect(x: 4, y: 4, width: 20, height: 20))
             NSColor.white.setStroke()
             ring.lineWidth = 4.0
@@ -229,11 +228,11 @@ public enum ToolCursorFactory {
 
     private static func makeEyedropperCursor() -> NSCursor {
         let size = NSSize(width: 28, height: 28)
-        let img = NSImage(size: size, flipped: true) { _ in
+        let img = NSImage(size: size, flipped: false) { _ in
             guard let ctx = NSGraphicsContext.current?.cgContext else { return false }
             ctx.saveGState()
             ctx.translateBy(x: 14, y: 14)
-            ctx.rotate(by: -CGFloat.pi / 4)
+            ctx.rotate(by: CGFloat.pi / 4)
 
             let tube = NSBezierPath(roundedRect: NSRect(x: -13, y: -2.5, width: 16, height: 5), xRadius: 2, yRadius: 2)
             NSColor.white.setStroke()
@@ -262,7 +261,7 @@ public enum ToolCursorFactory {
 
     private static func makeHelpCursor() -> NSCursor {
         let size = NSSize(width: 28, height: 28)
-        let img = NSImage(size: size, flipped: true) { _ in
+        let img = NSImage(size: size, flipped: false) { _ in
             let badge = NSBezierPath(ovalIn: NSRect(x: 3, y: 3, width: 22, height: 22))
             NSColor.white.setStroke()
             badge.lineWidth = 3.0

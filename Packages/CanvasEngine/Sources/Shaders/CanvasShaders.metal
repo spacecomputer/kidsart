@@ -77,10 +77,12 @@ kernel void mixerInvertKernel(
         } else if (p.r < 0.08 && p.g < 0.08 && p.b < 0.08) {
             outRGB = float3(0.0, 245.0 / 255.0, 1.0);
         } else {
+            constexpr float halfByte = 128.0 / 255.0;
+            constexpr float boostByte = 64.0 / 255.0;
             outRGB = float3(
-                p.r >= 0.5 ? (1.0 - p.r) * 2.0 : min(1.0, p.r + 0.25),
-                p.g >= 0.5 ? (1.0 - p.g) * 2.0 : min(1.0, p.g + 0.25),
-                p.b >= 0.5 ? (1.0 - p.b) * 2.0 : min(1.0, p.b + 0.25)
+                p.r >= halfByte ? (1.0 - p.r) * 2.0 : min(1.0, p.r + boostByte),
+                p.g >= halfByte ? (1.0 - p.g) * 2.0 : min(1.0, p.g + boostByte),
+                p.b >= halfByte ? (1.0 - p.b) * 2.0 : min(1.0, p.b + boostByte)
             );
         }
     } else {

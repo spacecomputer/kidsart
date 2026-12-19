@@ -52,10 +52,10 @@ if [ -f "$ROOT_DIR/Packaging/AppIcon.icns" ]; then
 fi
 
 # Copy SwiftPM .bundle resources (e.g. KidsArt_CanvasEngine.bundle containing CanvasShaders.metal)
+# into Contents/Resources/ (Bundle.main.resourceURL — macOS codesign forbids unsealed items at bundle root).
 shopt -s nullglob
 for bundle in "$BIN_DIR"/*.bundle; do
     cp -R "$bundle" "$RESOURCES_DIR/"
-    cp -R "$bundle" "$APP_BUNDLE/"
 done
 shopt -u nullglob
 
@@ -67,7 +67,7 @@ if [ -n "${DEVELOPER_ID:-}" ]; then
         --sign "$DEVELOPER_ID" \
         "$APP_BUNDLE"
 else
-    codesign --force --deep --sign - "$APP_BUNDLE" >/dev/null 2>&1 || true
+    codesign --force --deep --sign - "$APP_BUNDLE"
 fi
 
 echo "Built native app bundle: $APP_BUNDLE"
