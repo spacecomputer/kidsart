@@ -35,26 +35,30 @@ kidsart/
 │   ├── MILESTONES_4_TO_7_AUDIT_AND_FIX_PLAN.md
 │   ├── MILESTONE8_AUDIT_AND_FIX_PLAN.md
 │   ├── MILESTONE9_AUDIT_AND_FIX_PLAN.md
-│   └── MILESTONES_9_TO_10_AUDIT_AND_FIX_PLAN.md
+│   ├── MILESTONES_9_TO_10_AUDIT_AND_FIX_PLAN.md
+│   └── REMAINING_TASKS_AND_RELEASE_PLAN.md
 ├── Packaging/
 │   ├── Info.plist                    # App bundle metadata, NSMicrophoneUsageDescription, .kidart/.kidshow/.kidstamp UTTypes
+│   ├── KidsArt.entitlements          # macOS App Sandbox entitlements (user files, pictures, print, audio input)
+│   ├── kidsart.rb                    # Ready-to-submit Homebrew Cask formula
 │   └── AppIcon.icns                  # Clean-room generated macOS app icon bundle
 ├── Scripts/
-│   ├── build_app.sh                  # Packages native macOS build/KidsArt.app bundle
+│   ├── build_app.sh                  # Packages native/Universal KidsArt.app bundle with optional Developer ID signing
 │   ├── generate_icon.swift           # Clean-room vector/raster AppIcon.icns generator
-│   └── package_dmg.sh                # Creates compressed drag-to-Applications DMG (diskutil / hdiutil)
+│   ├── package_dmg.sh                # Creates compressed drag-to-Applications DMG with optional Apple notarization
+│   └── qa_smoke.sh                   # Automated Release QA verifier (Info.plist, entitlements, shaders, DMG verify)
 ├── .github/workflows/
-│   └── ci.yml                        # macOS CI running swift test, release app bundle build & DMG packaging
-├── App/                              # Native macOS @main executable target, Finder open URLs & Switcheroo menus (⌘1–⌘5)
+│   └── ci.yml                        # macOS CI running swift test, release DMG build & qa_smoke.sh
+├── App/                              # Native macOS @main executable target, Finder open URLs, Multilingual & Switcheroo menus (⌘1–⌘5)
 │   └── KidsArtApp.swift
 ├── Packages/
-│   ├── KidsArtCore/                  # ToolTypes (4:3 & 16:9 presets), ColorPalette (5 palettes + lerp/gradients), PatternLibrary (+delete), PixelBuffer (Chalk, Gradients, Rotate 90°, ImageIO, PDF, Transparent PNG), PCM16WavCodec, Milestone1/2/3 Types
-│   ├── ProceduralBrushes/            # 16 Wacky Brushes (+Option rainbow), 12 Electric Mixers (+Option alternate variants), HiddenPictureGenerator (6), BackgroundGenerator (9 Coloring Pages + 8 Stampscapes), DeterministicRNG
+│   ├── KidsArtCore/                  # ToolTypes (4:3 & 16:9 presets), ClassroomLanguage (en/es/fr/ja), ColorPalette (5 palettes + lerp/gradients), PatternLibrary (+delete), PixelBuffer (Chalk, Gradients, Rotate 90°, ImageIO, PDF, Sobel Coloring Page, scaledToFill, QuickLook Thumbnail), PCM16WavCodec
+│   ├── ProceduralBrushes/            # 16 Wacky Brushes (+Option rainbow, pressure & Leaky Pen dwell drips), 12 Electric Mixers (+Option alternate variants), HiddenPictureGenerator (6), BackgroundGenerator (9 Coloring Pages + 8 Stampscapes), DeterministicRNG
 │   ├── StampKit/                     # Clean-room 32x32 StampItem (+flip, rotate, auto-cropped fromPixelBuffer), persistent StampLibrary (42 built-in + My Stamps delete)
-│   ├── CanvasEngine/                 # CanvasSession (+MovingVan Box/Lasso/Magic Wand/Clipboard, +SpecialTools, +Milestone2), ArtworkGalleryStore, CustomAssetPackCodec (.kidstamp), TextRasterizer, 64x64 LZ4 UndoHistory (+History Peek & jumpToUndoStep), BundleCodec (+voice_note.wav & Coloring Book Pack PDF), Metal shaders
-│   ├── StudioTimeline/               # MoopiesEngine, StampimatorEngine, DigitalPuppetsEngine (Solo/Duet/Trio + Paint backdrop), SlideShowEngine (8 transitions + voiceovers), SlideShowBundleCodec (.kidshow), WackyTVFilter, StudioMediaExporter (GIF, H.264/AAC mixed MP4 & live WAV soundtrack synth)
-│   ├── AudioEngine/                  # AVAudioEngine SFX mixer (+looping music WAV), SoundSynthesizer, AVSpeechSynthesizer, MicrophoneLevelMonitor (vDSP Sound Art), VoiceRecorder (15s WAV capture)
-│   └── KidsArtUI/                    # LeftToolDock, BottomOptionsTray (+Undo History popover), MetalCanvasView, Stamp/Pattern Editors (+confirmed delete), VoiceNoteSheet, ArtworkGallerySheet, SmallKidsModeController, Studio/* views & WackyTVModalView (+Click Mode, Theater & live music)
+│   ├── CanvasEngine/                 # CanvasSession (+MovingVan, +SpecialTools, +Milestone2), MetalMixerRunner (7 GPU compute kernels + CPU fallback), ArtworkGalleryStore, CustomAssetPackCodec (.kidstamp), TextRasterizer, 64x64 LZ4 UndoHistory (+History Peek), BundleCodec (+voice_note.wav, Coloring Book Pack PDF & QuickLook Thumbnail), Metal shaders
+│   ├── StudioTimeline/               # MoopiesEngine, StampimatorEngine, DigitalPuppetsEngine (Solo/Duet/Trio + Paint backdrop), SlideShowEngine (8 transitions + voiceovers), SlideShowBundleCodec (.kidshow + QuickLook Thumbnail), WackyTVFilter, StudioMediaExporter (GIF, H.264/AAC mixed MP4 & live WAV soundtrack synth)
+│   ├── AudioEngine/                  # AVAudioEngine SFX mixer (+AVAudioUnitTimePitch velocity/size pitch + looping music WAV), SoundSynthesizer (8 bespoke brush cues), AVSpeechSynthesizer (+multilingual locales), MicrophoneLevelMonitor (vDSP Sound Art), VoiceRecorder (15s WAV capture)
+│   └── KidsArtUI/                    # LeftToolDock, BottomOptionsTray (+Undo History popover), MetalCanvasView (+ToolCursorFactory Retina cursors & pressure), Stamp/Pattern Editors, VoiceNoteSheet, ArtworkGallerySheet, SmallKidsModeController, Studio/* views (+Gallery poster save) & WackyTVModalView (+Click Mode, Theater & live music)
 └── Tests/
     ├── KidsArtCoreTests/
     ├── ProceduralBrushesTests/

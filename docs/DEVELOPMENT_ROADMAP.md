@@ -123,6 +123,12 @@
 * [x] **Photo Backdrop Import & Photo-to-Coloring-Page Sobel Filter (`PixelBuffer` + `CanvasSession`):** `Goodies → Import Photo as Backdrop…`, `Import Photo as Coloring Page…`, and `Turn Canvas into Coloring Page` scale photos smoothly (`scaledToFill`) and convert images into bold pure-black-on-white Paint-Can coloring sheets (`toColoringPageLineArt`) with full Undo Guy rescue.
 * [x] **Studio Poster Quick-Save to Gallery:** One-click **Gallery** button inside Moopies, Stampimator, and Digital Puppets saves any stage snapshot directly into `~/Pictures/KidsArt Gallery/` off `@MainActor`, backed by **111 automated tests** across all 6 Swift packages.
 
+### Milestone 13 — Flagship 2027 Mac Release Engineering (`v2.0.0`) — *Implemented*
+**Goal:** Deliver GPU-accelerated Metal compute mixers, macOS App Sandbox & Universal Binary release packaging, QuickLook bundle previews, Homebrew Cask formula, and 100-step stress & golden-hash verification.
+* [x] **GPU Metal Compute Electric Mixers (`CanvasShaders.metal` + `MetalMixerRunner`):** Implemented 7 `MTLComputePipelineState` kernels (`mixerInvertKernel`, `mixerPixelateKernel`, `mixerKaleidoscopeKernel`, `mixerSwirlKernel`, `mixerHallOfMirrorsKernel`, `mixerOceanWaveKernel`, `mixerColorSwitcherooKernel`) supporting standard and `Alt (⌥)` modes with seamless CPU fallback.
+* [x] **App Sandbox, Universal Binary, Codesign/Notary, QuickLook & Homebrew Cask:** Added `Packaging/KidsArt.entitlements`, `Packaging/kidsart.rb`, `--universal` (`arm64` + `x86_64`) + `DEVELOPER_ID` / `NOTARY_PROFILE` release hooks in `Scripts/build_app.sh` & `Scripts/package_dmg.sh`, and embedded `QuickLook/Thumbnail.png` (`<= 512px`) inside `.kidart` and `.kidshow` packages.
+* [x] **100-Step Undo Stress, Golden-Hash Determinism & Release QA Smoke Suite:** Added 100-step pixel-exact LZ4 Undo/Redo stress test, FNV-1a deterministic golden-hash tests across all 16 Wacky Brushes & 12 Electric Mixers, `Scripts/qa_smoke.sh` (wired into GitHub Actions CI), and **117 automated tests** across all 6 Swift packages.
+
 ---
 
 ## 3. Testing & Quality Strategy

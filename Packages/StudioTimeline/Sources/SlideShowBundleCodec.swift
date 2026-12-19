@@ -103,6 +103,15 @@ public enum SlideShowBundleCodec {
             rootContents[audioDirName] = audioDirWrapper
         }
 
+        if let coverFrame = slides.first?.frames.first,
+           let thumbData = coverFrame.thumbnailPNGData(maxDimension: 512) {
+            let thumbWrapper = FileWrapper(regularFileWithContents: thumbData)
+            thumbWrapper.preferredFilename = "Thumbnail.png"
+            let qlDir = FileWrapper(directoryWithFileWrappers: ["Thumbnail.png": thumbWrapper])
+            qlDir.preferredFilename = "QuickLook"
+            rootContents["QuickLook"] = qlDir
+        }
+
         let root = FileWrapper(directoryWithFileWrappers: rootContents)
         try root.write(to: url, options: [.atomic, .withNameUpdating], originalContentsURL: nil)
     }

@@ -23,3 +23,6 @@ jobs:
 
       - name: Build native KidsArt.app bundle & DMG installer
         run: ./Scripts/package_dmg.sh
+
+      - name: Run Release QA Smoke Checks
+        run: ./Scripts/qa_smoke.sh

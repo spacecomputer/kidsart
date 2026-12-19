@@ -319,7 +319,7 @@ public final class CanvasSession {
         case .electricMixer:
             let useAlt = electricMixerAlternateMode || sample.modifiers.option
             if activeMixerScope == .megaMixer {
-                let dirty = ElectricMixerEngine.apply(
+                let dirty = MetalMixerRunner.shared.applyMegaMixer(
                     mode: activeMixerMode,
                     to: committedBuffer,
                     seed: strokeSeedCounter &* 0xBF58_476D,

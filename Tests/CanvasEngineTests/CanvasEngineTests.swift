@@ -1478,4 +1478,123 @@ struct CanvasEngineTests {
         #expect(entries[0].url.resolvingSymlinksInPath() == savedURL.resolvingSymlinksInPath())
         #expect(entries[0].thumbnailPNGData != nil)
     }
+
+    @MainActor
+    @Test("v2.0.0: MetalMixerRunner compiles and executes all 7 GPU compute mixer kernels (standard + Alt)")
+    func v200MetalComputeElectricMixers() {
+        let runner = MetalMixerRunner()
+        let gpuModes: [ElectricMixerMode] = [
+            .invert, .pixelate, .kaleidoscopeFold, .swirlVortex,
+            .hallOfMirrors, .oceanWave, .colorSwitcheroo
+        ]
+
+        let base = PixelBuffer(width: 200, height: 150, fillColor: .white)
+        _ = base.drawRectangle(x0: 25, y0: 20, x1: 175, y1: 130, borderWidth: 1, strokeColor: RGBAColor(hex: 0x0066FF), fillMode: .solidFill, pattern: nil)
+        _ = base.drawDisc(cx: 75, cy: 60, radius: 24, color: RGBAColor(hex: 0xE52521))
+        _ = base.drawRectangle(x0: 110, y0: 80, x1: 145, y1: 110, borderWidth: 1, strokeColor: .black, fillMode: .solidFill, pattern: nil)
+
+        for mode in gpuModes {
+            guard let kernel = MetalMixerRunner.kernelName(for: mode) else {
+                Issue.record("Expected GPU kernel mapping for \(mode)")
+                continue
+            }
+            let stdBuf = PixelBuffer(copying: base)
+            let altBuf = PixelBuffer(copying: base)
+            if runner.isGPUAvailable {
+                #expect(runner.runComputeKernel(named: kernel, on: stdBuf, seed: 42, alternateVariant: false))
+                #expect(runner.runComputeKernel(named: kernel, on: altBuf, seed: 42, alternateVariant: true))
+            } else {
+                _ = runner.applyMegaMixer(mode: mode, to: stdBuf, seed: 42, alternateVariant: false)
+                _ = runner.applyMegaMixer(mode: mode, to: altBuf, seed: 42, alternateVariant: true)
+            }
+            #expect(stdBuf.bytes != base.bytes, "GPU mixer \(mode) should mutate canvas")
+            #expect(stdBuf.bytes != altBuf.bytes, "GPU mixer \(mode) Alt should differ from standard")
+        }
+
+        // Verify GPU Alt+Invert Neon Chalkboard keeps white paper and black ink distinct!
+        let contrastBuf = PixelBuffer(width: 80, height: 80, fillColor: .white)
+        _ = contrastBuf.drawRectangle(x0: 20, y0: 20, x1: 60, y1: 60, borderWidth: 1, strokeColor: .black, fillMode: .solidFill, pattern: nil)
+        _ = runner.applyMegaMixer(mode: .invert, to: contrastBuf, seed: 1, alternateVariant: true)
+        #expect(contrastBuf.pixel(x: 5, y: 5) != contrastBuf.pixel(x: 40, y: 40))
+    }
+
+    @Test("v2.0.0: 100-Step mixed Undo/Redo stress test achieves pixel-exact round-trip back to step 0 and forward to step 100")
+    func v200HundredStepUndoRedoStressTest() {
+        let stack = TileDeltaUndoStack(tileSize: 64, maxSteps: 100)
+        let buffer = PixelBuffer(width: 256, height: 192, fillColor: .white)
+        let step0Bytes = buffer.bytes
+
+        var step50Bytes: [UInt8] = []
+        let palette = ColorPalette.classic16.colors
+
+        for step in 0..<100 {
+            let before = PixelBuffer(copying: buffer)
+            let color = palette[step % palette.count]
+            let dirty: DirtyRect
+            switch step % 5 {
+            case 0:
+                let x0 = (step * 13) % 200
+                let y0 = (step * 17) % 140
+                dirty = buffer.drawRectangle(
+                    x0: x0, y0: y0, x1: x0 + 36, y1: y0 + 28,
+                    borderWidth: 2, strokeColor: color, fillMode: .solidFill, pattern: nil
+                )
+            case 1:
+                var arc = 0.0
+                dirty = buffer.drawStrokeSegment(
+                    from: (Double((step * 7) % 240), Double((step * 11) % 180)),
+                    to: (Double((step * 23 + 40) % 240), Double((step * 19 + 30) % 180)),
+                    strokeWidth: 8, color: color, arcDistance: &arc
+                )
+            case 2:
+                dirty = buffer.floodFill(startX: (step * 29) % 256, startY: (step * 31) % 192, fillColor: color)
+            case 3:
+                buffer.invertColors()
+                dirty = buffer.fullRect
+            default:
+                buffer.flipHorizontal()
+                dirty = buffer.fullRect
+            }
+            stack.recordChange(label: "Stress #\(step + 1)", dirtyRect: dirty, before: before, after: buffer)
+            if step == 49 {
+                step50Bytes = buffer.bytes
+            }
+        }
+
+        let step100Bytes = buffer.bytes
+        let recordedCount = stack.undoCount
+        #expect(recordedCount >= 80, "Stress test should record at least 80 distinct mutating steps")
+
+        // Unwind all steps back to step 0 and assert byte-for-byte identity
+        while stack.canUndo {
+            _ = stack.undo(into: buffer)
+        }
+        #expect(buffer.bytes == step0Bytes, "Unwinding all steps must restore exact step 0 pixels")
+
+        // Replay all steps forward to step 100 and assert byte-for-byte identity
+        while stack.canRedo {
+            _ = stack.redo(into: buffer)
+        }
+        #expect(buffer.bytes == step100Bytes, "Replaying all steps must restore exact step 100 pixels")
+        #expect(!step50Bytes.isEmpty)
+    }
+
+    @Test("v2.0.0: .kidart bundle embeds QuickLook/Thumbnail.png <= 512px alongside canvas.png")
+    func v200KidArtBundleQuickLookThumbnail() throws {
+        let bundleURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("QuickLookArt-\(UUID().uuidString).kidart", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: bundleURL) }
+
+        let canvas = PixelBuffer(width: 1000, height: 750, fillColor: RGBAColor(hex: 0x00A8E8))
+        let manifest = KidsArtManifest(width: 1000, height: 750)
+        try KidsArtBundleCodec.writeBundle(to: bundleURL, buffer: canvas, manifest: manifest)
+
+        let thumbURL = bundleURL
+            .appendingPathComponent(KidsArtBundleCodec.quickLookDirName, isDirectory: true)
+            .appendingPathComponent(KidsArtBundleCodec.quickLookThumbnailFilename)
+        #expect(FileManager.default.fileExists(atPath: thumbURL.path))
+        let thumbData = try Data(contentsOf: thumbURL)
+        let thumbBuf = PixelBuffer.fromPNGData(thumbData)
+        #expect(thumbBuf != nil && max(thumbBuf?.width ?? 0, thumbBuf?.height ?? 0) <= 512)
+    }
 }

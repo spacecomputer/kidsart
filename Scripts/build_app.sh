@@ -1,17 +1,38 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Builds a native macOS KidsArt.app bundle with Info.plist (mic permission, .kidart & .kidshow UTTypes),
-# AppIcon.icns, and all SwiftPM resource bundles (Metal shaders, etc.).
+# Builds a native macOS KidsArt.app bundle with Info.plist, AppIcon.icns,
+# SwiftPM resource bundles (Metal shaders), optional Universal Binary (--universal),
+# and optional Developer ID hardened-runtime signing with App Sandbox entitlements.
+#
+# Usage:
+#   ./Scripts/build_app.sh [debug|release] [--universal]
+# Optional environment variables for signed public releases:
+#   DEVELOPER_ID="Developer ID Application: Your Name (TEAMID)"
 
-CONFIG="${1:-debug}"
+CONFIG="debug"
+UNIVERSAL=0
+for arg in "$@"; do
+    case "$arg" in
+        debug|release) CONFIG="$arg" ;;
+        --universal) UNIVERSAL=1 ;;
+        *) echo "Unknown argument: $arg" >&2; exit 1 ;;
+    esac
+done
+
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT_DIR"
 
-echo "Building KidsArtApp ($CONFIG)..."
-swift build -c "$CONFIG" --product KidsArtApp
+if [ "$UNIVERSAL" -eq 1 ]; then
+    echo "Building Universal Binary KidsArtApp ($CONFIG, arm64 + x86_64)..."
+    swift build -c "$CONFIG" --arch arm64 --arch x86_64 --product KidsArtApp
+    BIN_DIR="$(swift build -c "$CONFIG" --arch arm64 --arch x86_64 --show-bin-path)"
+else
+    echo "Building KidsArtApp ($CONFIG)..."
+    swift build -c "$CONFIG" --product KidsArtApp
+    BIN_DIR="$(swift build -c "$CONFIG" --show-bin-path)"
+fi
 
-BIN_DIR="$(swift build -c "$CONFIG" --show-bin-path)"
 APP_BUNDLE="$ROOT_DIR/build/KidsArt.app"
 CONTENTS="$APP_BUNDLE/Contents"
 MACOS_DIR="$CONTENTS/MacOS"
@@ -38,8 +59,16 @@ for bundle in "$BIN_DIR"/*.bundle; do
 done
 shopt -u nullglob
 
-# Ad-hoc codesign for clean local launch & TCC microphone prompt compatibility
-codesign --force --deep --sign - "$APP_BUNDLE" >/dev/null 2>&1 || true
+# Codesign with Developer ID + Hardened Runtime + App Sandbox entitlements if provided; otherwise ad-hoc sign.
+if [ -n "${DEVELOPER_ID:-}" ]; then
+    echo "Signing KidsArt.app with Developer ID & Sandbox entitlements..."
+    codesign --force --deep --options runtime \
+        --entitlements "$ROOT_DIR/Packaging/KidsArt.entitlements" \
+        --sign "$DEVELOPER_ID" \
+        "$APP_BUNDLE"
+else
+    codesign --force --deep --sign - "$APP_BUNDLE" >/dev/null 2>&1 || true
+fi
 
 echo "Built native app bundle: $APP_BUNDLE"
 echo "Launch with: open \"$APP_BUNDLE\""

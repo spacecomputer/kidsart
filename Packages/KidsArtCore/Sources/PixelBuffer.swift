@@ -1006,4 +1006,16 @@ public final class PixelBuffer: @unchecked Sendable {
         }
         return out
     }
+
+    /// Generates a downscaled PNG thumbnail (`<= maxDimension` px on longest edge) for QuickLook / Finder previews.
+    public func thumbnailPNGData(maxDimension: Int = 512) -> Data? {
+        let cap = max(32, maxDimension)
+        guard width > cap || height > cap else {
+            return pngData()
+        }
+        let scale = Double(cap) / Double(max(width, height))
+        let dstW = max(1, Int((Double(width) * scale).rounded()))
+        let dstH = max(1, Int((Double(height) * scale).rounded()))
+        return scaledToFill(width: dstW, height: dstH).pngData()
+    }
 }

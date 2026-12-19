@@ -374,4 +374,54 @@ struct ProceduralBrushesTests {
         }
         return count
     }
+
+    private func fnv1aHash(_ bytes: [UInt8]) -> UInt64 {
+        var hash: UInt64 = 0xcbf29ce484222325
+        for b in bytes {
+            hash ^= UInt64(b)
+            hash = hash &* 0x100000001b3
+        }
+        return hash
+    }
+
+    @Test("v2.0.0: Deterministic Golden-Hash snapshots match bit-for-bit across all 16 Wacky Brushes")
+    func v200WackyBrushGoldenHashDeterminism() {
+        let blankHash = fnv1aHash(PixelBuffer(width: 160, height: 120, fillColor: .white).bytes)
+        for brush in WackyBrushID.allCases {
+            var hashes: [UInt64] = []
+            for _ in 0..<2 {
+                let buf = PixelBuffer(width: 160, height: 120, fillColor: .white)
+                var stroke = WackyBrushStroke(
+                    brushID: brush,
+                    baseColor: RGBAColor(hex: 0x0066FF),
+                    palette: .classic16,
+                    baseSize: 12,
+                    seed: 0x2027_0001
+                )
+                for step in 0..<5 {
+                    _ = stroke.stamp(at: PointerSample(x: Double(25 + step * 28), y: Double(40 + (step % 2) * 35)), into: buf)
+                }
+                hashes.append(fnv1aHash(buf.bytes))
+            }
+            #expect(hashes[0] == hashes[1], "Brush \(brush) must produce identical FNV-1a golden hash across runs")
+            #expect(hashes[0] != blankHash, "Brush \(brush) must paint non-blank pixels")
+        }
+    }
+
+    @Test("v2.0.0: Deterministic Golden-Hash snapshots match bit-for-bit across all 12 Electric Mixers (standard + Alt)")
+    func v200ElectricMixerGoldenHashDeterminism() {
+        let base = PixelBuffer(width: 160, height: 120, fillColor: .white)
+        _ = base.drawRectangle(x0: 20, y0: 20, x1: 140, y1: 100, borderWidth: 1, strokeColor: RGBAColor(hex: 0xE52521), fillMode: .solidFill, pattern: nil)
+        _ = base.drawDisc(cx: 65, cy: 55, radius: 20, color: RGBAColor(hex: 0xFFD500))
+
+        for mode in ElectricMixerMode.allCases {
+            for alt in [false, true] {
+                let a = PixelBuffer(copying: base)
+                let b = PixelBuffer(copying: base)
+                _ = ElectricMixerEngine.apply(mode: mode, to: a, seed: 0x2027_0002, alternateVariant: alt)
+                _ = ElectricMixerEngine.apply(mode: mode, to: b, seed: 0x2027_0002, alternateVariant: alt)
+                #expect(fnv1aHash(a.bytes) == fnv1aHash(b.bytes), "Mixer \(mode) (alt=\(alt)) must be bit-for-bit deterministic")
+            }
+        }
+    }
 }

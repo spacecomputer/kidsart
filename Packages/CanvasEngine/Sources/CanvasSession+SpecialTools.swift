@@ -76,7 +76,7 @@ extension CanvasSession {
         let useAlt = alternateVariant ?? electricMixerAlternateMode
         let before = PixelBuffer(copying: committedBuffer)
         strokeSeedCounter &+= 1
-        let dirty = ElectricMixerEngine.apply(
+        let dirty = MetalMixerRunner.shared.applyMegaMixer(
             mode: activeMixerMode,
             to: committedBuffer,
             seed: strokeSeedCounter &* 0xBF58_476D,

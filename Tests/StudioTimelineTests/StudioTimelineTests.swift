@@ -583,4 +583,24 @@ struct StudioTimelineTests {
         #expect(frames[0].pixel(x: 60, y: 140) != bgColor)
         #expect(frames[0].pixel(x: 259, y: 140) != bgColor)
     }
+
+    @MainActor
+    @Test("v2.0.0: .kidshow bundle embeds QuickLook/Thumbnail.png <= 512px for Finder previews")
+    func v200KidShowBundleQuickLookThumbnail() throws {
+        let bundleURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("QuickLookShow-\(UUID().uuidString).kidshow", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: bundleURL) }
+
+        let show = SlideShowSession()
+        let bigSlide = PixelBuffer(width: 960, height: 720, fillColor: RGBAColor(hex: 0xFF7B00))
+        show.addPaintingSlide(from: bigSlide, title: "Cover")
+        try SlideShowBundleCodec.writeBundle(slides: show.slides, to: bundleURL)
+
+        let thumbURL = bundleURL
+            .appendingPathComponent("QuickLook", isDirectory: true)
+            .appendingPathComponent("Thumbnail.png")
+        #expect(FileManager.default.fileExists(atPath: thumbURL.path))
+        let thumbBuf = PixelBuffer.fromPNGData(try Data(contentsOf: thumbURL))
+        #expect(thumbBuf != nil && max(thumbBuf?.width ?? 0, thumbBuf?.height ?? 0) <= 512)
+    }
 }

@@ -25,6 +25,8 @@ public enum KidsArtBundleCodec {
     public static let canvasFilename = "canvas.png"
     public static let audioDirName = "audio"
     public static let voiceNoteFilename = "voice_note.wav"
+    public static let quickLookDirName = "QuickLook"
+    public static let quickLookThumbnailFilename = "Thumbnail.png"
 
     public static func makeFileWrapper(
         buffer: PixelBuffer,
@@ -60,6 +62,14 @@ public enum KidsArtBundleCodec {
             let audioDir = FileWrapper(directoryWithFileWrappers: [voiceNoteFilename: wavWrapper])
             audioDir.preferredFilename = audioDirName
             root.addFileWrapper(audioDir)
+        }
+
+        if let thumbData = buffer.thumbnailPNGData(maxDimension: 512) {
+            let thumbWrapper = FileWrapper(regularFileWithContents: thumbData)
+            thumbWrapper.preferredFilename = quickLookThumbnailFilename
+            let qlDir = FileWrapper(directoryWithFileWrappers: [quickLookThumbnailFilename: thumbWrapper])
+            qlDir.preferredFilename = quickLookDirName
+            root.addFileWrapper(qlDir)
         }
         return root
     }
