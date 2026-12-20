@@ -3,6 +3,8 @@
 /build/
 /.swiftpm/
 DerivedData/
+xcuserdata/
 *.xcuserdata
+*.xcuserstate
 *.xcscmblueprint
 *.xccheckout
