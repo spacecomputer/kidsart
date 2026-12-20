@@ -10,6 +10,30 @@ public enum SoundSynthesizer {
         AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 1)!
     }
 
+    /// Produces a crunchy early-90s ~11 kHz / 7-bit speaker rendition of a synthesized PCM buffer.
+    public static func applyRetroLoFiQuantization(to source: AVAudioPCMBuffer) -> AVAudioPCMBuffer? {
+        guard let dst = AVAudioPCMBuffer(pcmFormat: source.format, frameCapacity: source.frameCapacity),
+              let srcData = source.floatChannelData?[0],
+              let dstData = dst.floatChannelData?[0] else {
+            return nil
+        }
+        let count = Int(source.frameLength)
+        dst.frameLength = source.frameLength
+
+        // 4x sample-and-hold (44.1 kHz -> 11.025 kHz) + 64-step (~7-bit) quantization
+        let holdFactor = 4
+        let quantLevels: Float = 48.0
+        var heldSample: Float = 0
+        for i in 0..<count {
+            if i % holdFactor == 0 {
+                let raw = max(-0.95, min(0.95, srcData[i]))
+                heldSample = (raw * quantLevels).rounded() / quantLevels
+            }
+            dstData[i] = max(-0.95, min(0.95, heldSample))
+        }
+        return dst
+    }
+
     public static func synthesizeBuffer(for cue: AudioCueID, variant: Int = 0) -> AVAudioPCMBuffer? {
         let format = makeFormat()
         let duration: Double

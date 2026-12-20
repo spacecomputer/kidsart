@@ -183,11 +183,40 @@ public struct KidsArtWorkspaceView: View {
 
     private var workspaceWithLifecycleBindings: some View {
         VStack(spacing: 0) {
-            headerBar
-            Divider()
+            if session.workspaceSkin.isRetro {
+                RetroHeaderStrip(
+                    session: session,
+                    audioEngine: audioEngine,
+                    workspaceMode: $workspaceMode,
+                    isSmallKidsMode: smallKidsMode.isActive,
+                    onExitSmallKidsMode: { toggleSmallKidsMode() },
+                    onToggleSmallKidsMode: { toggleSmallKidsMode() },
+                    onOpenGallery: { showArtworkGallery = true },
+                    onOpenBundle: { openBundle() },
+                    onSaveBundle: { saveBundle() },
+                    onExportPNG: { exportPNG() },
+                    onPrint: { printCanvas() },
+                    onClear: { showClearConfirm = true },
+                    onOpenStampEditor: {
+                        stampBeingEdited = session.activeStamp
+                        showStampEditor = true
+                    },
+                    onOpenPatternEditor: {
+                        patternBeingEdited = session.activePattern
+                        showPatternEditor = true
+                    },
+                    onOpenVoiceNote: { showVoiceNoteSheet = true }
+                )
+            } else {
+                headerBar
+                Divider()
+            }
             activeWorkspaceContent
         }
         .frame(minWidth: 1020, minHeight: 700)
+        .onChange(of: session.retroLoFiAudio) { _, enabled in
+            audioEngine.isRetroLoFiAudioEnabled = enabled
+        }
         .onReceive(NotificationCenter.default.publisher(for: .kidsArtSwitchWorkspaceMode)) { note in
             if let raw = note.object as? String, let mode = WorkspaceMode(rawValue: raw) {
                 workspaceMode = mode
@@ -286,26 +315,48 @@ public struct KidsArtWorkspaceView: View {
     private var activeWorkspaceContent: some View {
         switch workspaceMode {
         case .paint:
-            HStack(spacing: 0) {
-                LeftToolDock(session: session, audioEngine: audioEngine)
-                Divider()
-                canvasStage
-            }
-            Divider()
-            BottomOptionsTray(
-                session: session,
-                onOpenStampEditor: { stampToEdit in
-                    stampBeingEdited = stampToEdit
-                    showStampEditor = true
-                },
-                onOpenPatternEditor: { patternToEdit in
-                    patternBeingEdited = patternToEdit
-                    showPatternEditor = true
-                },
-                onSpeakText: { text, voice in
-                    audioEngine.speak(text, voice: voice)
+            if session.workspaceSkin.isRetro {
+                HStack(spacing: 0) {
+                    RetroLeftToolRail(session: session, audioEngine: audioEngine)
+                    canvasStage
                 }
-            )
+                RetroBottomOptionsStrip(
+                    session: session,
+                    audioEngine: audioEngine,
+                    onOpenStampEditor: { stampToEdit in
+                        stampBeingEdited = stampToEdit
+                        showStampEditor = true
+                    },
+                    onOpenPatternEditor: { patternToEdit in
+                        patternBeingEdited = patternToEdit
+                        showPatternEditor = true
+                    },
+                    onSpeakText: { text, voice in
+                        audioEngine.speak(text, voice: voice)
+                    }
+                )
+            } else {
+                HStack(spacing: 0) {
+                    LeftToolDock(session: session, audioEngine: audioEngine)
+                    Divider()
+                    canvasStage
+                }
+                Divider()
+                BottomOptionsTray(
+                    session: session,
+                    onOpenStampEditor: { stampToEdit in
+                        stampBeingEdited = stampToEdit
+                        showStampEditor = true
+                    },
+                    onOpenPatternEditor: { patternToEdit in
+                        patternBeingEdited = patternToEdit
+                        showPatternEditor = true
+                    },
+                    onSpeakText: { text, voice in
+                        audioEngine.speak(text, voice: voice)
+                    }
+                )
+            }
 
         case .moopies:
             MoopiesWorkspaceView(
@@ -420,6 +471,15 @@ public struct KidsArtWorkspaceView: View {
             .controlSize(.small)
             .help("Get a silly drawing prompt")
 
+            Button {
+                session.toggleWorkspaceSkin()
+            } label: {
+                Label("Retro 91", systemImage: "desktopcomputer")
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .help("Switch to Retro 1991 Classic Mac Skin (⇧⌘R)")
+
             Toggle(isOn: Binding(
                 get: { session.useCrispNearestSampling },
                 set: { session.useCrispNearestSampling = $0 }
@@ -512,13 +572,19 @@ public struct KidsArtWorkspaceView: View {
     }
 
     private var canvasStage: some View {
-        ZStack(alignment: .top) {
-            Color(nsColor: .underPageBackgroundColor)
+        let isRetro = session.workspaceSkin.isRetro
+        return ZStack(alignment: .top) {
+            if isRetro {
+                RetroDesktopBackdropView(style: session.retroBackdrop)
+            } else {
+                Color(nsColor: .underPageBackgroundColor)
+            }
 
             GeometryReader { geo in
                 let aspect = Double(session.committedBuffer.width) / Double(session.committedBuffer.height)
-                let availW = max(100, geo.size.width - 28)
-                let availH = max(100, geo.size.height - 28)
+                let pad: CGFloat = isRetro ? 8 : 28
+                let availW = max(100, geo.size.width - pad)
+                let availH = max(100, geo.size.height - pad)
                 let fitW = min(availW, availH * aspect)
                 let fitH = fitW / aspect
 
@@ -527,12 +593,13 @@ public struct KidsArtWorkspaceView: View {
                         session: session,
                         canvasRevision: session.canvasRevision,
                         previewRevision: session.previewRevision,
-                        useCrispNearestSampling: session.useCrispNearestSampling,
+                        useCrispNearestSampling: session.useCrispNearestSampling || (isRetro && session.retroCrispPixels),
                         activeTool: session.activeTool,
                         eyedropperActive: session.eyedropperActive,
                         textToolMode: session.textToolMode,
                         hasFloatingSelection: session.floatingSelection != nil,
-                        helpModeActive: session.helpModeActive
+                        helpModeActive: session.helpModeActive,
+                        isRetroSkin: isRetro
                     )
 
                     if let bigEraser = session.activeBigEraserAnimation {
@@ -547,35 +614,56 @@ public struct KidsArtWorkspaceView: View {
                 }
                 .frame(width: fitW, height: fitH)
                 .background(Color.white)
-                .clipShape(RoundedRectangle(cornerRadius: 4))
+                .clipShape(RoundedRectangle(cornerRadius: isRetro ? 0 : 4))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 4)
-                        .strokeBorder(Color.black.opacity(0.25), lineWidth: 2)
+                    RoundedRectangle(cornerRadius: isRetro ? 0 : 4)
+                        .strokeBorder(isRetro ? Color.black : Color.black.opacity(0.25), lineWidth: 2)
                 )
-                .shadow(color: .black.opacity(0.18), radius: 8, y: 3)
+                .shadow(color: isRetro ? .clear : .black.opacity(0.18), radius: isRetro ? 0 : 8, y: isRetro ? 0 : 3)
                 .position(x: geo.size.width / 2, y: geo.size.height / 2)
             }
 
             if let banner = session.lastStatusBanner {
-                HStack(spacing: 8) {
-                    Image(systemName: "sparkles")
-                        .foregroundStyle(.yellow)
-                    Text(banner)
-                        .font(.subheadline.weight(.semibold))
-                    Button {
-                        session.lastStatusBanner = nil
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .foregroundStyle(.secondary)
+                if isRetro {
+                    HStack(spacing: 8) {
+                        Text(banner)
+                            .font(.system(size: 12, weight: .bold, design: .monospaced))
+                            .foregroundStyle(.black)
+                        Button {
+                            session.lastStatusBanner = nil
+                        } label: {
+                            Text("✕")
+                                .font(.system(size: 11, weight: .black, design: .monospaced))
+                                .foregroundStyle(.black)
+                        }
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(Color.white)
+                    .overlay(Rectangle().stroke(.black, lineWidth: 2))
+                    .padding(.top, 8)
+                } else {
+                    HStack(spacing: 8) {
+                        Image(systemName: "sparkles")
+                            .foregroundStyle(.yellow)
+                        Text(banner)
+                            .font(.subheadline.weight(.semibold))
+                        Button {
+                            session.lastStatusBanner = nil
+                        } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .foregroundStyle(.secondary)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .background(.ultraThickMaterial, in: Capsule())
+                    .shadow(radius: 4)
+                    .padding(.top, 14)
+                    .transition(.move(edge: .top).combined(with: .opacity))
                 }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 8)
-                .background(.ultraThickMaterial, in: Capsule())
-                .shadow(radius: 4)
-                .padding(.top, 14)
-                .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
     }

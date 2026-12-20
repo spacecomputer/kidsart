@@ -91,6 +91,33 @@ public final class CanvasSession {
     /// Active classroom language for Idea Machine prompts & spoken feedback.
     public var classroomLanguage: ClassroomLanguage = .english
 
+    // Retro 1991 Skin & CRT/Audio Preferences
+    private static let skinDefaultsKey = "KidsArt.workspaceSkin"
+    private static let backdropDefaultsKey = "KidsArt.retroBackdrop"
+    private static let crispPixelsDefaultsKey = "KidsArt.retroCrispPixels"
+    private static let loFiAudioDefaultsKey = "KidsArt.retroLoFiAudio"
+
+    public var workspaceSkin: WorkspaceSkin = .modern {
+        didSet {
+            UserDefaults.standard.set(workspaceSkin.rawValue, forKey: Self.skinDefaultsKey)
+        }
+    }
+    public var retroBackdrop: RetroBackdropStyle = .circuitBoard {
+        didSet {
+            UserDefaults.standard.set(retroBackdrop.rawValue, forKey: Self.backdropDefaultsKey)
+        }
+    }
+    public var retroCrispPixels: Bool = true {
+        didSet {
+            UserDefaults.standard.set(retroCrispPixels, forKey: Self.crispPixelsDefaultsKey)
+        }
+    }
+    public var retroLoFiAudio: Bool = false {
+        didSet {
+            UserDefaults.standard.set(retroLoFiAudio, forKey: Self.loFiAudioDefaultsKey)
+        }
+    }
+
     /// Hook called by CanvasSession whenever a tool emits a sound cue.
     public var onAudioCue: ((AudioCueID, Double) -> Void)?
     /// Hook called when Talking Alphabet or Typewriter requests spoken speech.
@@ -134,6 +161,41 @@ public final class CanvasSession {
         if let firstStamp = stampLibrary.stamps(in: .animals).first {
             self.activeStampID = firstStamp.id
         }
+        if let rawSkin = UserDefaults.standard.string(forKey: Self.skinDefaultsKey),
+           let savedSkin = WorkspaceSkin(rawValue: rawSkin) {
+            self.workspaceSkin = savedSkin
+        }
+        if let rawBackdrop = UserDefaults.standard.string(forKey: Self.backdropDefaultsKey),
+           let savedBackdrop = RetroBackdropStyle(rawValue: rawBackdrop) {
+            self.retroBackdrop = savedBackdrop
+        }
+        if UserDefaults.standard.object(forKey: Self.crispPixelsDefaultsKey) != nil {
+            self.retroCrispPixels = UserDefaults.standard.bool(forKey: Self.crispPixelsDefaultsKey)
+        }
+        if UserDefaults.standard.object(forKey: Self.loFiAudioDefaultsKey) != nil {
+            self.retroLoFiAudio = UserDefaults.standard.bool(forKey: Self.loFiAudioDefaultsKey)
+        }
+    }
+
+    public func toggleWorkspaceSkin() {
+        setWorkspaceSkin(workspaceSkin == .modern ? .retro1991 : .modern)
+    }
+
+    public func setWorkspaceSkin(_ skin: WorkspaceSkin) {
+        workspaceSkin = skin
+        if skin == .retro1991 {
+            selectPalette(id: ColorPalette.retro1991.id)
+            lastStatusBanner = "Retro 1991 Skin activated! Welcome back to classic Mac paint!"
+        } else {
+            lastStatusBanner = "Modern macOS Skin activated."
+        }
+        onAudioCue?(.toolSelect, 1.0)
+    }
+
+    public func selectPalette(id: String) {
+        guard let idx = ColorPalette.allPalettes.firstIndex(where: { $0.id == id }) else { return }
+        activePaletteIndex = idx
+        manifest.paletteID = activePalette.id
     }
 
     public var activePalette: ColorPalette {

@@ -1,0 +1,338 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		AA0100000000000000000001 /* KidsArtApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0200000000000000000001 /* KidsArtApp.swift */; };
+		AA0100000000000000000002 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AA0200000000000000000002 /* Assets.xcassets */; };
+		AA0100000000000000000003 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = AA0200000000000000000003 /* PrivacyInfo.xcprivacy */; };
+		AA0100000000000000000011 /* KidsArtCore in Frameworks */ = {isa = PBXBuildFile; productRef = AA0900000000000000000001 /* KidsArtCore */; };
+		AA0100000000000000000012 /* ProceduralBrushes in Frameworks */ = {isa = PBXBuildFile; productRef = AA0900000000000000000002 /* ProceduralBrushes */; };
+		AA0100000000000000000013 /* StampKit in Frameworks */ = {isa = PBXBuildFile; productRef = AA0900000000000000000003 /* StampKit */; };
+		AA0100000000000000000014 /* CanvasEngine in Frameworks */ = {isa = PBXBuildFile; productRef = AA0900000000000000000004 /* CanvasEngine */; };
+		AA0100000000000000000015 /* StudioTimeline in Frameworks */ = {isa = PBXBuildFile; productRef = AA0900000000000000000005 /* StudioTimeline */; };
+		AA0100000000000000000016 /* AudioEngine in Frameworks */ = {isa = PBXBuildFile; productRef = AA0900000000000000000006 /* AudioEngine */; };
+		AA0100000000000000000017 /* KidsArtUI in Frameworks */ = {isa = PBXBuildFile; productRef = AA0900000000000000000007 /* KidsArtUI */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		AA0200000000000000000001 /* KidsArtApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = KidsArtApp.swift; path = ../App/KidsArtApp.swift; sourceTree = "<group>"; };
+		AA0200000000000000000002 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Assets.xcassets; path = ../Packaging/Assets.xcassets; sourceTree = "<group>"; };
+		AA0200000000000000000003 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; name = PrivacyInfo.xcprivacy; path = ../Packaging/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		AA0200000000000000000004 /* KidsArt.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; name = KidsArt.entitlements; path = ../Packaging/KidsArt.entitlements; sourceTree = "<group>"; };
+		AA0200000000000000000005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		AA0200000000000000000099 /* KidsArt.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = KidsArt.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		AA0300000000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA0100000000000000000011 /* KidsArtCore in Frameworks */,
+				AA0100000000000000000012 /* ProceduralBrushes in Frameworks */,
+				AA0100000000000000000013 /* StampKit in Frameworks */,
+				AA0100000000000000000014 /* CanvasEngine in Frameworks */,
+				AA0100000000000000000015 /* StudioTimeline in Frameworks */,
+				AA0100000000000000000016 /* AudioEngine in Frameworks */,
+				AA0100000000000000000017 /* KidsArtUI in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		AA0400000000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				AA0400000000000000000002 /* App */,
+				AA0400000000000000000003 /* Packaging */,
+				AA0400000000000000000004 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		AA0400000000000000000002 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				AA0200000000000000000001 /* KidsArtApp.swift */,
+				AA0200000000000000000005 /* Info.plist */,
+			);
+			name = App;
+			sourceTree = "<group>";
+		};
+		AA0400000000000000000003 /* Packaging */ = {
+			isa = PBXGroup;
+			children = (
+				AA0200000000000000000002 /* Assets.xcassets */,
+				AA0200000000000000000003 /* PrivacyInfo.xcprivacy */,
+				AA0200000000000000000004 /* KidsArt.entitlements */,
+			);
+			name = Packaging;
+			sourceTree = "<group>";
+		};
+		AA0400000000000000000004 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				AA0200000000000000000099 /* KidsArt.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		AA0500000000000000000001 /* KidsArt */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AA0700000000000000000002 /* Build configuration list for PBXNativeTarget "KidsArt" */;
+			buildPhases = (
+				AA0600000000000000000001 /* Sources */,
+				AA0300000000000000000001 /* Frameworks */,
+				AA0600000000000000000002 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = KidsArt;
+			packageProductDependencies = (
+				AA0900000000000000000001 /* KidsArtCore */,
+				AA0900000000000000000002 /* ProceduralBrushes */,
+				AA0900000000000000000003 /* StampKit */,
+				AA0900000000000000000004 /* CanvasEngine */,
+				AA0900000000000000000005 /* StudioTimeline */,
+				AA0900000000000000000006 /* AudioEngine */,
+				AA0900000000000000000007 /* KidsArtUI */,
+			);
+			productName = KidsArt;
+			productReference = AA0200000000000000000099 /* KidsArt.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		AA0000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2720;
+				LastUpgradeCheck = 2720;
+				TargetAttributes = {
+					AA0500000000000000000001 = {
+						CreatedOnToolsVersion = 27.2;
+					};
+				};
+			};
+			buildConfigurationList = AA0700000000000000000001 /* Build configuration list for PBXProject "KidsArt" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				es,
+				fr,
+				ja,
+				Base,
+			);
+			mainGroup = AA0400000000000000000001;
+			packageReferences = (
+				AA0800000000000000000001 /* XCLocalSwiftPackageReference ".." */,
+			);
+			productRefGroup = AA0400000000000000000004 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				AA0500000000000000000001 /* KidsArt */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		AA0600000000000000000002 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA0100000000000000000002 /* Assets.xcassets in Resources */,
+				AA0100000000000000000003 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		AA0600000000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA0100000000000000000001 /* KidsArtApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		AA0700000000000000000011 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		AA0700000000000000000012 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				ONLY_ACTIVE_ARCH = NO;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		AA0700000000000000000021 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = "$(ARCHS_STANDARD)";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = ../Packaging/KidsArt.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 200;
+				DEVELOPMENT_LANGUAGE = en;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 2.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = org.kidsart.macos;
+				PRODUCT_NAME = KidsArt;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Debug;
+		};
+		AA0700000000000000000022 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = "$(ARCHS_STANDARD)";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = ../Packaging/KidsArt.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 200;
+				DEVELOPMENT_LANGUAGE = en;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 2.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = org.kidsart.macos;
+				PRODUCT_NAME = KidsArt;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		AA0700000000000000000001 /* Build configuration list for PBXProject "KidsArt" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AA0700000000000000000011 /* Debug */,
+				AA0700000000000000000012 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AA0700000000000000000002 /* Build configuration list for PBXNativeTarget "KidsArt" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AA0700000000000000000021 /* Debug */,
+				AA0700000000000000000022 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		AA0800000000000000000001 /* XCLocalSwiftPackageReference ".." */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ..;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		AA0900000000000000000001 /* KidsArtCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AA0800000000000000000001 /* XCLocalSwiftPackageReference ".." */;
+			productName = KidsArtCore;
+		};
+		AA0900000000000000000002 /* ProceduralBrushes */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AA0800000000000000000001 /* XCLocalSwiftPackageReference ".." */;
+			productName = ProceduralBrushes;
+		};
+		AA0900000000000000000003 /* StampKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AA0800000000000000000001 /* XCLocalSwiftPackageReference ".." */;
+			productName = StampKit;
+		};
+		AA0900000000000000000004 /* CanvasEngine */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AA0800000000000000000001 /* XCLocalSwiftPackageReference ".." */;
+			productName = CanvasEngine;
+		};
+		AA0900000000000000000005 /* StudioTimeline */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AA0800000000000000000001 /* XCLocalSwiftPackageReference ".." */;
+			productName = StudioTimeline;
+		};
+		AA0900000000000000000006 /* AudioEngine */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AA0800000000000000000001 /* XCLocalSwiftPackageReference ".." */;
+			productName = AudioEngine;
+		};
+		AA0900000000000000000007 /* KidsArtUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AA0800000000000000000001 /* XCLocalSwiftPackageReference ".." */;
+			productName = KidsArtUI;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = AA0000000000000000000001 /* Project object */;
+}

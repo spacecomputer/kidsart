@@ -1,7 +1,7 @@
 # KidsArt — Full Feature-Completeness Review & Remaining Tasks Plan (`v1.8.1 → v2.0.0`)
 
-**Review Date:** 2026-12-18  
-**Baseline Audited:** `KidsArt v1.8.1` (build `181`, **99 / 99** automated tests passing, **0** compiler warnings, `2.4 MB` native Release DMG).  
+**Review Date:** 2026-12-18 *(Updated 2026-12-19: All 3 phases + Pre-Launch Hardening + Retro 1991 Skin + Mac App Store Xcode Packaging **100% Complete** — **124 / 124 tests passing**, **0 warnings**!)*  
+**Baseline Audited:** `KidsArt v1.8.1` → **Completed as `KidsArt v2.0.0`** (build `200`, **124 / 124** automated tests passing, **0** compiler warnings, Universal Binary `Xcode/KidsArt.xcodeproj` archive verified, `2.7 MB` native Release DMG).  
 **Documents Cross-Checked Against Codebase:**
 * [RESEARCH_KID_PIX.md](RESEARCH_KID_PIX.md)
 * [ARCHITECTURE.md](ARCHITECTURE.md)

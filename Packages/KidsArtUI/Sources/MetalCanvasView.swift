@@ -15,6 +15,7 @@ public struct MetalCanvasView: NSViewRepresentable {
     public let textToolMode: TextToolMode
     public let hasFloatingSelection: Bool
     public let helpModeActive: Bool
+    public let isRetroSkin: Bool
 
     public init(
         session: CanvasSession,
@@ -25,7 +26,8 @@ public struct MetalCanvasView: NSViewRepresentable {
         eyedropperActive: Bool,
         textToolMode: TextToolMode = .talkingAlphabet,
         hasFloatingSelection: Bool = false,
-        helpModeActive: Bool = false
+        helpModeActive: Bool = false,
+        isRetroSkin: Bool = false
     ) {
         self.session = session
         self.canvasRevision = canvasRevision
@@ -36,6 +38,7 @@ public struct MetalCanvasView: NSViewRepresentable {
         self.textToolMode = textToolMode
         self.hasFloatingSelection = hasFloatingSelection
         self.helpModeActive = helpModeActive
+        self.isRetroSkin = isRetroSkin
     }
 
     public func makeNSView(context: Context) -> CanvasMTKHostView {
@@ -148,8 +151,9 @@ public final class CanvasMTKHostView: MTKView, MTKViewDelegate {
             needsDisplay = true
         }
 
-        if lastSyncedNearest != session.useCrispNearestSampling {
-            lastSyncedNearest = session.useCrispNearestSampling
+        let effectiveNearest = session.useCrispNearestSampling || (session.workspaceSkin.isRetro && session.retroCrispPixels)
+        if lastSyncedNearest != effectiveNearest {
+            lastSyncedNearest = effectiveNearest
             needsDisplay = true
         }
         window?.invalidateCursorRects(for: self)
@@ -186,7 +190,7 @@ public final class CanvasMTKHostView: MTKView, MTKViewDelegate {
             return
         }
 
-        var useNearest = session.useCrispNearestSampling
+        var useNearest = session.useCrispNearestSampling || (session.workspaceSkin.isRetro && session.retroCrispPixels)
         encoder.setRenderPipelineState(pipeline)
         encoder.setFragmentTexture(committedTexture, index: 0)
         encoder.setFragmentTexture(previewTexture, index: 1)
@@ -221,7 +225,8 @@ public final class CanvasMTKHostView: MTKView, MTKViewDelegate {
             eyedropperActive: session.eyedropperActive,
             textToolMode: session.textToolMode,
             hasFloatingSelection: session.floatingSelection != nil,
-            helpModeActive: session.helpModeActive
+            helpModeActive: session.helpModeActive,
+            isRetroSkin: session.workspaceSkin.isRetro
         )
         addCursorRect(bounds, cursor: cursor)
     }

@@ -50,6 +50,9 @@ fi
 if [ -f "$ROOT_DIR/Packaging/AppIcon.icns" ]; then
     cp "$ROOT_DIR/Packaging/AppIcon.icns" "$RESOURCES_DIR/AppIcon.icns"
 fi
+if [ -f "$ROOT_DIR/Packaging/PrivacyInfo.xcprivacy" ]; then
+    cp "$ROOT_DIR/Packaging/PrivacyInfo.xcprivacy" "$RESOURCES_DIR/PrivacyInfo.xcprivacy"
+fi
 
 # Copy SwiftPM .bundle resources (e.g. KidsArt_CanvasEngine.bundle containing CanvasShaders.metal)
 # into Contents/Resources/ (Bundle.main.resourceURL — macOS codesign forbids unsealed items at bundle root).

@@ -227,8 +227,33 @@ public struct ColorPalette: Identifiable, Equatable, Sendable {
         ]
     )
 
+    /// High-contrast 1991 early-Mac 16-color strip ordered like the classic vertical color bar.
+    public static let retro1991 = ColorPalette(
+        id: "retro1991",
+        name: "Retro 1991",
+        colors: [
+            RGBAColor(hex: 0x000000), // Ink Black
+            RGBAColor(hex: 0xFFFFFF), // Paper White
+            RGBAColor(hex: 0x8B4513), // Warm Brown
+            RGBAColor(hex: 0x7E7E7E), // Classic Gray
+            RGBAColor(hex: 0xEE1D23), // CRT Red
+            RGBAColor(hex: 0xFF7F00), // Tangerine
+            RGBAColor(hex: 0xFFEE00), // Bright Yellow
+            RGBAColor(hex: 0x4CE022), // Neon Lime
+            RGBAColor(hex: 0x008A2E), // Kelly Green
+            RGBAColor(hex: 0x22DDFF), // Electric Cyan
+            RGBAColor(hex: 0x0055FF), // Royal Blue
+            RGBAColor(hex: 0x28199E), // Deep Cobalt
+            RGBAColor(hex: 0x8B18FF), // Grape Violet
+            RGBAColor(hex: 0xFF14B8), // Hot Magenta
+            RGBAColor(hex: 0xFF88CC), // Bubblegum Rose
+            RGBAColor(hex: 0xC8C8C8)  // Platinum Silver
+        ]
+    )
+
     public static let allPalettes: [ColorPalette] = [
         .classic16,
+        .retro1991,
         .pastelPop,
         .neonLaser,
         .earthNature,

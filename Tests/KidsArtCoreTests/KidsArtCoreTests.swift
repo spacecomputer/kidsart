@@ -35,9 +35,9 @@ struct KidsArtCoreTests {
         #expect(reloaded.patterns.contains(custom))
     }
 
-    @Test("Palettes contain 16 colors each across all 5 themes including Monochrome")
+    @Test("Palettes contain 16 colors each across all 6 themes including Retro 1991 and Monochrome")
     func palettesHave16Colors() {
-        #expect(ColorPalette.allPalettes.count == 5)
+        #expect(ColorPalette.allPalettes.count == 6)
         for palette in ColorPalette.allPalettes {
             #expect(palette.colors.count == 16)
         }
@@ -342,5 +342,18 @@ struct KidsArtCoreTests {
             #expect(!tool.systemSymbolName.isEmpty)
             #expect(!tool.spokenHelpText.isEmpty)
         }
+    }
+
+    @Test("Retro 1991 Mode: WorkspaceSkin, RetroBackdropStyle, and Retro 1991 palette are complete")
+    func retro1991SkinAndPaletteTypes() {
+        #expect(WorkspaceSkin.allCases == [.modern, .retro1991])
+        #expect(!WorkspaceSkin.modern.isRetro)
+        #expect(WorkspaceSkin.retro1991.isRetro)
+        #expect(RetroBackdropStyle.allCases.count == 4)
+        for style in RetroBackdropStyle.allCases {
+            #expect(!style.displayName.isEmpty)
+        }
+        #expect(ColorPalette.retro1991.colors.count == 16)
+        #expect(ColorPalette.allPalettes.contains(.retro1991))
     }
 }

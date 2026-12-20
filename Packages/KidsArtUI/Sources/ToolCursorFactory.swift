@@ -13,8 +13,18 @@ public enum ToolCursorFactory {
         eyedropperActive: Bool,
         textToolMode: TextToolMode,
         hasFloatingSelection: Bool,
-        helpModeActive: Bool = false
+        helpModeActive: Bool = false,
+        isRetroSkin: Bool = false
     ) -> NSCursor {
+        if isRetroSkin {
+            return retroCursor(
+                for: tool,
+                eyedropperActive: eyedropperActive,
+                textToolMode: textToolMode,
+                hasFloatingSelection: hasFloatingSelection,
+                helpModeActive: helpModeActive
+            )
+        }
         if helpModeActive {
             return cached(key: "help") { makeHelpCursor() }
         }
@@ -282,5 +292,94 @@ public enum ToolCursorFactory {
             return true
         }
         return NSCursor(image: img, hotSpot: NSPoint(x: 14, y: 14))
+    }
+
+    // MARK: - Retro 1991 Crisp 1-Bit Pixel Cursors
+
+    private static func retroCursor(
+        for tool: ToolID,
+        eyedropperActive: Bool,
+        textToolMode: TextToolMode,
+        hasFloatingSelection: Bool,
+        helpModeActive: Bool
+    ) -> NSCursor {
+        if helpModeActive || tool == .help {
+            return cached(key: "retro-help") {
+                makeRetroPixelCursor(rows: RetroPixelSprites.diamondQuestion, hotSpot: NSPoint(x: 16, y: 16))
+            }
+        }
+        if eyedropperActive {
+            return cached(key: "retro-eyedropper") {
+                makeRetroPixelCursor(rows: RetroPixelSprites.eyedropper, hotSpot: NSPoint(x: 3, y: 27))
+            }
+        }
+        switch tool {
+        case .wackyPencil:
+            return cached(key: "retro-pencil") {
+                makeRetroPixelCursor(rows: RetroPixelSprites.pencil, hotSpot: NSPoint(x: 15, y: 27))
+            }
+        case .paintCan:
+            return cached(key: "retro-bucket") {
+                makeRetroPixelCursor(rows: RetroPixelSprites.paintBucket, hotSpot: NSPoint(x: 26, y: 29))
+            }
+        case .eraser:
+            return cached(key: "retro-eraser") {
+                makeRetroPixelCursor(rows: RetroPixelSprites.eraser, hotSpot: NSPoint(x: 6, y: 24))
+            }
+        case .wackyBrush:
+            return cached(key: "retro-brush") {
+                makeRetroPixelCursor(rows: RetroPixelSprites.brush, hotSpot: NSPoint(x: 24, y: 29))
+            }
+        case .electricMixer:
+            return cached(key: "retro-mixer") {
+                makeRetroPixelCursor(rows: RetroPixelSprites.mixer, hotSpot: NSPoint(x: 16, y: 27))
+            }
+        case .movingVan:
+            return hasFloatingSelection ? .openHand : .crosshair
+        case .talkingText:
+            return textToolMode == .typewriter ? .iBeam : .crosshair
+        case .line, .rectangle, .oval, .rubberStamp:
+            return .crosshair
+        case .help:
+            return cached(key: "retro-help") {
+                makeRetroPixelCursor(rows: RetroPixelSprites.diamondQuestion, hotSpot: NSPoint(x: 16, y: 16))
+            }
+        case .backgrounds, .ideaMachine:
+            return cached(key: "retro-arrow") {
+                makeRetroPixelCursor(rows: RetroPixelSprites.pointerArrow, hotSpot: NSPoint(x: 2, y: 2))
+            }
+        }
+    }
+
+    private static func makeRetroPixelCursor(rows: [String], hotSpot: NSPoint) -> NSCursor {
+        let gridH = max(1, rows.count)
+        let gridW = max(1, rows.first?.count ?? 16)
+        let scale: CGFloat = 2.0
+        let size = NSSize(width: CGFloat(gridW) * scale, height: CGFloat(gridH) * scale)
+        let img = NSImage(size: size, flipped: false) { _ in
+            guard let ctx = NSGraphicsContext.current?.cgContext else { return false }
+            ctx.setShouldAntialias(false)
+            // First pass: crisp 1-pixel white halo so 1-bit cursor stays legible on dark paint
+            for (r, row) in rows.enumerated() {
+                for (c, ch) in row.enumerated() where ch != "." {
+                    let yUp = CGFloat(gridH - 1 - r) * scale
+                    let x = CGFloat(c) * scale
+                    ctx.setFillColor(NSColor.white.cgColor)
+                    ctx.fill(CGRect(x: x - 1, y: yUp - 1, width: scale + 2, height: scale + 2))
+                }
+            }
+            // Second pass: crisp 1-bit black/white pixels
+            for (r, row) in rows.enumerated() {
+                for (c, ch) in row.enumerated() where ch != "." {
+                    let yUp = CGFloat(gridH - 1 - r) * scale
+                    let x = CGFloat(c) * scale
+                    let fillColor: NSColor = (ch == "W") ? .white : .black
+                    ctx.setFillColor(fillColor.cgColor)
+                    ctx.fill(CGRect(x: x, y: yUp, width: scale, height: scale))
+                }
+            }
+            return true
+        }
+        return NSCursor(image: img, hotSpot: hotSpot)
     }
 }

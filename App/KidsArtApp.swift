@@ -48,6 +48,7 @@ struct KidsArtApp: App {
                     let lang = ClassroomLanguage(rawValue: storedClassroomLanguage) ?? .english
                     session.classroomLanguage = lang
                     audioEngine.classroomLanguage = lang
+                    audioEngine.isRetroLoFiAudioEnabled = session.retroLoFiAudio
                     session.onAudioCue = { cue, intensity in
                         audioEngine.playCue(cue, intensity: intensity)
                     }
@@ -237,6 +238,37 @@ struct KidsArtApp: App {
                         }
                     }
                 }
+
+                Toggle("Retro 1991 Skin", isOn: Binding(
+                    get: { session.workspaceSkin.isRetro },
+                    set: { session.setWorkspaceSkin($0 ? .retro1991 : .modern) }
+                ))
+                .keyboardShortcut("r", modifiers: [.command, .shift])
+
+                Menu("Retro Desktop Backdrop (\(session.retroBackdrop.displayName))") {
+                    ForEach(RetroBackdropStyle.allCases) { style in
+                        Button {
+                            session.retroBackdrop = style
+                            if !session.workspaceSkin.isRetro {
+                                session.setWorkspaceSkin(.retro1991)
+                            }
+                        } label: {
+                            if session.retroBackdrop == style {
+                                Label(style.displayName, systemImage: "checkmark")
+                            } else {
+                                Text(style.displayName)
+                            }
+                        }
+                    }
+                }
+
+                Toggle("Lo-Fi 11 kHz Retro Sound", isOn: Binding(
+                    get: { session.retroLoFiAudio },
+                    set: {
+                        session.retroLoFiAudio = $0
+                        audioEngine.isRetroLoFiAudioEnabled = $0
+                    }
+                ))
 
                 Toggle("Classic 1-Click Undo Guy", isOn: Binding(
                     get: { session.classicUndoGuyToggleMode },

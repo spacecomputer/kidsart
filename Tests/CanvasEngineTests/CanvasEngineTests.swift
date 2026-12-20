@@ -1658,4 +1658,19 @@ struct CanvasEngineTests {
         #expect(store.drain() == url)
         #expect(store.drain() == nil, "Second drain after consuming cold-launch URL must return nil")
     }
+
+    @MainActor
+    @Test("Retro 1991 Mode: CanvasSession switches skins cleanly and selects Retro 1991 palette")
+    func retro1991SkinToggleSessionState() {
+        let session = CanvasSession(width: 160, height: 120)
+        let originalSkin = session.workspaceSkin
+        defer { session.setWorkspaceSkin(originalSkin) }
+
+        session.setWorkspaceSkin(.retro1991)
+        #expect(session.workspaceSkin == .retro1991)
+        #expect(session.activePalette.id == ColorPalette.retro1991.id)
+
+        session.toggleWorkspaceSkin()
+        #expect(session.workspaceSkin == .modern)
+    }
 }

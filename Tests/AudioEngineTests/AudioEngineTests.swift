@@ -180,4 +180,28 @@ struct AudioEngineTests {
             #expect(engine.classroomLanguage == lang)
         }
     }
+
+    @Test("Retro 1991 Mode: Lo-Fi 11 kHz quantization produces non-clipping stepped vintage PCM")
+    func retro1991LoFiQuantization() {
+        guard let modern = SoundSynthesizer.synthesizeBuffer(for: .undoGuy, variant: 0),
+              let lofi = SoundSynthesizer.applyRetroLoFiQuantization(to: modern),
+              let src = modern.floatChannelData?[0],
+              let dst = lofi.floatChannelData?[0] else {
+            Issue.record("Failed to synthesize or quantize undoGuy buffer")
+            return
+        }
+        #expect(lofi.frameLength == modern.frameLength)
+        var maxAbs: Float = 0
+        var diffCount = 0
+        var heldMatches = 0
+        let n = Int(lofi.frameLength)
+        for i in 0..<n {
+            maxAbs = max(maxAbs, abs(dst[i]))
+            if abs(dst[i] - src[i]) > 0.0005 { diffCount += 1 }
+            if i % 4 != 0 && dst[i] == dst[i - (i % 4)] { heldMatches += 1 }
+        }
+        #expect(maxAbs <= 0.96, "Lo-Fi buffer must never clip")
+        #expect(diffCount > n / 10, "Lo-Fi quantization should noticeably crunch the waveform")
+        #expect(heldMatches > n / 2, "4x sample-and-hold should repeat quantized steps")
+    }
 }

@@ -16,9 +16,15 @@ test -f "$PLIST"
 test -f "$APP_BUNDLE/Contents/Resources/AppIcon.icns"
 test -f "$ENTITLEMENTS"
 
-echo "==> Validating plist & entitlements syntax..."
+echo "==> Validating plist, privacy manifest & entitlements syntax..."
 plutil -lint "$PLIST" >/dev/null
 plutil -lint "$ENTITLEMENTS" >/dev/null
+test -f "$ROOT_DIR/Packaging/PrivacyInfo.xcprivacy"
+plutil -lint "$ROOT_DIR/Packaging/PrivacyInfo.xcprivacy" >/dev/null
+test -f "$APP_BUNDLE/Contents/Resources/PrivacyInfo.xcprivacy"
+test -f "$ROOT_DIR/Xcode/Info.plist"
+plutil -lint "$ROOT_DIR/Xcode/Info.plist" >/dev/null
+test -f "$ROOT_DIR/Xcode/KidsArt.xcodeproj/project.pbxproj"
 
 VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$PLIST")"
 BUILD_NUM="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$PLIST")"

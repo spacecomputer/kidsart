@@ -55,12 +55,15 @@ public final class KidsArtAudioEngine {
     }
     public var isSpeechEnabled: Bool = true
     public var classroomLanguage: ClassroomLanguage = .english
+    /// When enabled, plays crunchy 11 kHz / 7-bit retro Mac speaker variants of synthesized sound effects.
+    public var isRetroLoFiAudioEnabled: Bool = false
 
     private let engine = AVAudioEngine()
     private var playerPool: [AVAudioPlayerNode] = []
     private var pitchPool: [AVAudioUnitTimePitch] = []
     private var nextPlayerIndex: Int = 0
     private var cachedBuffers: [AudioCueID: [AVAudioPCMBuffer]] = [:]
+    private var cachedRetroBuffers: [AudioCueID: [AVAudioPCMBuffer]] = [:]
     private var debouncer = AudioCueDebouncer()
     private var isEngineStarted: Bool = false
 
@@ -153,8 +156,7 @@ public final class KidsArtAudioEngine {
         ensureStarted()
         guard isEngineStarted,
               !playerPool.isEmpty,
-              let variants = cachedBuffers[cue],
-              let buffer = variants.randomElement() else { return }
+              let buffer = bufferForPlayback(cue: cue) else { return }
 
         let idx = nextPlayerIndex
         let node = playerPool[idx]
@@ -167,6 +169,22 @@ public final class KidsArtAudioEngine {
         if !node.isPlaying {
             node.play()
         }
+    }
+
+    private func bufferForPlayback(cue: AudioCueID) -> AVAudioPCMBuffer? {
+        if isRetroLoFiAudioEnabled {
+            if let retroVariants = cachedRetroBuffers[cue], let picked = retroVariants.randomElement() {
+                return picked
+            }
+            if let modernVariants = cachedBuffers[cue] {
+                let retroVariants = modernVariants.compactMap { SoundSynthesizer.applyRetroLoFiQuantization(to: $0) }
+                cachedRetroBuffers[cue] = retroVariants
+                if let picked = retroVariants.randomElement() {
+                    return picked
+                }
+            }
+        }
+        return cachedBuffers[cue]?.randomElement()
     }
 
     public func stopSpeaking() {
