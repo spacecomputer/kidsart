@@ -1,6 +1,6 @@
 cask "kidsart" do
   version "2.0.0"
-  sha256 "bce0ac8ec74b718a1b8a82ae600d4cc84d1eb7f97e8288a9e94baeff88562990"
+  sha256 "88b874a7ff6aafa5281f3cc730f1d26ab690249ddd856bbd43a8ef3d426e707a"
 
   url "https://github.com/spacecomputer/kidsart/releases/download/v#{version}/KidsArt-#{version}.dmg"
   name "KidsArt"

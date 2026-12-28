@@ -34,6 +34,7 @@ echo "==> Checking registered document UTTypes (.kidart, .kidshow, .kidstamp)...
 grep -q "org.kidsart.document" "$PLIST"
 grep -q "org.kidsart.slideshow" "$PLIST"
 grep -q "org.kidsart.stamppack" "$PLIST"
+grep -q "LSHandlerRank" "$PLIST"
 grep -q "NSMicrophoneUsageDescription" "$PLIST"
 
 echo "==> Checking bundled Metal shader source..."
