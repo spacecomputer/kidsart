@@ -1,0 +1,28 @@
+name: Bug Report
+description: Report a bug, crash, or rendering/audio issue in KidsArt
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the bug and what you expected to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Open KidsArt (Modern or Retro 1991 skin)
+        2. Select tool '...'
+        3. Click / drag '...'
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: macOS Version & Hardware
+      placeholder: "e.g. macOS 15.4, Apple Silicon M3, KidsArt v2.0.0 (Build 201)"
+    validations:
+      required: true

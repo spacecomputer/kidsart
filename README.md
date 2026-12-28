@@ -1,8 +1,21 @@
-# KidsArt
+# KidsArt : Paint and Art
 
-**A free, open-source, clean-room native macOS tribute to classic 1990s *Kid Pix*, engineered for macOS in 2027.**
+**A free, open-source, clean-room native macOS tribute to classic 1990s *Kid Pix* & *Kid Pix Studio*, engineered natively for macOS.**
+
+[![macOS 15+](https://img.shields.io/badge/macOS-15%2B%20Universal-blue)](https://github.com/spacecomputer/kidsart/releases/tag/v2.0.0)
+[![Swift 6.2](https://img.shields.io/badge/Swift-6.2%20Strict%20Concurrency-orange)](Package.swift)
+[![Tests](https://img.shields.io/badge/Tests-124%20Passing-brightgreen)](.github/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
+[![Website](https://img.shields.io/badge/Website-kidsart--d8e17.web.app-purple)](https://kidsart-d8e17.web.app)
+[![Wiki](https://img.shields.io/badge/Docs-GitHub%20Wiki-blueviolet)](https://github.com/spacecomputer/kidsart/wiki)
 
 > *"The process of drawing should be just as fun as the final picture."* — Inspired by Craig Hickman's original design philosophy.
+
+| Modern macOS Workspace | Retro 1991 Classic Mac Skin (`⇧⌘R`) |
+| :---: | :---: |
+| ![Modern Paint Canvas](web/assets/modern-paint.jpg) | ![Retro 1991 Mode](web/assets/retro-1991.jpg) |
+
+**[Download v2.0.0 DMG](https://github.com/spacecomputer/kidsart/releases/tag/v2.0.0)** &middot; **[Browse the Wiki](https://github.com/spacecomputer/kidsart/wiki)** &middot; **[Official Website](https://kidsart-d8e17.web.app)** &middot; **[Privacy Policy](https://kidsart-d8e17.web.app/privacy)**
 
 ---
 

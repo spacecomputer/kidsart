@@ -1,0 +1,18 @@
+name: Feature Request
+description: Suggest a new Wacky Brush, Electric Mixer, Studio feature, or UX polish
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Describe Your Idea
+      description: What joyful tool, brush, sound, or workflow improvement would you love to see?
+    validations:
+      required: true
+  - type: checkboxes
+    id: cleanroom
+    attributes:
+      label: Clean-Room Check
+      options:
+        - label: This idea can be built using 100% original clean-room code/artwork/audio without copying proprietary assets.
+          required: true

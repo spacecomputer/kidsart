@@ -1,0 +1,2 @@
+---
+**[KidsArt Website](https://kidsart-d8e17.web.app)** &middot; **[Privacy Policy](https://kidsart-d8e17.web.app/privacy)** &middot; **[Support](https://kidsart-d8e17.web.app/support)** &middot; **[v2.0.0 Releases](https://github.com/spacecomputer/kidsart/releases)** &middot; **[MIT License](https://github.com/spacecomputer/kidsart/blob/main/LICENSE)** &middot; *100% Free, Open Source & Offline*
