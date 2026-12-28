@@ -31,9 +31,9 @@ All character limits verified for **Mac App Store Connect** (`v2.0.0`, Build `20
 - **Age Rating:** `4+` *(Select "None" for all content descriptors; eligible for Made for Kids)*
 - **Price:** `Free ($0.00)`
 - **Copyright:** `© 2026 Star Computer Limited`
-- **Support URL:** `https://github.com/spacecomputer/kidsart/issues`
-- **Marketing URL:** `https://github.com/spacecomputer/kidsart`
-- **Privacy Policy URL:** `https://github.com/spacecomputer/kidsart/blob/main/docs/APP_STORE_SUBMISSION_GUIDE.md` *(or host a short static privacy page stating zero data collection)*
+- **Support URL:** `https://kidsart-d8e17.web.app/support`
+- **Marketing URL:** `https://kidsart-d8e17.web.app`
+- **Privacy Policy URL:** `https://kidsart-d8e17.web.app/privacy`
 
 ---
 

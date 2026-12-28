@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>KidsArt : Paint and Art — Retro Paint &amp; Animation Studio for macOS</title>
+  <meta name="description" content="A free, open-source, 100% offline native macOS paint and animation studio featuring 16 Wacky Brushes, 12 Metal Electric Mixers, Retro 1991 Mode, and 5 creative studio modules.">
+  <link rel="icon" type="image/png" href="/assets/favicon.png">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/">
+        <img src="/assets/app-icon.png" alt="" width="34" height="34">
+        <span>KidsArt : Paint and Art</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#features">Features</a>
+        <a href="#gallery">Screenshots</a>
+        <a href="/support">Support</a>
+        <a href="/privacy">Privacy Policy</a>
+        <button id="retro-skin-btn" class="skin-toggle" type="button" aria-pressed="false">
+          Retro 1991 Preview
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero container">
+      <div class="badge-row">100% Free &middot; Open Source (MIT) &middot; Offline &middot; Zero Data Collected</div>
+      <h1>Classic Macintosh painting, rebuilt natively for macOS.</h1>
+      <p class="lead">
+        Paint with 16 procedural Wacky Brushes, 12 Metal GPU Electric Mixers, animated Big Erasers,
+        Talking ABCs, a 5-module Animation Studio, and a live-toggleable <strong>Retro 1991 Skin</strong>.
+        Built for kids, families, classrooms, and nostalgic Mac artists.
+      </p>
+
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://github.com/spacecomputer/kidsart/releases/download/v2.0.0/KidsArt-2.0.0.dmg">
+          Download Free DMG (v2.0.0)
+        </a>
+        <a class="btn" href="https://github.com/spacecomputer/kidsart">
+          View Source on GitHub
+        </a>
+        <a class="btn" href="/privacy">
+          Privacy Policy
+        </a>
+      </div>
+      <p class="meta-note">
+        Universal Binary for Apple Silicon &amp; Intel Macs &middot; macOS 15 Sequoia or later &middot; Coming to the Mac App Store
+      </p>
+
+      <div class="showcase">
+        <div class="showcase-tabs" role="group" aria-label="Switch hero workspace view">
+          <button class="tab-btn" type="button" data-hero="modern" aria-pressed="true">Modern macOS Skin</button>
+          <button class="tab-btn" type="button" data-hero="retro" aria-pressed="false">Retro 1991 Skin (&#8679;&#8984;R)</button>
+        </div>
+        <figure class="hero-frame">
+          <img
+            id="hero-img"
+            src="/assets/modern-paint.jpg"
+            alt="KidsArt Paint Canvas in Modern macOS mode with rainbow sky, rubber stamps, wavy bubbles, and Undo Guy"
+            width="1600"
+            height="1000"
+            fetchpriority="high"
+          >
+          <figcaption id="hero-caption">
+            Modern macOS workspace with 14 classic tools, 16 Wacky Brushes, custom stamps, and Undo Guy.
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="features" class="section container">
+      <div class="section-header">
+        <h2>Everything that makes drawing joyful again</h2>
+        <p>Engineered natively with Swift 6, SwiftUI, AppKit, Apple Metal, and AVFoundation—zero web wrappers, zero ads, and zero subscriptions.</p>
+      </div>
+
+      <div class="grid-3">
+        <article class="card">
+          <h3>16 Wacky Brushes &amp; 12 Metal Mixers</h3>
+          <p>Paint with Leaky Pen gravity drips, Pine Trees, Soap Bubbles, Northern Lights, Spray Can, and Footprints—or remix your whole canvas with GPU-accelerated Swirl, Melt, Confetti, Kaleidoscope, and Neon Solarize.</p>
+        </article>
+        <article class="card">
+          <h3>Toggleable Retro 1991 Mode</h3>
+          <p>Press <kbd>&#8679;&#8984;R</kbd> anytime to transform the workspace into an early-90s Mac paint studio with 1-bit pixel icons, single-column cobalt-blue rail, vertical 16-color strip, tiled PCB backdrop, and optional 11 kHz Lo-Fi speaker sound.</p>
+        </article>
+        <article class="card">
+          <h3>5-Module Animation Studio</h3>
+          <p>Jump seamlessly between Paint, 8-frame <strong>Moopies</strong>, path-recorded <strong>Stampimator</strong>, 1-to-3 cast <strong>Digital Puppets</strong>, and <strong>SlideShow &amp; Wacky TV</strong>—with Animated GIF and H.264/AAC MP4 export.</p>
+        </article>
+        <article class="card">
+          <h3>Animated Big Erasers &amp; Undo Guy</h3>
+          <p>Clear your page with Dynamite, Black Hole, 3-2-1 Blast, Giant Broom, or Curtains, reveal 6 mystery Hidden Pictures, and rescue any mistake with Undo Guy's 40-step History Peek.</p>
+        </article>
+        <article class="card">
+          <h3>Photo-to-Coloring-Page &amp; Print Packs</h3>
+          <p>Turn any pet or family photo into a Paint-Can-fillable coloring sheet, or export a ready-to-print 10-page US Letter PDF Coloring Book Pack in a single click.</p>
+        </article>
+        <article class="card">
+          <h3>Classroom &amp; Family Ready</h3>
+          <p>Small Kids Mode (<kbd>&#8997;&#8984;K</kbd>) locks into a distraction-free fullscreen kiosk with automatic local backups. Switch spoken prompts across English, Spanish, French, and Japanese.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="gallery" class="section container">
+      <div class="section-header">
+        <h2>Explore Every Studio Mode</h2>
+        <p>Click any screenshot to inspect full-size.</p>
+      </div>
+
+      <div class="gallery-grid">
+        <button class="shot-card" type="button" data-full="/assets/modern-paint.jpg" data-title="Modern Paint Canvas">
+          <img src="/assets/modern-paint.jpg" alt="KidsArt Modern Paint Canvas with rainbow sky, dragon stamp, and Wacky Brushes" width="1600" height="1000" loading="lazy">
+          <strong>Modern Paint Canvas</strong>
+          <span>14 classic tools, 16 Wacky Brushes, 42+ stamps, and Undo Guy</span>
+        </button>
+
+        <button class="shot-card" type="button" data-full="/assets/retro-1991.jpg" data-title="Retro 1991 Classic Mac Skin">
+          <img src="/assets/retro-1991.jpg" alt="KidsArt Retro 1991 Mode showing single-column pixel tool rail, vertical color bar, and circuit board wallpaper" width="1600" height="1000" loading="lazy">
+          <strong>Retro 1991 Mode (&#8679;&#8984;R)</strong>
+          <span>Single-column 1-bit pixel rail, vertical color strip, and tiled PCB backdrop</span>
+        </button>
+
+        <button class="shot-card" type="button" data-full="/assets/digital-puppets.jpg" data-title="Digital Puppets Trio Theater">
+          <img src="/assets/digital-puppets.jpg" alt="KidsArt Digital Puppets performing as a trio under disco spotlights" width="1600" height="1000" loading="lazy">
+          <strong>Digital Puppets</strong>
+          <span>Solo, Duet, or Trio keyboard-performed puppet shows with custom backdrops</span>
+        </button>
+
+        <button class="shot-card" type="button" data-full="/assets/moopies.jpg" data-title="Moopies 8-Frame Animation Studio">
+          <img src="/assets/moopies.jpg" alt="KidsArt Moopies 8-frame ocean animation studio with shimmering bubbles and stars" width="1600" height="1000" loading="lazy">
+          <strong>Moopies Moving Pictures</strong>
+          <span>8-frame looping animated brushes, Onion Skin, and GIF/MP4 export</span>
+        </button>
+
+        <button class="shot-card" type="button" data-full="/assets/slideshow.jpg" data-title="SlideShow &amp; Wacky TV Storyboard">
+          <img src="/assets/slideshow.jpg" alt="KidsArt SlideShow storyboard with 4 colorful slides, transitions, and Wacky TV playback" width="1600" height="1000" loading="lazy">
+          <strong>SlideShow &amp; Wacky TV</strong>
+          <span>8 classic transitions, voiceovers, music soundtracks, and movie export</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="section container">
+      <div class="privacy-banner">
+        <div>
+          <h2>Built for Child Privacy from Day One</h2>
+          <p>KidsArt runs 100% offline inside macOS App Sandbox with zero network permissions, zero analytics, zero ads, and zero personal data collection.</p>
+        </div>
+        <a class="btn btn-primary" href="/privacy">Read Privacy Policy</a>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="lightbox" class="lightbox" closedby="any" aria-labelledby="lightbox-title">
+    <div class="lightbox-header">
+      <h2 id="lightbox-title">Screenshot Preview</h2>
+      <form method="dialog">
+        <button class="tab-btn" type="submit">Close</button>
+      </form>
+    </div>
+    <img id="lightbox-img" src="" alt="">
+  </dialog>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>&copy; 2026 Star Computer Limited &middot; MIT Open-Source License</span>
+      <div class="footer-links">
+        <a href="/privacy">Privacy Policy</a>
+        <a href="/support">Support</a>
+        <a href="https://github.com/spacecomputer/kidsart">GitHub</a>
+        <a href="mailto:support@star.computer">support@star.computer</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      const root = document.documentElement;
+      const retroBtn = document.getElementById('retro-skin-btn');
+      const heroImg = document.getElementById('hero-img');
+      const heroCaption = document.getElementById('hero-caption');
+      const heroTabs = document.querySelectorAll('[data-hero]');
+
+      function setHeroMode(mode) {
+        const isRetro = mode === 'retro';
+        heroImg.src = isRetro ? '/assets/retro-1991.jpg' : '/assets/modern-paint.jpg';
+        heroImg.alt = isRetro
+          ? 'KidsArt Retro 1991 Mode showing single-column pixel tool rail, vertical color bar, and circuit board wallpaper'
+          : 'KidsArt Paint Canvas in Modern macOS mode with rainbow sky, rubber stamps, wavy bubbles, and Undo Guy';
+        heroCaption.textContent = isRetro
+          ? 'Retro 1991 Mode with 1-bit pixel tool icons, vertical 16-color strip, classic pattern tiles, and PCB desktop backdrop.'
+          : 'Modern macOS workspace with 14 classic tools, 16 Wacky Brushes, custom stamps, and Undo Guy.';
+        heroTabs.forEach((btn) => {
+          btn.setAttribute('aria-pressed', String(btn.dataset.hero === mode));
+        });
+      }
+
+      heroTabs.forEach((btn) => {
+        btn.addEventListener('click', () => setHeroMode(btn.dataset.hero));
+      });
+
+      retroBtn.addEventListener('click', () => {
+        const nextRetro = root.dataset.skin !== 'retro1991';
+        if (nextRetro) {
+          root.dataset.skin = 'retro1991';
+          setHeroMode('retro');
+        } else {
+          delete root.dataset.skin;
+          setHeroMode('modern');
+        }
+        retroBtn.setAttribute('aria-pressed', String(nextRetro));
+        retroBtn.textContent = nextRetro ? 'Exit Retro 1991' : 'Retro 1991 Preview';
+      });
+
+      // Accessible native modal lightbox with Safari fallback for closedby="any"
+      const dialog = document.getElementById('lightbox');
+      const lightboxImg = document.getElementById('lightbox-img');
+      const lightboxTitle = document.getElementById('lightbox-title');
+
+      document.querySelectorAll('.shot-card').forEach((card) => {
+        card.addEventListener('click', () => {
+          lightboxImg.src = card.dataset.full;
+          lightboxImg.alt = card.querySelector('img').alt;
+          lightboxTitle.textContent = card.dataset.title;
+          dialog.showModal();
+        });
+      });
+
+      if (!('closedBy' in HTMLDialogElement.prototype)) {
+        dialog.addEventListener('click', (event) => {
+          if (event.target !== dialog) return;
+          const rect = dialog.getBoundingClientRect();
+          const inside = (
+            rect.top <= event.clientY &&
+            event.clientY <= rect.top + rect.height &&
+            rect.left <= event.clientX &&
+            event.clientX <= rect.left + rect.width
+          );
+          if (!inside) dialog.close();
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
