@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>KidsArt : Paint and Art — Retro Paint &amp; Animation Studio for macOS</title>
-  <meta name="description" content="A free, open-source, 100% offline native macOS paint and animation studio featuring 16 Wacky Brushes, 12 Metal Electric Mixers, Retro 1991 Mode, and 5 creative studio modules.">
+  <meta name="description" content="Every piece of art on this page was painted inside KidsArt — a free, open-source, 100% offline native macOS paint & animation studio with Retro 1991 Mode.">
   <link rel="icon" type="image/png" href="/assets/favicon.png">
   <link rel="stylesheet" href="/styles.css">
 </head>
@@ -19,12 +19,13 @@
         <span>KidsArt : Paint and Art</span>
       </a>
       <nav class="nav-links" aria-label="Primary">
-        <a href="#features">Features</a>
-        <a href="#gallery">Screenshots</a>
+        <a href="#art-features">Painted by KidsArt</a>
+        <a href="#app-gallery">Inside the App</a>
+        <a href="https://github.com/spacecomputer/kidsart/wiki">Wiki</a>
         <a href="/support">Support</a>
         <a href="/privacy">Privacy Policy</a>
         <button id="retro-skin-btn" class="skin-toggle" type="button" aria-pressed="false">
-          Retro 1991 Preview
+          Retro 1991 Mode
         </button>
       </nav>
     </div>
@@ -32,137 +33,226 @@
 
   <main id="main">
     <section class="hero container">
-      <div class="badge-row">100% Free &middot; Open Source (MIT) &middot; Offline &middot; Zero Data Collected</div>
-      <h1>Classic Macintosh painting, rebuilt natively for macOS.</h1>
-      <p class="lead">
-        Paint with 16 procedural Wacky Brushes, 12 Metal GPU Electric Mixers, animated Big Erasers,
-        Talking ABCs, a 5-module Animation Studio, and a live-toggleable <strong>Retro 1991 Skin</strong>.
-        Built for kids, families, classrooms, and nostalgic Mac artists.
-      </p>
+      <div class="hero-panel">
+        <!-- Real transparent 32x32 Rubber Stamps exported straight from KidsArt StampKit! -->
+        <img class="floating-sticker sticker-tl pixel-art" src="/assets/art/sticker-rocket.png" alt="" width="78" height="78" aria-hidden="true">
+        <img class="floating-sticker sticker-tr pixel-art" src="/assets/art/sticker-dragon.png" alt="" width="78" height="78" aria-hidden="true">
+        <img class="floating-sticker sticker-bl pixel-art" src="/assets/art/sticker-trex.png" alt="" width="78" height="78" aria-hidden="true">
+        <img class="floating-sticker sticker-br pixel-art" src="/assets/art/sticker-owl.png" alt="" width="78" height="78" aria-hidden="true">
 
-      <div class="cta-row">
-        <a class="btn btn-primary" href="https://github.com/spacecomputer/kidsart/releases/download/v2.0.0/KidsArt-2.0.0.dmg">
-          Download Free DMG (v2.0.0)
-        </a>
-        <a class="btn" href="https://github.com/spacecomputer/kidsart">
-          View Source on GitHub
-        </a>
-        <a class="btn" href="/privacy">
-          Privacy Policy
-        </a>
-      </div>
-      <p class="meta-note">
-        Universal Binary for Apple Silicon &amp; Intel Macs &middot; macOS 15 Sequoia or later &middot; Coming to the Mac App Store
-      </p>
-
-      <div class="showcase">
-        <div class="showcase-tabs" role="group" aria-label="Switch hero workspace view">
-          <button class="tab-btn" type="button" data-hero="modern" aria-pressed="true">Modern macOS Skin</button>
-          <button class="tab-btn" type="button" data-hero="retro" aria-pressed="false">Retro 1991 Skin (&#8679;&#8984;R)</button>
+        <div class="made-in-badge">
+          <img class="pixel-art" src="/assets/art/sticker-sun.png" alt="" width="24" height="24" aria-hidden="true">
+          <span>100% of the artwork &amp; stickers on this page were painted inside KidsArt!</span>
         </div>
-        <figure class="hero-frame">
+
+        <h1>Classic Mac painting, rebuilt natively for macOS.</h1>
+        <p class="lead">
+          Paint with 16 Wacky Brushes, 12 Metal GPU Electric Mixers, animated Big Erasers, 42+ Rubber Stamps,
+          a 5-module Animation Studio, and a live <strong>Retro 1991 Skin</strong>—100% free, open source, and offline.
+        </p>
+
+        <div class="cta-row">
+          <a class="btn btn-primary" href="https://github.com/spacecomputer/kidsart/releases/download/v2.0.0/KidsArt-2.0.0.dmg">
+            Download Free DMG (v2.0.0)
+          </a>
+          <a class="btn" href="https://github.com/spacecomputer/kidsart">
+            Open Source on GitHub (MIT)
+          </a>
+          <a class="btn" href="https://github.com/spacecomputer/kidsart/wiki">
+            Explore the Wiki
+          </a>
+        </div>
+        <p class="meta-note">
+          Universal Binary (Apple Silicon &amp; Intel) &middot; macOS 15 Sequoia+ &middot; Zero Ads, Zero Accounts, Zero Data Collected
+        </p>
+
+        <div class="easel-tabs" role="group" aria-label="Switch hero artwork created in KidsArt">
+          <button class="tab-btn" type="button" data-hero="mural" aria-pressed="true">KidsArt Rainbow Mural</button>
+          <button class="tab-btn" type="button" data-hero="retroMural" aria-pressed="false">Retro 1991 Chaos Mural</button>
+          <button class="tab-btn" type="button" data-hero="modernApp" aria-pressed="false">Modern Mac App</button>
+          <button class="tab-btn" type="button" data-hero="retroApp" aria-pressed="false">Retro 1991 App (&#8679;&#8984;R)</button>
+        </div>
+
+        <figure class="easel-frame">
           <img
             id="hero-img"
-            src="/assets/modern-paint.jpg"
-            alt="KidsArt Paint Canvas in Modern macOS mode with rainbow sky, rubber stamps, wavy bubbles, and Undo Guy"
+            class="hero-canvas"
+            src="/assets/art/hero-mural.jpg"
+            alt="Original KIDSART mural painted inside KidsArt with Rainbow Sky, Soap Bubbles, Galaxy Stars, Pine Trees, Rocket, UFO, Dragon, T-Rex, Owl, Cat, and Treasure Chest stamps"
             width="1600"
-            height="1000"
+            height="900"
             fetchpriority="high"
           >
-          <figcaption id="hero-caption">
-            Modern macOS workspace with 14 classic tools, 16 Wacky Brushes, custom stamps, and Undo Guy.
+          <figcaption>
+            <span id="hero-caption">
+              Painted inside KidsArt using Rainbow Sky Stampscape, Wacky Brushes (Bubbles, Stars, Pine Trees, Splatter), Rubber Stamps, and Typewriter.
+            </span>
+            <button id="undoguy-btn" class="undoguy-btn" type="button" title="Click Undo Guy to flip murals!">
+              <img class="pixel-art" src="/assets/art/badge-undoguy-retro.png" alt="" width="24" height="24" aria-hidden="true">
+              <span id="undoguy-line">Undo Guy: "Try me!"</span>
+            </button>
           </figcaption>
         </figure>
       </div>
-    </section>
 
-    <section id="features" class="section container">
-      <div class="section-header">
-        <h2>Everything that makes drawing joyful again</h2>
-        <p>Engineered natively with Swift 6, SwiftUI, AppKit, Apple Metal, and AVFoundation—zero web wrappers, zero ads, and zero subscriptions.</p>
-      </div>
-
-      <div class="grid-3">
-        <article class="card">
-          <h3>16 Wacky Brushes &amp; 12 Metal Mixers</h3>
-          <p>Paint with Leaky Pen gravity drips, Pine Trees, Soap Bubbles, Northern Lights, Spray Can, and Footprints—or remix your whole canvas with GPU-accelerated Swirl, Melt, Confetti, Kaleidoscope, and Neon Solarize.</p>
-        </article>
-        <article class="card">
-          <h3>Toggleable Retro 1991 Mode</h3>
-          <p>Press <kbd>&#8679;&#8984;R</kbd> anytime to transform the workspace into an early-90s Mac paint studio with 1-bit pixel icons, single-column cobalt-blue rail, vertical 16-color strip, tiled PCB backdrop, and optional 11 kHz Lo-Fi speaker sound.</p>
-        </article>
-        <article class="card">
-          <h3>5-Module Animation Studio</h3>
-          <p>Jump seamlessly between Paint, 8-frame <strong>Moopies</strong>, path-recorded <strong>Stampimator</strong>, 1-to-3 cast <strong>Digital Puppets</strong>, and <strong>SlideShow &amp; Wacky TV</strong>—with Animated GIF and H.264/AAC MP4 export.</p>
-        </article>
-        <article class="card">
-          <h3>Animated Big Erasers &amp; Undo Guy</h3>
-          <p>Clear your page with Dynamite, Black Hole, 3-2-1 Blast, Giant Broom, or Curtains, reveal 6 mystery Hidden Pictures, and rescue any mistake with Undo Guy's 40-step History Peek.</p>
-        </article>
-        <article class="card">
-          <h3>Photo-to-Coloring-Page &amp; Print Packs</h3>
-          <p>Turn any pet or family photo into a Paint-Can-fillable coloring sheet, or export a ready-to-print 10-page US Letter PDF Coloring Book Pack in a single click.</p>
-        </article>
-        <article class="card">
-          <h3>Classroom &amp; Family Ready</h3>
-          <p>Small Kids Mode (<kbd>&#8997;&#8984;K</kbd>) locks into a distraction-free fullscreen kiosk with automatic local backups. Switch spoken prompts across English, Spanish, French, and Japanese.</p>
-        </article>
+      <!-- Real Transparent Rubber Stamp Parade from StampLibrary -->
+      <div class="stamp-parade" aria-label="Sample built-in clean-room KidsArt Rubber Stamps">
+        <p class="stamp-parade-label">42+ Clean-Room Built-In Rubber Stamps + Custom 32&times;32 Stamp Editor</p>
+        <div class="stamp-row">
+          <div class="stamp-chip"><img class="pixel-art" src="/assets/art/sticker-dragon.png" alt="Green Dragon stamp" width="48" height="48" loading="lazy"><span>Dragon</span></div>
+          <div class="stamp-chip"><img class="pixel-art" src="/assets/art/sticker-rocket.png" alt="Rocket stamp" width="48" height="48" loading="lazy"><span>Rocket</span></div>
+          <div class="stamp-chip"><img class="pixel-art" src="/assets/art/sticker-trex.png" alt="Green T-Rex stamp" width="48" height="48" loading="lazy"><span>T-Rex</span></div>
+          <div class="stamp-chip"><img class="pixel-art" src="/assets/art/sticker-owl.png" alt="Friendly Owl stamp" width="48" height="48" loading="lazy"><span>Owl</span></div>
+          <div class="stamp-chip"><img class="pixel-art" src="/assets/art/sticker-cat.png" alt="Orange Cat stamp" width="48" height="48" loading="lazy"><span>Cat</span></div>
+          <div class="stamp-chip"><img class="pixel-art" src="/assets/art/sticker-ufo.png" alt="Flying Saucer stamp" width="48" height="48" loading="lazy"><span>UFO</span></div>
+          <div class="stamp-chip"><img class="pixel-art" src="/assets/art/sticker-cupcake.png" alt="Party Cupcake stamp" width="48" height="48" loading="lazy"><span>Cupcake</span></div>
+          <div class="stamp-chip"><img class="pixel-art" src="/assets/art/sticker-rainbow.png" alt="Rainbow stamp" width="48" height="48" loading="lazy"><span>Rainbow</span></div>
+          <div class="stamp-chip"><img class="pixel-art" src="/assets/art/sticker-robot.png" alt="Friendly Robot stamp" width="48" height="48" loading="lazy"><span>Robot</span></div>
+          <div class="stamp-chip"><img class="pixel-art" src="/assets/art/sticker-sun.png" alt="Smiling Sun stamp" width="48" height="48" loading="lazy"><span>Sun</span></div>
+        </div>
       </div>
     </section>
 
-    <section id="gallery" class="section container">
+    <!-- Every Feature Card Illustrated by That Exact Tool Inside KidsArt -->
+    <section id="art-features" class="section container">
       <div class="section-header">
-        <h2>Explore Every Studio Mode</h2>
-        <p>Click any screenshot to inspect full-size.</p>
+        <div class="section-header-box">
+          <h2>Every Tool Paints Its Own Showcase</h2>
+          <p>Not stock icons—each artwork below was rendered directly by its own KidsArt tool, shader, or studio engine. Click any piece to inspect full-size.</p>
+        </div>
+      </div>
+
+      <div class="art-grid">
+        <article class="art-card">
+          <button class="art-thumb-btn" type="button" data-full="/assets/art/feature-brushes.jpg" data-title="Painted with KidsArt Wacky Brushes">
+            <img src="/assets/art/feature-brushes.jpg" alt="Midnight canvas painted inside KidsArt with Northern Lights, Rainbow Ribbon, Soap Bubbles, Galaxy Stars, and Pine Tree Wacky Brushes" width="960" height="600" loading="lazy">
+          </button>
+          <div class="art-card-body">
+            <span class="tool-tag">Wacky Brush Engine</span>
+            <h3>16 Procedural Wacky Brushes</h3>
+            <p>Leaky Pen gravity drips, Northern Lights, Soap Bubbles, Rainbow Ribbon, Pine Trees, Spray Can, Footprints, and Galaxy Stars—with 8 bespoke sound families and <kbd>&#8997; Option</kbd> rainbow mode.</p>
+          </div>
+        </article>
+
+        <article class="art-card">
+          <button class="art-thumb-btn" type="button" data-full="/assets/art/feature-mixers.jpg" data-title="Remixed with Metal GPU Electric Mixers">
+            <img src="/assets/art/feature-mixers.jpg" alt="2x2 quad rendered by KidsArt Electric Mixers showing Swirl Vortex, 8-way Kaleidoscope Fold, Ocean Wave, and Neon Chalkboard Solarize" width="960" height="600" loading="lazy">
+          </button>
+          <div class="art-card-body">
+            <span class="tool-tag">Apple Metal Compute</span>
+            <h3>12 Electric Mixers + Alt Modes</h3>
+            <p>Twist, ripple, kaleidoscope, melt, or solarize your whole page (Mega) or brush locally (Mini) with GPU Metal compute shaders—plus 12 secret <kbd>&#8997; Option</kbd> variants like Confetti &amp; RGB Static.</p>
+          </div>
+        </article>
+
+        <article class="art-card">
+          <button class="art-thumb-btn" type="button" data-full="/assets/art/feature-coloring.jpg" data-title="Castle Coloring Page + Paint Can Fills">
+            <img src="/assets/art/feature-coloring.jpg" alt="Split view of KidsArt Castle Coloring Page: crisp black-and-white line art on left, vibrant Paint Can gradient and solid fills on right" width="960" height="600" loading="lazy">
+          </button>
+          <div class="art-card-body">
+            <span class="tool-tag">Coloring Book &amp; Sobel AI-Free Filter</span>
+            <h3>Coloring Pages &amp; Photo-to-Line-Art</h3>
+            <p>Color 9 built-in pages with Solid, 16&times;16 Pattern, and Gradient Paint Can fills, turn any family photo into a coloring sheet, or export a 10-page Printable Coloring Book PDF in one click.</p>
+          </div>
+        </article>
+
+        <article class="art-card">
+          <button class="art-thumb-btn" type="button" data-full="/assets/art/feature-studio.jpg" data-title="Digital Puppets Trio Disco Show">
+            <img src="/assets/art/feature-studio.jpg" alt="KidsArt Digital Puppets Trio performing together under colorful starry disco spotlights" width="960" height="600" loading="lazy">
+          </button>
+          <div class="art-card-body">
+            <span class="tool-tag">Digital Puppets Theater</span>
+            <h3>Live Solo, Duet &amp; Trio Puppet Shows</h3>
+            <p>Perform live with Robo-Bop, Barnaby Monster, and Pip Astro-Cat using keyboard dance moves, custom backdrops (even your own Paint canvas!), sound effects, and one-click MP4 recording.</p>
+          </div>
+        </article>
+
+        <article class="art-card">
+          <button class="art-thumb-btn" type="button" data-full="/assets/art/feature-stamps.jpg" data-title="Candy Land Stampscape & Rubber Stamps">
+            <img src="/assets/art/feature-stamps.jpg" alt="KidsArt Candy Land Stampscape filled with Friendly Yeti, Green Dragon, Party Cupcake, School Bus, Owl, Cat, Planet, and Rainbow stamps" width="960" height="600" loading="lazy">
+          </button>
+          <div class="art-card-body">
+            <span class="tool-tag">StampKit &amp; Editors</span>
+            <h3>Stampscapes, Moving Van &amp; Custom Packs</h3>
+            <p>Stamp at 1&times;, 2&times;, 3&times;, or booming 5&times; giant sizes, turn any Moving Van cutout into a reusable stamp, design 16&times;16 patterns, and trade offline <code>.kidstamp</code> packs with friends.</p>
+          </div>
+        </article>
+
+        <article class="art-card">
+          <button class="art-thumb-btn" type="button" data-full="/assets/art/feature-moopies.jpg" data-title="Moopies 8-Frame Animated Ocean">
+            <img src="/assets/art/feature-moopies.jpg" alt="KidsArt Moopies animated Deep Ocean frame with shimmering bubbles, bouncing stars, and dancing confetti" width="960" height="600" loading="lazy">
+          </button>
+          <div class="art-card-body">
+            <span class="tool-tag">KidsArt Studio Suite</span>
+            <h3>Moopies, Stampimator &amp; Wacky TV</h3>
+            <p>Paint 8-frame looping moving pictures, record 6-actor Stampimator paths, assemble voiceover SlideShows with 8 classic transitions, and export Animated GIFs or H.264/AAC MP4 movies.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Full Native macOS App Window Gallery -->
+    <section id="app-gallery" class="section container">
+      <div class="section-header">
+        <div class="section-header-box">
+          <h2>See Inside the Native macOS App</h2>
+          <p>Switch seamlessly between Modern macOS and Retro 1991 (<kbd>&#8679;&#8984;R</kbd>)—plus Small Kids Mode (<kbd>&#8997;&#8984;K</kbd>) and 4 Classroom Languages.</p>
+        </div>
       </div>
 
       <div class="gallery-grid">
-        <button class="shot-card" type="button" data-full="/assets/modern-paint.jpg" data-title="Modern Paint Canvas">
-          <img src="/assets/modern-paint.jpg" alt="KidsArt Modern Paint Canvas with rainbow sky, dragon stamp, and Wacky Brushes" width="1600" height="1000" loading="lazy">
+        <button class="shot-card" type="button" data-full="/assets/modern-paint.jpg" data-title="Modern macOS Paint Workspace">
+          <img src="/assets/modern-paint.jpg" alt="KidsArt Modern Paint Canvas window with 14-tool left dock, color grid, and Wacky Brush tray" width="1600" height="1000" loading="lazy">
           <strong>Modern Paint Canvas</strong>
-          <span>14 classic tools, 16 Wacky Brushes, 42+ stamps, and Undo Guy</span>
+          <span>14 classic tools, 16 Wacky Brushes, custom Retina cursors &amp; Undo Guy</span>
         </button>
 
         <button class="shot-card" type="button" data-full="/assets/retro-1991.jpg" data-title="Retro 1991 Classic Mac Skin">
-          <img src="/assets/retro-1991.jpg" alt="KidsArt Retro 1991 Mode showing single-column pixel tool rail, vertical color bar, and circuit board wallpaper" width="1600" height="1000" loading="lazy">
+          <img src="/assets/retro-1991.jpg" alt="KidsArt Retro 1991 Mode window with 1-bit pixel tool rail, vertical 16-color strip, and PCB circuit board desktop" width="1600" height="1000" loading="lazy">
           <strong>Retro 1991 Mode (&#8679;&#8984;R)</strong>
-          <span>Single-column 1-bit pixel rail, vertical color strip, and tiled PCB backdrop</span>
+          <span>1-bit pixel tool rail, vertical color bar, Black Diamond ?, PCB backdrop &amp; Lo-Fi 11 kHz sound</span>
         </button>
 
-        <button class="shot-card" type="button" data-full="/assets/digital-puppets.jpg" data-title="Digital Puppets Trio Theater">
-          <img src="/assets/digital-puppets.jpg" alt="KidsArt Digital Puppets performing as a trio under disco spotlights" width="1600" height="1000" loading="lazy">
-          <strong>Digital Puppets</strong>
-          <span>Solo, Duet, or Trio keyboard-performed puppet shows with custom backdrops</span>
+        <button class="shot-card" type="button" data-full="/assets/digital-puppets.jpg" data-title="Digital Puppets Workspace">
+          <img src="/assets/digital-puppets.jpg" alt="KidsArt Digital Puppets Studio window with Trio cast and keyboard action bar" width="1600" height="1000" loading="lazy">
+          <strong>Digital Puppets Studio</strong>
+          <span>Solo, Duet &amp; Trio shows with custom Paint backdrops and live SFX</span>
         </button>
 
         <button class="shot-card" type="button" data-full="/assets/moopies.jpg" data-title="Moopies 8-Frame Animation Studio">
-          <img src="/assets/moopies.jpg" alt="KidsArt Moopies 8-frame ocean animation studio with shimmering bubbles and stars" width="1600" height="1000" loading="lazy">
+          <img src="/assets/moopies.jpg" alt="KidsArt Moopies 8-frame looping canvas with Onion Skin and MP4/GIF export" width="1600" height="1000" loading="lazy">
           <strong>Moopies Moving Pictures</strong>
-          <span>8-frame looping animated brushes, Onion Skin, and GIF/MP4 export</span>
+          <span>8-frame looping animated brushes, Onion Skin &amp; synthesized music export</span>
         </button>
 
         <button class="shot-card" type="button" data-full="/assets/slideshow.jpg" data-title="SlideShow &amp; Wacky TV Storyboard">
-          <img src="/assets/slideshow.jpg" alt="KidsArt SlideShow storyboard with 4 colorful slides, transitions, and Wacky TV playback" width="1600" height="1000" loading="lazy">
+          <img src="/assets/slideshow.jpg" alt="KidsArt SlideShow & Wacky TV storyboard with 4 slides, transitions, and voiceover narration" width="1600" height="1000" loading="lazy">
           <strong>SlideShow &amp; Wacky TV</strong>
-          <span>8 classic transitions, voiceovers, music soundtracks, and movie export</span>
+          <span>8 classic transitions, voiceovers, Storybook Click Mode &amp; movie export</span>
         </button>
       </div>
     </section>
 
     <section class="section container">
       <div class="privacy-banner">
-        <div>
-          <h2>Built for Child Privacy from Day One</h2>
-          <p>KidsArt runs 100% offline inside macOS App Sandbox with zero network permissions, zero analytics, zero ads, and zero personal data collection.</p>
+        <div class="privacy-banner-copy">
+          <img class="pixel-art" src="/assets/art/badge-diamond-q.png" alt="" width="56" height="56" loading="lazy" aria-hidden="true">
+          <div>
+            <h2>100% Offline, Open Source &amp; Child-Safe</h2>
+            <p>KidsArt runs inside macOS App Sandbox with zero network permissions, zero ads, zero accounts, and zero data collection. Perfect for families and classrooms.</p>
+          </div>
         </div>
-        <a class="btn btn-primary" href="/privacy">Read Privacy Policy</a>
+        <div class="cta-row" style="margin-bottom:0">
+          <a class="btn btn-primary" href="/privacy">Privacy Policy</a>
+          <a class="btn" href="/support">Support &amp; Shortcuts</a>
+        </div>
       </div>
     </section>
   </main>
 
   <dialog id="lightbox" class="lightbox" closedby="any" aria-labelledby="lightbox-title">
     <div class="lightbox-header">
-      <h2 id="lightbox-title">Screenshot Preview</h2>
+      <h2 id="lightbox-title">KidsArt Artwork Preview</h2>
       <form method="dialog">
         <button class="tab-btn" type="submit">Close</button>
       </form>
@@ -172,10 +262,11 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <span>&copy; 2026 Star Computer Limited &middot; MIT Open-Source License</span>
+      <span>&copy; 2026 Star Computer Limited &middot; All art created in KidsArt &middot; MIT License</span>
       <div class="footer-links">
         <a href="/privacy">Privacy Policy</a>
         <a href="/support">Support</a>
+        <a href="https://github.com/spacecomputer/kidsart/wiki">Wiki</a>
         <a href="https://github.com/spacecomputer/kidsart">GitHub</a>
         <a href="mailto:support@star.computer">support@star.computer</a>
       </div>
@@ -189,18 +280,44 @@
       const heroImg = document.getElementById('hero-img');
       const heroCaption = document.getElementById('hero-caption');
       const heroTabs = document.querySelectorAll('[data-hero]');
+      const undoGuyBtn = document.getElementById('undoguy-btn');
+      const undoGuyLine = document.getElementById('undoguy-line');
 
-      function setHeroMode(mode) {
-        const isRetro = mode === 'retro';
-        heroImg.src = isRetro ? '/assets/retro-1991.jpg' : '/assets/modern-paint.jpg';
-        heroImg.alt = isRetro
-          ? 'KidsArt Retro 1991 Mode showing single-column pixel tool rail, vertical color bar, and circuit board wallpaper'
-          : 'KidsArt Paint Canvas in Modern macOS mode with rainbow sky, rubber stamps, wavy bubbles, and Undo Guy';
-        heroCaption.textContent = isRetro
-          ? 'Retro 1991 Mode with 1-bit pixel tool icons, vertical 16-color strip, classic pattern tiles, and PCB desktop backdrop.'
-          : 'Modern macOS workspace with 14 classic tools, 16 Wacky Brushes, custom stamps, and Undo Guy.';
+      const heroViews = {
+        mural: {
+          src: '/assets/art/hero-mural.jpg',
+          alt: 'Original KIDSART mural painted inside KidsArt with Rainbow Sky, Soap Bubbles, Galaxy Stars, Pine Trees, Rocket, UFO, Dragon, T-Rex, Owl, Cat, and Treasure Chest stamps',
+          caption: 'Painted inside KidsArt using Rainbow Sky Stampscape, Wacky Brushes (Bubbles, Stars, Pine Trees, Splatter), Rubber Stamps, and Typewriter.'
+        },
+        retroMural: {
+          src: '/assets/art/retro-mural.jpg',
+          alt: 'Original Retro 1991 mural painted inside KidsArt with rainbow stripes, 1-bit patterns, chunky circles, blue squiggles, Talking ABC letters, Pizza, Robot, and UFO stamps',
+          caption: 'Painted inside KidsArt using the Retro 1991 16-color palette, 16x16 Pattern Fills, Wacky Pencil, Concentric Circles, Talking ABC, and Rubber Stamps.'
+        },
+        modernApp: {
+          src: '/assets/modern-paint.jpg',
+          alt: 'KidsArt Paint Canvas in Modern macOS mode with rainbow sky, rubber stamps, wavy bubbles, and Undo Guy',
+          caption: 'Modern macOS workspace with 14 classic tools, 16 Wacky Brushes, custom Retina cursors, and Undo Guy.'
+        },
+        retroApp: {
+          src: '/assets/retro-1991.jpg',
+          alt: 'KidsArt Retro 1991 Mode showing single-column pixel tool rail, vertical color bar, and PCB circuit board wallpaper',
+          caption: 'Retro 1991 Mode (Shift-Command-R) with 1-bit pixel tool icons, vertical 16-color strip, Black Diamond ? surprise tile, and PCB desktop backdrop.'
+        }
+      };
+
+      let currentHero = 'mural';
+      const undoPhrases = ['"Uh-oh!"', '"Oops!"', '"Wait a minute!"', '"Ta-da!"', '"My bad!"'];
+      let undoIdx = 0;
+
+      function setHeroMode(key) {
+        const view = heroViews[key] || heroViews.mural;
+        currentHero = key;
+        heroImg.src = view.src;
+        heroImg.alt = view.alt;
+        heroCaption.textContent = view.caption;
         heroTabs.forEach((btn) => {
-          btn.setAttribute('aria-pressed', String(btn.dataset.hero === mode));
+          btn.setAttribute('aria-pressed', String(btn.dataset.hero === key));
         });
       }
 
@@ -208,17 +325,23 @@
         btn.addEventListener('click', () => setHeroMode(btn.dataset.hero));
       });
 
+      undoGuyBtn.addEventListener('click', () => {
+        undoIdx = (undoIdx + 1) % undoPhrases.length;
+        undoGuyLine.textContent = 'Undo Guy: ' + undoPhrases[undoIdx];
+        setHeroMode(currentHero === 'mural' ? 'retroMural' : 'mural');
+      });
+
       retroBtn.addEventListener('click', () => {
         const nextRetro = root.dataset.skin !== 'retro1991';
         if (nextRetro) {
           root.dataset.skin = 'retro1991';
-          setHeroMode('retro');
+          setHeroMode('retroMural');
         } else {
           delete root.dataset.skin;
-          setHeroMode('modern');
+          setHeroMode('mural');
         }
         retroBtn.setAttribute('aria-pressed', String(nextRetro));
-        retroBtn.textContent = nextRetro ? 'Exit Retro 1991' : 'Retro 1991 Preview';
+        retroBtn.textContent = nextRetro ? 'Exit Retro 1991' : 'Retro 1991 Mode';
       });
 
       // Accessible native modal lightbox with Safari fallback for closedby="any"
@@ -226,11 +349,12 @@
       const lightboxImg = document.getElementById('lightbox-img');
       const lightboxTitle = document.getElementById('lightbox-title');
 
-      document.querySelectorAll('.shot-card').forEach((card) => {
-        card.addEventListener('click', () => {
-          lightboxImg.src = card.dataset.full;
-          lightboxImg.alt = card.querySelector('img').alt;
-          lightboxTitle.textContent = card.dataset.title;
+      document.querySelectorAll('[data-full]').forEach((trigger) => {
+        trigger.addEventListener('click', () => {
+          lightboxImg.src = trigger.dataset.full;
+          const img = trigger.querySelector('img');
+          lightboxImg.alt = img ? img.alt : trigger.dataset.title;
+          lightboxTitle.textContent = trigger.dataset.title || 'KidsArt Artwork';
           dialog.showModal();
         });
       });
